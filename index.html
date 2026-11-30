@@ -4228,8 +4228,13 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   .ymm-tt-media button{padding:7px 10px;border:1px solid #ffffff24;border-radius:7px;background:#ffffff0b;color:inherit;cursor:pointer}
   .ymm-tt-media button:hover{background:#ffffff1a}
   .ymm-tt-media input[type=file]{max-width:100%}
-  .ymm-tt-media-frame{display:none;width:100%;height:min(62vh,600px);border:1px solid #ffffff20;border-radius:8px;background:#fff}
+  .ymm-tt-media-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px;max-height:42vh;overflow:auto;margin-top:10px}
+  .ymm-tt-media-result{position:relative;min-width:0;aspect-ratio:1;overflow:hidden;padding:0!important;border-radius:7px!important;background:#080b10!important}
+  .ymm-tt-media-result img{display:block;width:100%;height:100%;object-fit:cover}
   .ymm-tt-media-editor{display:none;width:100%;max-height:56vh;object-fit:contain;margin:10px auto;background:#080b10}
+  .ymm-tt-media-tools label{display:flex;align-items:center;gap:5px;color:#cbd2df;font-size:12px}
+  .ymm-tt-media-tools input[type=range]{width:100px}
+  .ymm-tt-media-tools input[type=text]{min-width:100px;max-width:180px;padding:7px;border:1px solid #ffffff24;border-radius:6px;background:#ffffff0b;color:inherit}
   .ymm-tt-media-hint{color:#aab3c2;font-size:12px;line-height:1.5}
   @media(max-width:640px){.ymm-tt-media{padding:6px}.ymm-tt-media-card{padding:11px}}
 </style>
@@ -4238,7 +4243,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   "use strict";
   var source=document.getElementById("tt3d-src");
   var originalLoad3D=window.__ymmLoad3D;
-  var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false;
+  var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false,mediaOverlayText="";
   var dialog=null,editor=null,editorContext=null,mediaStatus=null;
   var imageCache=Object.create(null),gifTimer=null;
 
@@ -4350,26 +4355,105 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     dialog.className="ymm-tt-media";
     dialog.setAttribute("role","dialog");
     dialog.setAttribute("aria-modal","true");
-    dialog.innerHTML='<section class="ymm-tt-media-card"><header class="ymm-tt-media-head"><strong>🎨 Mídias da tabletop</strong><button type="button" data-close>Fechar</button></header><div class="ymm-tt-media-tools"><button type="button" data-tab="editor">Editor</button><button type="button" data-tab="pinterest">Pinterest</button><input type="file" accept="image/*" data-file><button type="button" data-use disabled>Adicionar imagem</button><button type="button" data-original disabled>Adicionar original/GIF</button></div><p class="ymm-tt-media-hint">Solte uma figurinha ou imagem sobre a mesa; Ctrl+V também importa imagens copiadas. GIFs são preservados ao adicionar o original. O editor exporta imagens estáticas.</p><div data-editor-area><div class="ymm-tt-media-tools"><button type="button" data-rotate>Girar 90°</button><button type="button" data-flip>Espelhar</button><button type="button" data-crop>Corte quadrado</button><label>Brilho <input type="range" min="50" max="150" value="100" data-brightness></label></div><canvas class="ymm-tt-media-editor" width="640" height="420"></canvas></div><div data-pin-area style="display:none"><p class="ymm-tt-media-hint">Se o Pinterest bloquear a exibição incorporada, abra em outra aba e copie/cole ou arraste a imagem para a mesa.</p><iframe class="ymm-tt-media-frame" title="Pinterest" referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write"></iframe><button type="button" data-open-pin>Abrir Pinterest em outra aba</button></div><div data-status class="ymm-tt-media-hint"></div></section>';
+    dialog.innerHTML='<section class="ymm-tt-media-card"><header class="ymm-tt-media-head"><strong>🎨 Mídias da tabletop</strong><button type="button" data-close>Fechar</button></header><div class="ymm-tt-media-tools"><button type="button" data-tab="editor">Editor PNG</button><button type="button" data-tab="gifs">GIFs</button><button type="button" data-tab="stickers">Stickers</button><button type="button" data-tab="pinterest">Pinterest</button><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-file><button type="button" data-use disabled>Adicionar PNG</button><button type="button" data-original disabled>Adicionar GIF original</button></div><p class="ymm-tt-media-hint">Solte uma imagem sobre a mesa; Ctrl+V também importa imagens copiadas. Imagens paradas são guardadas como PNG; GIF original permanece animado. O editor exporta PNG.</p><div data-editor-area><div class="ymm-tt-media-tools"><button type="button" data-rotate>Girar 90°</button><button type="button" data-flip>Espelhar</button><button type="button" data-crop>Corte quadrado</button><button type="button" data-reset>Redefinir</button><label>Brilho <input type="range" min="50" max="150" value="100" data-brightness></label><label>Contraste <input type="range" min="50" max="180" value="100" data-contrast></label><label>Saturação <input type="range" min="0" max="200" value="100" data-saturation></label><label>Sépia <input type="range" min="0" max="100" value="0" data-sepia></label><label>Cinza <input type="range" min="0" max="100" value="0" data-grayscale></label><label>Desfoque <input type="range" min="0" max="8" value="0" data-blur></label><input type="text" maxlength="60" placeholder="Texto na imagem" data-overlay-text><input type="color" value="#ffffff" title="Cor do texto" data-text-color><label>Tamanho <input type="range" min="12" max="72" value="28" data-text-size></label></div><canvas class="ymm-tt-media-editor" width="640" height="420"></canvas></div><div data-gif-area style="display:none"><div class="ymm-tt-media-tools"><input type="search" placeholder="Buscar GIFs..." data-gif-query><button type="button" data-gif-search>Buscar</button><button type="button" data-giphy-key>Configurar GIPHY</button></div><div class="ymm-tt-media-results" data-gif-results></div><p class="ymm-tt-media-hint">Resultados fornecidos pelo GIPHY, igual à busca do chat. GIFs podem ser animados no token.</p></div><div data-sticker-area style="display:none"><div class="ymm-tt-media-tools"><input type="search" placeholder="Buscar stickers animados..." data-sticker-query><button type="button" data-sticker-search>Buscar</button><button type="button" data-giphy-key>Configurar GIPHY</button></div><div class="ymm-tt-media-results" data-sticker-results></div><p class="ymm-tt-media-hint">Stickers animados do GIPHY. PNG estático é criado pelo editor.</p></div><div data-pin-area style="display:none"><p class="ymm-tt-media-hint">Pinterest impede incorporação dentro de páginas externas. Abrimos a busca em uma aba normal, onde login, carregamento e copiar/arrastar funcionam sem proxy nem contorno de segurança.</p><div class="ymm-tt-media-tools"><input type="search" placeholder="Buscar no Pinterest..." data-pin-query><button type="button" data-open-pin>Buscar no Pinterest</button></div></div><div data-status class="ymm-tt-media-hint"></div></section>';
     document.body.appendChild(dialog);
     editor=dialog.querySelector("canvas");
     editorContext=editor.getContext("2d");
     mediaStatus=dialog.querySelector("[data-status]");
     dialog.querySelector("[data-close]").onclick=closeDialog;
     dialog.addEventListener("click",function(event){if(event.target===dialog)closeDialog();});
-    dialog.querySelector('[data-tab="editor"]').onclick=function(){dialog.querySelector("[data-editor-area]").style.display="";dialog.querySelector("[data-pin-area]").style.display="none";};
-    dialog.querySelector('[data-tab="pinterest"]').onclick=function(){dialog.querySelector("[data-editor-area]").style.display="none";dialog.querySelector("[data-pin-area]").style.display="";var frame=dialog.querySelector("iframe");frame.style.display="block";frame.src="https://www.pinterest.com/search/pins/?q=dungeons%20and%20dragons";};
-    dialog.querySelector("[data-open-pin]").onclick=function(){window.open("https://www.pinterest.com/search/pins/?q=dungeons%20and%20dragons","_blank","noopener");};
+    dialog.querySelector('[data-tab="editor"]').onclick=function(){showPanel("editor");};
+    dialog.querySelector('[data-tab="gifs"]').onclick=function(){showPanel("gif");};
+    dialog.querySelector('[data-tab="stickers"]').onclick=function(){showPanel("sticker");};
+    dialog.querySelector('[data-tab="pinterest"]').onclick=function(){showPanel("pinterest");};
+    dialog.querySelector("[data-open-pin]").onclick=openPinterest;
     dialog.querySelector("[data-file]").onchange=function(){if(this.files&&this.files[0])loadForEditor(this.files[0]);};
     dialog.querySelector("[data-rotate]").onclick=function(){mediaRotation=(mediaRotation+90)%360;drawEditor();};
     dialog.querySelector("[data-flip]").onclick=function(){mediaFlip=!mediaFlip;drawEditor();};
     dialog.querySelector("[data-crop]").onclick=function(){mediaCrop=!mediaCrop;drawEditor();this.classList.toggle("active",mediaCrop);};
-    dialog.querySelector("[data-brightness]").oninput=drawEditor;
+    dialog.querySelector("[data-reset]").onclick=resetEditor;
+    ["brightness","contrast","saturation","sepia","grayscale","blur","text-size","text-color"].forEach(function(key){var input=dialog.querySelector('[data-'+key+']');input.addEventListener("input",drawEditor);});
+    dialog.querySelector("[data-overlay-text]").oninput=function(){mediaOverlayText=this.value;drawEditor();};
     dialog.querySelector("[data-use]").onclick=addEditedImage;
     dialog.querySelector("[data-original]").onclick=addOriginalImage;
+    dialog.querySelector("[data-gif-search]").onclick=function(){searchGiphy("gif");};
+    dialog.querySelector("[data-sticker-search]").onclick=function(){searchGiphy("sticker");};
+    Array.prototype.forEach.call(dialog.querySelectorAll("[data-giphy-key]"),function(button){button.onclick=configureGiphy;});
+    ["gif","sticker"].forEach(function(kind){var input=dialog.querySelector('[data-'+kind+'-query]');input.addEventListener("keydown",function(event){if(event.key==="Enter")searchGiphy(kind);});});
+    dialog.querySelector("[data-pin-query]").addEventListener("keydown",function(event){if(event.key==="Enter")openPinterest();});
   }
   function closeDialog(){if(dialog)dialog.classList.remove("open");}
   function openDialog(){ensureDialog();dialog.classList.add("open");}
+  function showPanel(panel){
+    ensureDialog();
+    ["editor","gif","sticker","pinterest"].forEach(function(name){dialog.querySelector("[data-"+(name==="gif"?"gif":name==="sticker"?"sticker":name==="pinterest"?"pin":"editor")+"-area]").style.display=(panel===name)?"":"none";});
+    if(panel==="gif"||panel==="sticker")searchGiphy(panel);
+    if(panel==="pinterest")dialog.querySelector("[data-pin-query]").focus();
+  }
+  function openPinterest(){
+    var query=(dialog.querySelector("[data-pin-query]").value||"Dungeons and Dragons").trim();
+    var url="https://www.pinterest.com/search/pins/?q="+encodeURIComponent(query);
+    var tab=window.open(url,"_blank");
+    if(!tab)status("O navegador bloqueou a nova aba. Permita pop-ups para abrir o Pinterest.");
+    else{tab.opener=null;status("Pinterest aberto em uma aba normal; arraste uma imagem até a mesa ou copie e cole.");}
+  }
+  function giphyKey(){
+    try{
+      if(typeof window._tenorApiKey==="function")return window._tenorApiKey();
+      return localStorage.getItem("ymm_gif_key")||"";
+    }catch(error){console.warn("[Tabletop media] Não foi possível acessar a chave local do GIPHY:",error);return "";}
+  }
+  function configureGiphy(){
+    if(typeof window._tenorPromptKey==="function"){
+      window._tenorPromptKey("");
+      setTimeout(function(){searchGiphy(dialog.querySelector("[data-sticker-area]").style.display==="none"?"gif":"sticker");},100);
+      return;
+    }
+    var key=window.prompt("Cole sua chave gratuita do GIPHY (developers.giphy.com):","");
+    if(key===null)return;
+    key=key.trim();
+    if(!key)return notice("A chave do GIPHY não foi alterada.","warn");
+    try{localStorage.setItem("ymm_gif_key",key);}
+    catch(error){console.error("[Tabletop media] Não foi possível salvar a chave local:",error);return notice("Não foi possível salvar a chave do GIPHY neste navegador.","err");}
+    searchGiphy(dialog.querySelector("[data-sticker-area]").style.display==="none"?"gif":"sticker");
+  }
+  function searchGiphy(kind){
+    var input=dialog.querySelector('[data-'+kind+'-query]'),grid=dialog.querySelector('[data-'+kind+'-results]');
+    var query=(input.value||"").trim(),key=giphyKey();
+    if(!key){
+      grid.textContent="";
+      var message=document.createElement("p");
+      message.className="ymm-tt-media-hint";
+      message.textContent="Configure a chave GIPHY por este painel ou pela busca de GIFs do chat. A chave é salva apenas neste navegador.";
+      grid.appendChild(message);
+      return;
+    }
+    grid.textContent="Buscando...";
+    var endpoint="https://api.giphy.com/v1/"+(kind==="sticker"?"stickers":"gifs")+"/search?api_key="+encodeURIComponent(key)+"&q="+encodeURIComponent(query||"fantasy rpg")+"&limit=24&rating=pg-13";
+    fetch(endpoint).then(function(response){
+      if(!response.ok)throw new Error("GIPHY respondeu HTTP "+response.status);
+      return response.json();
+    }).then(function(data){
+      var results=(data&&data.data)||[];
+      grid.textContent="";
+      if(!results.length){grid.textContent="Nenhum resultado encontrado.";return;}
+      results.forEach(function(item){
+        var images=item.images||{},url=(images.original&&images.original.url)||(images.downsized&&images.downsized.url)||(images.fixed_width&&images.fixed_width.url);
+        var preview=(images.fixed_width_small&&images.fixed_width_small.url)||(images.fixed_height_small&&images.fixed_height_small.url)||url;
+        if(!url||!/^https:\/\//i.test(url))return;
+        var button=document.createElement("button"),img=document.createElement("img");
+        button.type="button";button.className="ymm-tt-media-result";button.title="Adicionar "+(kind==="sticker"?"sticker":"GIF")+" animado";
+        img.src=preview;img.alt=kind==="sticker"?"Sticker animado":"GIF";img.loading="lazy";
+        button.appendChild(img);
+        button.onclick=function(){addMedia(url,kind==="sticker"?"Sticker":"GIF",true);};
+        grid.appendChild(button);
+      });
+      if(!grid.children.length)grid.textContent="Os resultados recebidos não continham imagens compatíveis.";
+    }).catch(function(error){
+      console.error("[Tabletop media] Erro ao pesquisar no GIPHY:",error);
+      grid.textContent=error.message.indexOf("403")>=0||error.message.indexOf("401")>=0?"Chave do GIPHY inválida/sem permissão. Configure a chave na busca de GIFs do chat.":"Não foi possível conectar ao GIPHY. Confira a conexão e tente novamente.";
+    });
+  }
   function status(text){if(mediaStatus)mediaStatus.textContent=text;}
   function drawEditor(){
     if(!editor||!mediaImage)return;
@@ -4379,21 +4463,49 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     editor.width=mediaCrop?Math.min(w,h):w;editor.height=mediaCrop?Math.min(w,h):h;
     editorContext.clearRect(0,0,editor.width,editor.height);
     editorContext.save();
-    editorContext.filter="brightness("+dialog.querySelector("[data-brightness]").value+"%)";
+    editorContext.filter=[
+      "brightness("+dialog.querySelector("[data-brightness]").value+"%)",
+      "contrast("+dialog.querySelector("[data-contrast]").value+"%)",
+      "saturate("+dialog.querySelector("[data-saturation]").value+"%)",
+      "sepia("+dialog.querySelector("[data-sepia]").value+"%)",
+      "grayscale("+dialog.querySelector("[data-grayscale]").value+"%)",
+      "blur("+dialog.querySelector("[data-blur]").value+"px)"
+    ].join(" ");
     editorContext.translate(editor.width/2,editor.height/2);
     editorContext.rotate(mediaRotation*Math.PI/180);
     editorContext.scale(mediaFlip?-1:1,1);
     var drawW=Math.round((mediaImage.naturalWidth||mediaImage.width)*fit),drawH=Math.round((mediaImage.naturalHeight||mediaImage.height)*fit);
     editorContext.drawImage(mediaImage,-drawW/2,-drawH/2,drawW,drawH);
     editorContext.restore();
+    if(mediaOverlayText){
+      var fontSize=Number(dialog.querySelector("[data-text-size]").value)||28;
+      editorContext.save();
+      editorContext.textAlign="center";editorContext.textBaseline="middle";
+      editorContext.font="bold "+fontSize+"px system-ui,sans-serif";
+      editorContext.lineWidth=Math.max(2,fontSize*.12);
+      editorContext.strokeStyle="rgba(0,0,0,.8)";
+      editorContext.fillStyle=dialog.querySelector("[data-text-color]").value||"#ffffff";
+      editorContext.strokeText(mediaOverlayText,editor.width/2,editor.height*.82,editor.width*.9);
+      editorContext.fillText(mediaOverlayText,editor.width/2,editor.height*.82,editor.width*.9);
+      editorContext.restore();
+    }
     status(mediaFile&&mediaFile.name?mediaFile.name:"Imagem pronta para edição.");
+  }
+  function resetEditor(){
+    mediaRotation=0;mediaFlip=false;mediaCrop=false;mediaOverlayText="";
+    ["brightness","contrast","saturation"].forEach(function(key){dialog.querySelector("[data-"+key+"]").value=100;});
+    ["sepia","grayscale","blur"].forEach(function(key){dialog.querySelector("[data-"+key+"]").value=0;});
+    dialog.querySelector("[data-text-size]").value=28;
+    dialog.querySelector("[data-overlay-text]").value="";
+    dialog.querySelector("[data-crop]").classList.remove("active");
+    drawEditor();
   }
   function loadForEditor(file){
     if(!file||!/^image\//i.test(file.type))return notice("Escolha um arquivo de imagem.","warn");
     var reader=new FileReader();
     reader.onload=function(){
       var img=new Image();
-      img.onload=function(){mediaFile=file;mediaImage=img;mediaRotation=0;mediaFlip=false;mediaCrop=false;editor.style.display="block";dialog.querySelector("[data-use]").disabled=false;dialog.querySelector("[data-original]").disabled=false;drawEditor();openDialog();};
+      img.onload=function(){mediaFile=file;mediaImage=img;editor.style.display="block";dialog.querySelector("[data-use]").disabled=false;dialog.querySelector("[data-original]").disabled=file.type!=="image/gif";resetEditor();openDialog();};
       img.onerror=function(){notice("Não foi possível abrir esta imagem.","err");};
       img.src=reader.result;
     };
@@ -4401,7 +4513,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     reader.readAsDataURL(file);
   }
   function exportEditor(){
-    try{return editor.toDataURL("image/webp",.84);}catch(error){console.error("[Tabletop] Falha ao exportar imagem editada:",error);return null;}
+    try{return editor.toDataURL("image/png");}catch(error){console.error("[Tabletop] Falha ao exportar imagem editada:",error);return null;}
   }
   function addEditedImage(){
     var data=exportEditor();
@@ -4410,7 +4522,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   }
   function addOriginalImage(){
     if(!mediaFile)return notice("Selecione uma imagem primeiro.","warn");
-    if(mediaFile.size>4*1024*1024)return notice("O GIF/imagem original excede 4 MB; edite ou reduza o arquivo antes de importar.","warn");
+    if(mediaFile.type!=="image/gif")return notice("Somente GIF animado pode ser adicionado como original; imagens paradas são exportadas em PNG.","warn");
+    if(mediaFile.size>2500*1024)return notice("Este GIF excede 2,5 MB; escolha um GIF menor para sincronizar com a mesa.","warn");
     var reader=new FileReader();
     reader.onload=function(){addMedia(reader.result,mediaFile.name.replace(/\.[^.]+$/,""),/\.gif$/i.test(mediaFile.name)||mediaFile.type==="image/gif");};
     reader.onerror=function(){notice("Não foi possível ler a imagem original.","err");};
@@ -4419,7 +4532,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   function normalizeImage(file,callback){
     if(!file||!/^image\//i.test(file.type))return notice("Solte uma imagem ou figurinha compatível.","warn");
     if(file.type==="image/gif"){
-      if(file.size>4*1024*1024)return notice("Este GIF excede 4 MB; use um GIF menor.","warn");
+      if(file.size>2500*1024)return notice("Este GIF excede 2,5 MB; use um GIF menor.","warn");
       var gifReader=new FileReader();
       gifReader.onload=function(){callback(gifReader.result,true,file.name||"Figurinha");};
       gifReader.onerror=function(){notice("Não foi possível ler o GIF.","err");};
@@ -4430,12 +4543,12 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     reader.onload=function(){
       var image=new Image();
       image.onload=function(){
-        var scale=Math.min(1,1024/Math.max(image.naturalWidth,image.naturalHeight));
+        var scale=Math.min(1,768/Math.max(image.naturalWidth,image.naturalHeight));
         var canvas=document.createElement("canvas");
         canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
         canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
         canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
-        try{callback(canvas.toDataURL("image/webp",.82),false,file.name||"Figurinha");}
+        try{callback(canvas.toDataURL("image/png"),false,file.name||"Figurinha");}
         catch(error){console.error("[Tabletop] Falha ao otimizar mídia:",error);notice("Não foi possível otimizar esta imagem.","err");}
       };
       image.onerror=function(){notice("Não foi possível abrir esta imagem.","err");};
@@ -4443,6 +4556,25 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     };
     reader.onerror=function(){notice("Não foi possível ler a imagem.","err");};
     reader.readAsDataURL(file);
+  }
+  function normalizeRemoteImage(url,callback){
+    var image=new Image();
+    image.crossOrigin="anonymous";
+    image.onload=function(){
+      var scale=Math.min(1,768/Math.max(image.naturalWidth,image.naturalHeight));
+      var canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+      try{
+        canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+        callback(canvas.toDataURL("image/png"),false,"Imagem");
+      }catch(error){
+        console.warn("[Tabletop media] A origem não permite converter a imagem para PNG:",error);
+        notice("Este site bloqueou a conversão direta. Copie a imagem e cole na tabletop, ou salve-a como PNG.","warn");
+      }
+    };
+    image.onerror=function(){notice("Não foi possível carregar essa imagem externa. Copie e cole a imagem ou salve-a como PNG.","err");};
+    image.src=url;
   }
   function addMedia(src,filename,animated,event){
     var name=String(filename||"Figurinha").replace(/\.[^.]+$/,"").slice(0,60)||"Figurinha";
@@ -4452,7 +4584,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       return;
     }
     if(twoD&&twoD.open&&api){
-      var scene=api.scene(),rect=scene&&api.mapRect(scene),point=event&&api.point(event),id="media_"+Date.now().toString(36);
+      var scene=api.scene(),rect=scene&&api.mapRect(scene),point=event&&api.point(event),id="media_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
       var x=point&&rect?Math.max(0,Math.min(1,(point.x-rect.x)/rect.w)):.5;
       var y=point&&rect?Math.max(0,Math.min(1,(point.y-rect.y)/rect.h)):.5;
       if(!scene)return notice("A cena 2D ainda não está pronta.","warn");
@@ -4483,7 +4615,11 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var uri=transfer.getData("text/uri-list")||transfer.getData("text/plain");
     if(!uri){var html=transfer.getData("text/html"),match=html&&html.match(/<img[^>]+src=["']([^"']+)/i);uri=match&&match[1];}
     if(!uri&&event.target&&event.target.closest){var img=event.target.closest("img");uri=img&&(img.currentSrc||img.src);}
-    if(uri&&/^https?:\/\//i.test(uri)){addMedia(uri,"Figurinha",/\.gif(?:[?#]|$)/i.test(uri),dropInfo);return true;}
+    if(uri&&/^https?:\/\//i.test(uri)){
+      if(/\.gif(?:[?#]|$)/i.test(uri))addMedia(uri,"Figurinha",true,dropInfo);
+      else normalizeRemoteImage(uri,function(src,animated,name){addMedia(src,name,animated,dropInfo);});
+      return true;
+    }
     return false;
   }
   function installDropTargets(){
@@ -4518,6 +4654,14 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       button.onclick=openDialog;
       bar.appendChild(button);
     });
+  }
+  var open2D=window.openTabletop2D;
+  if(typeof open2D==="function"){
+    window.openTabletop2D=function(){
+      var result=open2D.apply(this,arguments);
+      setTimeout(function(){install2DImageTokens();addButtons();},0);
+      return result;
+    };
   }
   if(typeof window.__ymmTt2d==="function")window.__ymmTt2d(addButtons);
   addButtons();
