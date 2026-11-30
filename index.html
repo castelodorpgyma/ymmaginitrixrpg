@@ -3425,16 +3425,19 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   let _waveActive = false;
 
   function _getScene(){
+    if(window._tt3dRuntime){
+      var runtime=window._tt3dRuntime;
+      return runtime.activeSceneId&&runtime.scenes?runtime.scenes[runtime.activeSceneId]:null;
+    }
     if(typeof tt3dScenes==='undefined'||typeof tt3dCurScene==='undefined') return null;
     return tt3dScenes[tt3dCurScene];
   }
 
   function _getMesh(tokenId){
-    // tt3d keeps a map of id→mesh in window._tt3dMeshes (or similar)
-    // We search the Three.js scene by userData.tokenId
-    if(!window._tt3dThreeScene) return null;
+    var scene=window._tt3dThreeScene||window._ymmTalkScene;
+    if(!scene) return null;
     let found = null;
-    window._tt3dThreeScene.traverse(function(obj){
+    scene.traverse(function(obj){
       if(obj.userData && obj.userData.tokenId === tokenId) found = obj;
     });
     return found;
@@ -4215,5 +4218,311 @@ html.px #call-character-hud .cch-avatar-fallback{
 html.px #session-cinema-overlay{backdrop-filter:none!important}
 html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-shadow:none!important}
 </style>
+<style id="ymm-tabletop-media-style">
+  .ymm-tt-media{position:fixed;inset:0;z-index:101000;display:none;align-items:center;justify-content:center;padding:16px;background:#05070bd9;color:#f4f6fb;font:14px system-ui,sans-serif}
+  .ymm-tt-media.open{display:flex}
+  .ymm-tt-media-card{width:min(760px,96vw);max-height:92vh;overflow:auto;padding:16px;border:1px solid #ffffff24;border-radius:14px;background:#111722;box-shadow:0 20px 70px #000b}
+  .ymm-tt-media-head,.ymm-tt-media-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ymm-tt-media-head{justify-content:space-between;margin-bottom:12px}
+  .ymm-tt-media button,.ymm-tt-media input{font:inherit}
+  .ymm-tt-media button{padding:7px 10px;border:1px solid #ffffff24;border-radius:7px;background:#ffffff0b;color:inherit;cursor:pointer}
+  .ymm-tt-media button:hover{background:#ffffff1a}
+  .ymm-tt-media input[type=file]{max-width:100%}
+  .ymm-tt-media-frame{display:none;width:100%;height:min(62vh,600px);border:1px solid #ffffff20;border-radius:8px;background:#fff}
+  .ymm-tt-media-editor{display:none;width:100%;max-height:56vh;object-fit:contain;margin:10px auto;background:#080b10}
+  .ymm-tt-media-hint{color:#aab3c2;font-size:12px;line-height:1.5}
+  @media(max-width:640px){.ymm-tt-media{padding:6px}.ymm-tt-media-card{padding:11px}}
+</style>
+<script id="ymm-tabletop-media">
+(function(){
+  "use strict";
+  var source=document.getElementById("tt3d-src");
+  var originalLoad3D=window.__ymmLoad3D;
+  var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false;
+  var dialog=null,editor=null,editorContext=null,mediaStatus=null;
+  var imageCache=Object.create(null),gifTimer=null;
+
+  function preserveTokenWrites(){
+    var write=window._ttbSet;
+    if(typeof write!=="function"||write._ymmPreservesTokens)return;
+    var wrapped=function(path,value){
+      if(typeof path==="string"&&/(?:^|\/)scenes\/[^/]+\/tokens\/[^/]+$/.test(path)&&value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===2&&Object.prototype.hasOwnProperty.call(value,"x")&&Object.prototype.hasOwnProperty.call(value,"y")){
+        return Promise.all([write.call(this,path+"/x",value.x),write.call(this,path+"/y",value.y)]);
+      }
+      return write.apply(this,arguments);
+    };
+    wrapped._ymmPreservesTokens=true;
+    window._ttbSet=wrapped;
+  }
+
+  function notice(message,type){
+    if(typeof window.showToast==="function")window.showToast(message,type||"info");
+    else console.info("[Tabletop]",message);
+  }
+  function patchSource(){
+    if(!source||source.dataset.ymmMediaPatched)return;
+    var code=source.textContent;
+    var patches=[
+      ["if(requestAnimationFrame(i),e.open&&e.renderer)","if(e.open&&requestAnimationFrame(i),e.open&&e.renderer)"],
+      ["o.classList.add(\"open\"),e.open=!0,e.renderer||function(){","o.classList.add(\"open\"),e.open=!0,e.renderer?(!e._ymmRenderRunning&&(e._ymmRenderRunning=!0,i())):function(){"],
+      ["o&&o.classList.remove(\"open\"),e.open=!1","o&&o.classList.remove(\"open\"),e.open=!1,e._ymmRenderRunning=!1"],
+      ["t.addEventListener(\"touchend\",U),i()}()","t.addEventListener(\"touchend\",U),e._ymmRenderRunning=!0,i()}()"],
+      ["i.rotation.x=-Math.PI/2,i.position.y=.015,n.add(i)","i.visible=!1,i.rotation.x=-Math.PI/2,i.position.y=.015,n.add(i)"],
+      ["d.position.y=.06,d.castShadow=!0,n.add(d)","d.visible=!1,d.position.y=.06,d.castShadow=!0,n.add(d)"],
+      ["m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)","m.visible=!1,m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)"],
+      ["h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)","h.visible=!1,h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)"],
+      ["y.position.y=.55*(t.size||1)+.15","y.position.y=.36*(t.size||1)"],
+      ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.src=t,o","var n=new Image,o=new THREE.Texture;return n.crossOrigin=\"anonymous\",n.onload=function(){o.image=n,o.colorSpace=THREE.SRGBColorSpace||o.colorSpace,o.needsUpdate=!0},n.onerror=function(){console.warn(\"[Tabletop 3D] Falha ao carregar imagem do token:\",t)},n.src=t,o"],
+      ["function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}function h(e)","function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}window._tt3dRuntime=e;window._tt3dMediaApi={add:function(src,name,animated,tokenX,tokenY){var sc=g();if(!sc)return null;sc.tokens=sc.tokens||{};var id=a();sc.tokens[id]={name:name||\"Figurinha\",emoji:\"\",color:\"#e33333\",size:1,x:Math.max(0,Math.min(1,tokenX==null?.5:tokenX)),y:Math.max(0,Math.min(1,tokenY==null?.5:tokenY)),imgFront:src,imgAnimated:!!animated,facing:\"front\",ownerUsername:o()};A();y();return id},scene:g};function h(e)"]
+    ];
+    var missing=[];
+    patches.forEach(function(pair){
+      if(code.indexOf(pair[0])<0)missing.push(pair[0]);
+      else code=code.replace(pair[0],pair[1]);
+    });
+    if(missing.length){
+      console.error("[Tabletop] Não foi possível aplicar todos os ajustes do 3D:",missing);
+      notice("Ajustes de desempenho/imagem 3D incompletos; confira o console.","err");
+      return;
+    }
+    source.textContent=code;
+    source.dataset.ymmMediaPatched="1";
+  }
+  if(typeof originalLoad3D==="function"){
+    window.__ymmLoad3D=function(){
+      patchSource();
+      return originalLoad3D.apply(this,arguments);
+    };
+  }
+
+  function install2DImageTokens(){
+    var state=window._tt2dState,api=window._tt2dApi;
+    if(!state||!api||!state.ctx||state._ymmImageTokensInstalled)return;
+    state._ymmImageTokensInstalled=true;
+    var ctx=state.ctx,arc=ctx.arc,fillText=ctx.fillText;
+    ctx.arc=function(){};
+    ctx.fillText=function(text,x,y){
+      var scene=api.scene(),tokens=scene&&scene.tokens,rect=scene&&api.mapRect(scene);
+      if(tokens&&rect){
+        var ids=Object.keys(tokens);
+        for(var i=0;i<ids.length;i++){
+          var token=tokens[ids[i]],cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
+          if(!token.imgFront||Math.abs(cx-x)>1||Math.abs(cy-y)>1)continue;
+          var image=imageCache[token.imgFront];
+          if(image===false)continue;
+          if(!image){
+            var cachedSources=Object.keys(imageCache);
+            if(cachedSources.length>=128)delete imageCache[cachedSources[0]];
+            image=new Image();
+            var imageSource=token.imgFront;
+            imageCache[imageSource]=image;
+            image.onload=function(){api.draw();};
+            image.onerror=function(){imageCache[imageSource]=false;};
+            image.src=imageSource;
+          }
+          if(image&&image.complete&&image.naturalWidth){
+            var size=Math.max(18,26*(token.size||1)*rect.scale)*1.12;
+            ctx.drawImage(image,cx-size/2,cy-size/2,size,size);
+            if(token.imgAnimated)startGifRefresh();
+            return;
+          }
+        }
+      }
+      return fillText.apply(ctx,arguments);
+    };
+    state._ymmRestoreTokenCanvas=function(){ctx.arc=arc;ctx.fillText=fillText;};
+  }
+  function startGifRefresh(){
+    if(gifTimer)return;
+    function tick(){
+      gifTimer=null;
+      var state=window._tt2dState,scene=window._tt2dApi&&window._tt2dApi.scene();
+      if(!state||!state.open||!scene)return;
+      var tokens=scene.tokens||{},hasGif=Object.keys(tokens).some(function(id){return tokens[id].imgAnimated&&tokens[id].imgFront;});
+      if(hasGif){window._tt2dApi.draw();gifTimer=setTimeout(tick,90);}
+    }
+    gifTimer=setTimeout(tick,90);
+  }
+
+  function ensureDialog(){
+    if(dialog)return;
+    dialog=document.createElement("div");
+    dialog.className="ymm-tt-media";
+    dialog.setAttribute("role","dialog");
+    dialog.setAttribute("aria-modal","true");
+    dialog.innerHTML='<section class="ymm-tt-media-card"><header class="ymm-tt-media-head"><strong>🎨 Mídias da tabletop</strong><button type="button" data-close>Fechar</button></header><div class="ymm-tt-media-tools"><button type="button" data-tab="editor">Editor</button><button type="button" data-tab="pinterest">Pinterest</button><input type="file" accept="image/*" data-file><button type="button" data-use disabled>Adicionar imagem</button><button type="button" data-original disabled>Adicionar original/GIF</button></div><p class="ymm-tt-media-hint">Solte uma figurinha ou imagem sobre a mesa; Ctrl+V também importa imagens copiadas. GIFs são preservados ao adicionar o original. O editor exporta imagens estáticas.</p><div data-editor-area><div class="ymm-tt-media-tools"><button type="button" data-rotate>Girar 90°</button><button type="button" data-flip>Espelhar</button><button type="button" data-crop>Corte quadrado</button><label>Brilho <input type="range" min="50" max="150" value="100" data-brightness></label></div><canvas class="ymm-tt-media-editor" width="640" height="420"></canvas></div><div data-pin-area style="display:none"><p class="ymm-tt-media-hint">Se o Pinterest bloquear a exibição incorporada, abra em outra aba e copie/cole ou arraste a imagem para a mesa.</p><iframe class="ymm-tt-media-frame" title="Pinterest" referrerpolicy="no-referrer" allow="clipboard-read; clipboard-write"></iframe><button type="button" data-open-pin>Abrir Pinterest em outra aba</button></div><div data-status class="ymm-tt-media-hint"></div></section>';
+    document.body.appendChild(dialog);
+    editor=dialog.querySelector("canvas");
+    editorContext=editor.getContext("2d");
+    mediaStatus=dialog.querySelector("[data-status]");
+    dialog.querySelector("[data-close]").onclick=closeDialog;
+    dialog.addEventListener("click",function(event){if(event.target===dialog)closeDialog();});
+    dialog.querySelector('[data-tab="editor"]').onclick=function(){dialog.querySelector("[data-editor-area]").style.display="";dialog.querySelector("[data-pin-area]").style.display="none";};
+    dialog.querySelector('[data-tab="pinterest"]').onclick=function(){dialog.querySelector("[data-editor-area]").style.display="none";dialog.querySelector("[data-pin-area]").style.display="";var frame=dialog.querySelector("iframe");frame.style.display="block";frame.src="https://www.pinterest.com/search/pins/?q=dungeons%20and%20dragons";};
+    dialog.querySelector("[data-open-pin]").onclick=function(){window.open("https://www.pinterest.com/search/pins/?q=dungeons%20and%20dragons","_blank","noopener");};
+    dialog.querySelector("[data-file]").onchange=function(){if(this.files&&this.files[0])loadForEditor(this.files[0]);};
+    dialog.querySelector("[data-rotate]").onclick=function(){mediaRotation=(mediaRotation+90)%360;drawEditor();};
+    dialog.querySelector("[data-flip]").onclick=function(){mediaFlip=!mediaFlip;drawEditor();};
+    dialog.querySelector("[data-crop]").onclick=function(){mediaCrop=!mediaCrop;drawEditor();this.classList.toggle("active",mediaCrop);};
+    dialog.querySelector("[data-brightness]").oninput=drawEditor;
+    dialog.querySelector("[data-use]").onclick=addEditedImage;
+    dialog.querySelector("[data-original]").onclick=addOriginalImage;
+  }
+  function closeDialog(){if(dialog)dialog.classList.remove("open");}
+  function openDialog(){ensureDialog();dialog.classList.add("open");}
+  function status(text){if(mediaStatus)mediaStatus.textContent=text;}
+  function drawEditor(){
+    if(!editor||!mediaImage)return;
+    var width=mediaImage.naturalWidth||mediaImage.width,height=mediaImage.naturalHeight||mediaImage.height;
+    if(mediaRotation%180){var swap=width;width=height;height=swap;}
+    var fit=Math.min(640/width,420/height,1),w=Math.max(1,Math.round(width*fit)),h=Math.max(1,Math.round(height*fit));
+    editor.width=mediaCrop?Math.min(w,h):w;editor.height=mediaCrop?Math.min(w,h):h;
+    editorContext.clearRect(0,0,editor.width,editor.height);
+    editorContext.save();
+    editorContext.filter="brightness("+dialog.querySelector("[data-brightness]").value+"%)";
+    editorContext.translate(editor.width/2,editor.height/2);
+    editorContext.rotate(mediaRotation*Math.PI/180);
+    editorContext.scale(mediaFlip?-1:1,1);
+    var drawW=Math.round((mediaImage.naturalWidth||mediaImage.width)*fit),drawH=Math.round((mediaImage.naturalHeight||mediaImage.height)*fit);
+    editorContext.drawImage(mediaImage,-drawW/2,-drawH/2,drawW,drawH);
+    editorContext.restore();
+    status(mediaFile&&mediaFile.name?mediaFile.name:"Imagem pronta para edição.");
+  }
+  function loadForEditor(file){
+    if(!file||!/^image\//i.test(file.type))return notice("Escolha um arquivo de imagem.","warn");
+    var reader=new FileReader();
+    reader.onload=function(){
+      var img=new Image();
+      img.onload=function(){mediaFile=file;mediaImage=img;mediaRotation=0;mediaFlip=false;mediaCrop=false;editor.style.display="block";dialog.querySelector("[data-use]").disabled=false;dialog.querySelector("[data-original]").disabled=false;drawEditor();openDialog();};
+      img.onerror=function(){notice("Não foi possível abrir esta imagem.","err");};
+      img.src=reader.result;
+    };
+    reader.onerror=function(){notice("Não foi possível ler o arquivo de imagem.","err");};
+    reader.readAsDataURL(file);
+  }
+  function exportEditor(){
+    try{return editor.toDataURL("image/webp",.84);}catch(error){console.error("[Tabletop] Falha ao exportar imagem editada:",error);return null;}
+  }
+  function addEditedImage(){
+    var data=exportEditor();
+    if(!data)return notice("Não foi possível exportar a imagem editada.","err");
+    addMedia(data,mediaFile&&mediaFile.name?mediaFile.name.replace(/\.[^.]+$/,""):"Imagem",false);
+  }
+  function addOriginalImage(){
+    if(!mediaFile)return notice("Selecione uma imagem primeiro.","warn");
+    if(mediaFile.size>4*1024*1024)return notice("O GIF/imagem original excede 4 MB; edite ou reduza o arquivo antes de importar.","warn");
+    var reader=new FileReader();
+    reader.onload=function(){addMedia(reader.result,mediaFile.name.replace(/\.[^.]+$/,""),/\.gif$/i.test(mediaFile.name)||mediaFile.type==="image/gif");};
+    reader.onerror=function(){notice("Não foi possível ler a imagem original.","err");};
+    reader.readAsDataURL(mediaFile);
+  }
+  function normalizeImage(file,callback){
+    if(!file||!/^image\//i.test(file.type))return notice("Solte uma imagem ou figurinha compatível.","warn");
+    if(file.type==="image/gif"){
+      if(file.size>4*1024*1024)return notice("Este GIF excede 4 MB; use um GIF menor.","warn");
+      var gifReader=new FileReader();
+      gifReader.onload=function(){callback(gifReader.result,true,file.name||"Figurinha");};
+      gifReader.onerror=function(){notice("Não foi possível ler o GIF.","err");};
+      gifReader.readAsDataURL(file);
+      return;
+    }
+    var reader=new FileReader();
+    reader.onload=function(){
+      var image=new Image();
+      image.onload=function(){
+        var scale=Math.min(1,1024/Math.max(image.naturalWidth,image.naturalHeight));
+        var canvas=document.createElement("canvas");
+        canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+        canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+        canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+        try{callback(canvas.toDataURL("image/webp",.82),false,file.name||"Figurinha");}
+        catch(error){console.error("[Tabletop] Falha ao otimizar mídia:",error);notice("Não foi possível otimizar esta imagem.","err");}
+      };
+      image.onerror=function(){notice("Não foi possível abrir esta imagem.","err");};
+      image.src=reader.result;
+    };
+    reader.onerror=function(){notice("Não foi possível ler a imagem.","err");};
+    reader.readAsDataURL(file);
+  }
+  function addMedia(src,filename,animated,event){
+    var name=String(filename||"Figurinha").replace(/\.[^.]+$/,"").slice(0,60)||"Figurinha";
+    var twoD=window._tt2dState,api=window._tt2dApi;
+    if(event&&event.targetId==="tabletop3d-canvas"){
+      addTo3D(src,name,animated,event);
+      return;
+    }
+    if(twoD&&twoD.open&&api){
+      var scene=api.scene(),rect=scene&&api.mapRect(scene),point=event&&api.point(event),id="media_"+Date.now().toString(36);
+      var x=point&&rect?Math.max(0,Math.min(1,(point.x-rect.x)/rect.w)):.5;
+      var y=point&&rect?Math.max(0,Math.min(1,(point.y-rect.y)/rect.h)):.5;
+      if(!scene)return notice("A cena 2D ainda não está pronta.","warn");
+      scene.tokens=scene.tokens||{};
+      scene.tokens[id]={name:name,emoji:"",color:"#e33333",size:1,x:x,y:y,imgFront:src,imgAnimated:!!animated,ownerUsername:window.currentUser&&window.currentUser.username||""};
+      api.write("scenes/"+twoD.sceneId+"/tokens/"+id,scene.tokens[id]);
+      api.draw();
+      if(animated)startGifRefresh();
+      closeDialog();
+      return;
+    }
+    addTo3D(src,name,animated,event);
+  }
+  function addTo3D(src,name,animated,event){
+    var canvas=document.getElementById("tabletop3d-canvas"),api=window._tt3dMediaApi,x=.5,y=.5;
+    if(canvas&&event){var rect=canvas.getBoundingClientRect();x=.2+.6*(event.clientX-rect.left)/Math.max(1,rect.width);y=.2+.6*(event.clientY-rect.top)/Math.max(1,rect.height);}
+    if(!api)return notice("Abra a mesa 3D uma vez e tente novamente.","warn");
+    var id=api.add(src,name,animated,x,y);
+    if(id){closeDialog();notice("Mídia adicionada à mesa.","ok");}
+    else notice("Não foi possível adicionar a mídia à cena 3D.","err");
+  }
+  function addDrop(event){
+    var transfer=event.dataTransfer;
+    if(!transfer)return false;
+    var dropInfo={targetId:event.currentTarget&&event.currentTarget.id||"",clientX:event.clientX,clientY:event.clientY};
+    var files=Array.prototype.slice.call(transfer.files||[]).filter(function(file){return /^image\//i.test(file.type);});
+    if(files.length){normalizeImage(files[0],function(src,animated,name){addMedia(src,name,animated,dropInfo);});return true;}
+    var uri=transfer.getData("text/uri-list")||transfer.getData("text/plain");
+    if(!uri){var html=transfer.getData("text/html"),match=html&&html.match(/<img[^>]+src=["']([^"']+)/i);uri=match&&match[1];}
+    if(!uri&&event.target&&event.target.closest){var img=event.target.closest("img");uri=img&&(img.currentSrc||img.src);}
+    if(uri&&/^https?:\/\//i.test(uri)){addMedia(uri,"Figurinha",/\.gif(?:[?#]|$)/i.test(uri),dropInfo);return true;}
+    return false;
+  }
+  function installDropTargets(){
+    var targets=[document.getElementById("tt2d-canvas"),document.getElementById("tabletop3d-canvas")].filter(Boolean);
+    targets.forEach(function(target){
+      if(target.dataset.ymmMediaDrop)return;
+      target.dataset.ymmMediaDrop="1";
+      target.addEventListener("dragover",function(event){event.preventDefault();});
+      target.addEventListener("drop",function(event){if(addDrop(event)){event.preventDefault();event.stopPropagation();}});
+    });
+  }
+  document.addEventListener("paste",function(event){
+    var state=window._tt2dState,overlay=document.getElementById("tabletop3d-overlay");
+    if(!(state&&state.open)&&!(overlay&&overlay.classList.contains("open")))return;
+    var items=event.clipboardData&&event.clipboardData.items||[];
+    for(var i=0;i<items.length;i++){
+      if(items[i].type.indexOf("image/")===0){
+        var file=items[i].getAsFile();
+        if(file){event.preventDefault();normalizeImage(file,function(src,animated,name){addMedia(src,name,animated);});return;}
+      }
+    }
+  });
+  function addButtons(){
+    preserveTokenWrites();
+    install2DImageTokens();
+    installDropTargets();
+    var bars=[document.querySelector("#tt2d-overlay .tt2d-bar"),document.querySelector("#tabletop3d-overlay .tt3d-topbar")];
+    bars.forEach(function(bar){
+      if(!bar||bar.querySelector(".ymm-tt-media-open"))return;
+      var button=document.createElement("button");
+      button.type="button";button.className="ymm-tt-media-open tt2d-btn tt3d-icon-btn";button.textContent="🖼 Mídias";button.title="Importar, editar ou abrir Pinterest";
+      button.onclick=openDialog;
+      bar.appendChild(button);
+    });
+  }
+  if(typeof window.__ymmTt2d==="function")window.__ymmTt2d(addButtons);
+  addButtons();
+  document.addEventListener("keydown",function(event){if(event.key==="Escape")closeDialog();});
+})();
+</script>
 </body>
 </html>
