@@ -3721,46 +3721,154 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 // ── UNDO / REDO GLOBAL DA MESA 3D ─────────────────────────────────────
 (function(){
   const MAX = 60;
-  let _stack = [], _future = [], _paused = false;
+  let _stack = [], _future = [], _measureUndo = [], _measureRedo = [], _paused = false;
+
+  function _runtime(){
+    const runtime = window._tt3dRuntime;
+    return runtime && runtime.scenes ? runtime : null;
+  }
+
+  function _snapshot(){
+    const runtime = _runtime();
+    if(!runtime) return null;
+    return JSON.stringify({scenes:runtime.scenes,activeSceneId:runtime.activeSceneId});
+  }
 
   function _snap(label){
     if(_paused) return;
-    if(typeof tt3dScenes==='undefined') return;
     try{
-      const state = JSON.stringify({
-        scenes: tt3dScenes,
-        curScene: tt3dCurScene,
-        label: label||'ação'
-      });
+      const state = _snapshot();
+      if(!state) return;
       _stack.push(state);
       if(_stack.length > MAX) _stack.shift();
       _future = [];
       _updateBtns();
-    }catch(e){}
+    }catch(error){ console.error('[Tabletop] Não foi possível criar o histórico:',error); }
+  }
+
+  function _captureMeasure(runtime){
+    const line = runtime.measureLine;
+    const position = line && line.geometry && line.geometry.getAttribute('position');
+    const label = document.getElementById('tt3d-measure-label');
+    const start = runtime.measureStartPt;
+    return {
+      start:start ? [start.x,start.y,start.z] : null,
+      points:position ? Array.from(position.array) : null,
+      visible:!!(line && line.visible),
+      label:label ? {
+        text:label.textContent,
+        display:label.style.display,
+        left:label.style.left,
+        top:label.style.top
+      } : null
+    };
+  }
+
+  function _restoreMeasure(state){
+    const runtime = _runtime();
+    if(!runtime) return false;
+    const line = runtime.measureLine;
+    if(line){
+      if(state && state.points && window.THREE){
+        line.geometry.setAttribute('position',new window.THREE.Float32BufferAttribute(state.points,3));
+        line.geometry.computeBoundingSphere();
+      }else if(window.THREE){
+        line.geometry.setFromPoints([new window.THREE.Vector3(),new window.THREE.Vector3()]);
+      }
+      line.visible=!!(state && state.visible);
+    }
+    runtime.measureStartPt=state && state.start && window.THREE
+      ? new window.THREE.Vector3(state.start[0],state.start[1],state.start[2])
+      : null;
+    const label=document.getElementById('tt3d-measure-label');
+    if(label){
+      label.textContent=state && state.label ? state.label.text : '';
+      label.style.display=state && state.label ? state.label.display : 'none';
+      if(state && state.label){
+        label.style.left=state.label.left;
+        label.style.top=state.label.top;
+      }
+    }
+    _updateBtns();
+    return true;
+  }
+
+  function _undoMeasure(){
+    const runtime=_runtime();
+    if(!runtime || !_measureUndo.length) return false;
+    _measureRedo.push(_captureMeasure(runtime));
+    _restoreMeasure(_measureUndo.pop());
+    return true;
+  }
+
+  function _redoMeasure(){
+    const runtime=_runtime();
+    if(!runtime || !_measureRedo.length) return false;
+    _measureUndo.push(_captureMeasure(runtime));
+    _restoreMeasure(_measureRedo.pop());
+    return true;
+  }
+
+  function _beginMeasure(runtime,event){
+    const api=window._tt3dMediaApi;
+    if(!api || !api.point || !api.point(event.clientX,event.clientY)) return;
+    _measureUndo.push(_captureMeasure(runtime));
+    if(_measureUndo.length>MAX) _measureUndo.shift();
+    _measureRedo=[];
+    if(runtime.measureLine) runtime.measureLine.visible=true;
+    _updateBtns();
+  }
+
+  function _bindCanvas(){
+    const runtime=_runtime();
+    const canvas=runtime && runtime.renderer && runtime.renderer.domElement;
+    if(!canvas || canvas.dataset.ymmHistoryBound) return;
+    canvas.dataset.ymmHistoryBound='1';
+    canvas.addEventListener('mousedown',function(event){
+      const current=_runtime();
+      if(!current || !current.open) return;
+      if(current.mode==='measure'){
+        _beginMeasure(current,event);
+        return;
+      }
+      if(current.mode==='build' && current.buildTool==='select') return;
+      if(current.mode==='build' || current.mode==='draw' || current.mode==='light' || current.fogPaintActive){
+        const api=window._tt3dMediaApi;
+        if(api && api.point && api.point(event.clientX,event.clientY)) _snap(current.mode);
+      }
+    },true);
+  }
+
+  function _tokenEditorIsOpen(){
+    const editor=document.getElementById('tt3d-token-editor');
+    return !!(editor && getComputedStyle(editor).display!=='none');
   }
 
   function _restore(state){
-    if(!state) return;
+    const runtime=_runtime();
+    if(!state || !runtime) return false;
     _paused = true;
     try{
       const d = JSON.parse(state);
-      tt3dScenes = d.scenes;
-      tt3dCurScene = d.curScene;
-      // rebuild scene select
-      if(typeof tt3dRebuildSceneSelect==='function') tt3dRebuildSceneSelect();
-      // reload current scene visuals
-      if(typeof tt3dLoadScene==='function') tt3dLoadScene(tt3dCurScene);
-    }catch(e){ console.warn('tt3d restore err',e); }
-    _paused = false;
-    _updateBtns();
+      runtime.scenes = d.scenes;
+      runtime.activeSceneId = d.activeSceneId;
+      if(window._tt3dHistoryApi && typeof window._tt3dHistoryApi.redraw==='function') window._tt3dHistoryApi.redraw();
+      if(window._tt3dHistoryApi && typeof window._tt3dHistoryApi.save==='function'){
+        const saved=window._tt3dHistoryApi.save();
+        if(saved && typeof saved.catch==='function') saved.catch(function(error){console.error('[Tabletop] Não foi possível salvar o estado restaurado:',error);});
+      }
+      return true;
+    }catch(error){ console.error('[Tabletop] Não foi possível restaurar o histórico:',error); return false; }
+    finally{ _paused = false; _updateBtns(); }
   }
 
   function _updateBtns(){
     const u=document.getElementById('tt3d-undo-btn');
     const r=document.getElementById('tt3d-redo-btn');
     if(!u||!r) return;
-    const canU = _stack.length>0;
-    const canR = _future.length>0;
+    const runtime=_runtime();
+    const canU = runtime && runtime.mode==='measure' ? _measureUndo.length>0 : _stack.length>0;
+    const canR = runtime && runtime.mode==='measure' ? _measureRedo.length>0 : _future.length>0;
     u.disabled = !canU; u.style.opacity=canU?'1':'.4'; u.style.cursor=canU?'pointer':'not-allowed';
     r.disabled = !canR; r.style.opacity=canR?'1':'.4'; r.style.cursor=canR?'pointer':'not-allowed';
   }
@@ -3768,56 +3876,76 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   window.tt3dSnap = _snap;
 
   window.tt3dUndo = function(){
-    if(!_stack.length) return;
-    // push current state to future before restoring
-    try{
-      const cur = JSON.stringify({scenes:tt3dScenes,curScene:tt3dCurScene});
-      _future.push(cur);
-    }catch(e){}
-    _restore(_stack.pop());
+    const runtime=_runtime();
+    if(runtime && runtime.mode==='measure') return _undoMeasure();
+    if(!_stack.length) return false;
+    const current=_snapshot();
+    if(current) _future.push(current);
+    return _restore(_stack.pop());
   };
 
   window.tt3dRedo = function(){
-    if(!_future.length) return;
-    try{
-      const cur = JSON.stringify({scenes:tt3dScenes,curScene:tt3dCurScene});
-      _stack.push(cur);
-    }catch(e){}
-    _restore(_future.pop());
+    const runtime=_runtime();
+    if(runtime && runtime.mode==='measure') return _redoMeasure();
+    if(!_future.length) return false;
+    const current=_snapshot();
+    if(current) _stack.push(current);
+    return _restore(_future.pop());
   };
 
-  // Keyboard shortcuts inside the tabletop overlay
-  document.addEventListener('keydown', function(e){
-    const overlay = document.getElementById('tabletop3d-overlay');
-    if(!overlay || overlay.style.display==='none') return;
-    if((e.ctrlKey||e.metaKey) && e.key==='z'){ e.preventDefault(); window.tt3dUndo(); }
-    if((e.ctrlKey||e.metaKey) && (e.key==='y'||(e.shiftKey&&e.key==='Z'))){ e.preventDefault(); window.tt3dRedo(); }
-  });
-
-  // Patch the main mutation functions to auto-snap before they run
-  // We hook after DOMContentLoaded so the originals are already defined
-  window.addEventListener('load', function(){
-    const toWrap = [
-      'tt3dAddBlock','tt3dBlockDelete','tt3dBlockSetColor','tt3dBlockSetRot',
-      'tt3dBlockSetTexture','tt3dBlockClearTex','tt3dBlockDuplicateUp','tt3dBlockMirrorRot',
-      'tt3dImportMap','tt3dApplyPaintMap','tt3dPaintCell',
-      'tt3dSaveTokenEditor','tt3dDeleteTokenFromEditor','tt3dMoveToken',
-      'tt3dAddInitiative','tt3dNextTurn','tt3dRemoveInitiative',
-      'tt3dSetAmbient','tt3dSetLightTool','tt3dLightClearAll',
-      'tt3dToggleFog','tt3dFogFill','tt3dFogPaint',
-      'tt3dClearDrawings','tt3dNewScene','tt3dDeleteScene','tt3dRenameScene',
-      'tt3dStampCopy'
+  window.tt3dInstallHistoryHooks=function(){
+    const runtime=_runtime();
+    if(!runtime) return;
+    _bindCanvas();
+    const setMode=window.tt3dSetMode;
+    if(typeof setMode==='function' && !setMode._ymmHistoryModeWrapped){
+      const wrappedMode=function(){
+        const result=setMode.apply(this,arguments);
+        _updateBtns();
+        return result;
+      };
+      wrappedMode._ymmHistoryModeWrapped=true;
+      window.tt3dSetMode=wrappedMode;
+    }
+    const toWrap=[
+      'tt3dImportMap','tt3dPaintClear','tt3dPaintResize','tt3dPaintApply',
+      'tt3dNewScene','tt3dDeleteScene','tt3dRenameScene',
+      'tt3dBuildFillGaps','tt3dBuildClearAll',
+      'tt3dBlockDelete','tt3dBlockSetScale','tt3dBlockSetRot','tt3dBlockSetShape',
+      'tt3dBlockSetColor','tt3dBlockSetTexture','tt3dBlockClearTex',
+      'tt3dBlockDuplicateUp','tt3dBlockMirrorRot','tt3dClearDrawings','tt3dFogFill'
     ];
     toWrap.forEach(function(name){
-      if(typeof window[name]==='function'){
-        const orig = window[name];
-        window[name] = function(){
-          window.tt3dSnap(name);
-          return orig.apply(this, arguments);
-        };
-      }
+      const original=window[name];
+      if(typeof original!=='function' || original._ymmHistoryWrapped) return;
+      const wrapped=function(){
+        _snap(name);
+        return original.apply(this,arguments);
+      };
+      wrapped._ymmHistoryWrapped=true;
+      window[name]=wrapped;
     });
-  });
+    _updateBtns();
+  };
+
+  document.addEventListener('keydown', function(e){
+    if(!(e.ctrlKey||e.metaKey)) return;
+    const key=e.key.toLowerCase();
+    if(key!=='z' && key!=='y') return;
+    const runtime=_runtime();
+    if(!runtime || !runtime.open) return;
+    const target=e.target;
+    if(target && (target.isContentEditable || target.tagName==='TEXTAREA' ||
+      (target.tagName==='INPUT' && /^(text|search|url|email|password|number)$/i.test(target.type)))) return;
+    if(_tokenEditorIsOpen()) return;
+    const redo=key==='y' || (key==='z' && e.shiftKey);
+    const historyMode=runtime.mode==='measure' || runtime.mode==='build' || runtime.mode==='draw' || runtime.mode==='light' || _stack.length>0 || _future.length>0;
+    if(!historyMode) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if(redo) window.tt3dRedo();
+    else window.tt3dUndo();
+  },true);
 })();
 // ── FIM UNDO/REDO ─────────────────────────────────────────────────────
 </script><div id="ymm-lightbox" style="display: none; position: fixed; inset: 0px; z-index: 99999; background: rgba(0, 0, 0, 0.95); align-items: center; justify-content: center; cursor: zoom-out; touch-action: manipulation;"><video id="call-vid-preview" style="display:none;max-width:100%;max-height:100%;object-fit:contain" controls="" autoplay="" loop="" playsinline=""></video><img id="call-img-preview" style="display:none;max-width:100%;max-height:100%;object-fit:contain" alt=""><button onclick="closeLightbox()" style="position:absolute;top:12px;right:16px;background:rgba(255,40,40,.3);border:1px solid rgba(255,60,60,.5);color:#fff;font-size:1.2rem;width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center">✕</button></div><div id="call-cam-fullview" class="call-cam-fullview"><div class="ccfv-name" id="call-cam-fullview-name"></div><video id="call-cam-fullview-vid" autoplay playsinline disablepictureinpicture></video><div class="ccfv-empty" id="call-cam-fullview-empty" style="display:none">📷 Câmera desligada no momento</div><button class="ccfv-close" onclick="closeCameraFullview()">✕</button></div>
@@ -4325,9 +4453,15 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     if(typeof write!=="function"||write._ymmPreservesTokens)return;
     var wrapped=function(path,value){
       if(typeof path==="string"&&/(?:^|\/)scenes\/[^/]+\/tokens\/[^/]+$/.test(path)&&value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===2&&Object.prototype.hasOwnProperty.call(value,"x")&&Object.prototype.hasOwnProperty.call(value,"y")){
-        return Promise.all([write.call(this,path+"/x",value.x),write.call(this,path+"/y",value.y)]);
+        var splitWrite=Promise.all([write.call(this,path+"/x",value.x),write.call(this,path+"/y",value.y)]);
+        splitWrite.catch(function(error){console.error("[Tabletop] Falha ao salvar posição do token:",error);notice("Não foi possível salvar o elemento. Verifique a conexão e as permissões da campanha.","err");});
+        return splitWrite;
       }
-      return write.apply(this,arguments);
+      var result=write.apply(this,arguments);
+      if(typeof path==="string"&&/\/tokens\//.test(path)&&result&&typeof result.catch==="function"){
+        result.catch(function(error){console.error("[Tabletop] Falha ao salvar token ou mídia:",error);notice("Não foi possível salvar a mídia. Verifique a conexão e as permissões da campanha.","err");});
+      }
+      return result;
     };
     wrapped._ymmPreservesTokens=true;
     window._ttbSet=wrapped;
@@ -4353,6 +4487,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.src=t,o","var n=new Image,o=new THREE.Texture;return n.crossOrigin=\"anonymous\",n.onload=function(){o.image=n,o.colorSpace=THREE.SRGBColorSpace||o.colorSpace,o.needsUpdate=!0},n.onerror=function(){console.warn(\"[Tabletop 3D] Falha ao carregar imagem do token:\",t)},n.src=t,o"],
       ["function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}function h(e)","function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}window._tt3dRuntime=e;window._tt3dMediaApi={add:function(src,name,animated,tokenX,tokenY){var sc=g();if(!sc)return null;sc.tokens=sc.tokens||{};var id=a();sc.tokens[id]={name:name||\"Figurinha\",emoji:\"\",color:\"#e33333\",size:1,x:Math.max(0,Math.min(1,tokenX==null?.5:tokenX)),y:Math.max(0,Math.min(1,tokenY==null?.5:tokenY)),imgFront:src,imgAnimated:!!animated,facing:\"front\",ownerUsername:o()};A();y();return id},scene:g,point:function(clientX,clientY){var canvas=e.renderer&&e.renderer.domElement,board=e.boardMesh;if(!canvas||!board||!e.camera||typeof THREE===\"undefined\")return null;var rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return null;var ray=new THREE.Raycaster(),ndc=new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height*2-1));ray.setFromCamera(ndc,e.camera);var hits=ray.intersectObject(board,true);if(!hits.length)return null;var bounds=new THREE.Box3().setFromObject(board),w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;if(!w||!d)return null;return{x:Math.max(0,Math.min(1,(hits[0].point.x-bounds.min.x)/w)),y:Math.max(0,Math.min(1,(hits[0].point.z-bounds.min.z)/d))}}};function h(e)"]
     ];
+    patches.push(["))}}};function h(e)","))}}};window._tt3dHistoryApi={save:function(){return _ttbSet(t(),{activeSceneId:e.activeSceneId,scenes:e.scenes})},redraw:function(){window.tt3dSwitchScene(e.activeSceneId)}};function h(e)"]);
     var missing=[];
     patches.forEach(function(pair){
       if(code.indexOf(pair[0])<0)missing.push(pair[0]);
@@ -4360,7 +4495,11 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     });
     if(missing.length){
       console.error("[Tabletop] Não foi possível aplicar todos os ajustes do 3D:",missing);
-      notice("Ajustes de desempenho/imagem 3D incompletos; confira o console.","err");
+      notice("Alguns ajustes visuais opcionais do 3D não foram aplicados; mantendo a mídia e os recursos compatíveis.","warn");
+    }
+    if(code.indexOf("window._tt3dMediaApi")<0){
+      console.error("[Tabletop] A API de posicionamento de mídia 3D não foi instalada.");
+      notice("Não foi possível ativar mídias na mesa 3D. Feche e reabra a mesa; se persistir, confira o console.","err");
       return;
     }
     source.textContent=code;
@@ -4369,7 +4508,14 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   if(typeof originalLoad3D==="function"){
     window.__ymmLoad3D=function(){
       patchSource();
-      return originalLoad3D.apply(this,arguments);
+      var loading=originalLoad3D.apply(this,arguments);
+      if(loading&&typeof loading.then==="function"){
+        return loading.then(function(result){
+          if(typeof window.tt3dInstallHistoryHooks==="function")window.tt3dInstallHistoryHooks();
+          return result;
+        });
+      }
+      return loading;
     };
   }
 
@@ -4931,10 +5077,10 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     }
     if(twoD&&twoD.open&&api&&event&&event.targetId==="tt2d-canvas"){
       var scene=api.scene(),rect=scene&&api.mapRect(scene),point=api.point(event);
-      if(!scene)return notice("A cena 2D ainda não está pronta.","warn");
-      if(!rect||!point)return false;
+      if(!scene)return notice("A cena 2D ainda não está pronta.","warn"),false;
+      if(!rect||!point)return notice("Não foi possível localizar o ponto do mapa 2D.","warn"),false;
       var x=(point.x-rect.x)/rect.w,y=(point.y-rect.y)/rect.h;
-      if(x<0||x>1||y<0||y>1)return false;
+      if(x<0||x>1||y<0||y>1)return notice("Clique dentro dos limites do mapa para posicionar a mídia.","warn"),false;
       var id="media_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
       scene.tokens=scene.tokens||{};
       scene.tokens[id]={name:name,emoji:"",color:"#e33333",size:1,x:x,y:y,imgFront:src,imgAnimated:!!animated,ownerUsername:window.currentUser&&window.currentUser.username||""};
@@ -4956,9 +5102,9 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   }
   function addTo3D(src,name,animated,event){
     var api=window._tt3dMediaApi;
-    if(!api)return notice("Abra a mesa 3D uma vez e tente novamente.","warn");
+    if(!api)return notice("A mesa 3D ainda não terminou de carregar. Aguarde e tente novamente.","warn"),false;
     var point=event&&api.point&&api.point(event.clientX,event.clientY);
-    if(!point)return false;
+    if(!point)return notice("Clique sobre a superfície visível do tabuleiro 3D para posicionar a mídia.","warn"),false;
     var id=api.add(src,name,animated,point.x,point.y);
     if(id){closeDialog();notice("Mídia colocada no mapa.","ok");return true;}
     else notice("Não foi possível adicionar a mídia à cena 3D.","err");
@@ -4996,6 +5142,17 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       target.addEventListener("drop",function(event){if(addDrop(event)){event.preventDefault();event.stopPropagation();}});
     });
   }
+  function watchTabletopTargets(){
+    if(window._ymmTabletopTargetObserver||typeof MutationObserver!=="function")return;
+    var observer=new MutationObserver(function(){
+      var canvas=document.getElementById("tabletop3d-canvas");
+      if(!canvas)return;
+      installDropTargets();ensure3DTokenControls();install3DMapControls();request3DLightSync();
+      if(canvas.dataset.ymmMediaDrop&&canvas.dataset.ymmResizeControls)observer.disconnect();
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+    window._ymmTabletopTargetObserver=observer;
+  }
   document.addEventListener("paste",function(event){
     var state=window._tt2dState,overlay=document.getElementById("tabletop3d-overlay");
     if(!(state&&state.open)&&!(overlay&&overlay.classList.contains("open")))return;
@@ -5014,6 +5171,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     ensure3DTokenControls();
     install3DMapControls();
     request3DLightSync();
+    watchTabletopTargets();
     var bars=[document.querySelector("#tt2d-overlay .tt2d-bar"),document.querySelector("#tabletop3d-overlay .tt3d-topbar")];
     bars.forEach(function(bar){
       if(!bar||bar.querySelector(".ymm-tt-media-open"))return;
@@ -5037,6 +5195,10 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var wrapped=function(){
       var result=open3D.apply(this,arguments);
       setTimeout(function(){patchSource();addButtons();},120);
+      if(typeof window.__ymmLoad3D==="function"){
+        var loaded=window.__ymmLoad3D();
+        if(loaded&&typeof loaded.then==="function")loaded.then(function(){setTimeout(addButtons,100);}).catch(function(error){console.error("[Tabletop 3D] Falha ao carregar o mapa:",error);notice("Não foi possível preparar a colocação de mídia no 3D.","err");});
+      }
       return result;
     };
     wrapped._ymmMediaWrapped=true;
