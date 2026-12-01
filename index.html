@@ -2445,6 +2445,13 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
           </div>
         </div>
 
+        <div style="margin-top:8px">
+          <label style="font-size:.58rem;color:rgba(255,255,255,.5);display:block;margin-bottom:4px">Velocidade da transição</label>
+          <div class="tt3d-row" style="margin:0">
+            <input type="range" id="tt3d-cam-speed" min="0.2" max="2" step="0.1" value="0.6" oninput="tt3dCamSpeedChange(this.value)">
+            <span id="tt3d-cam-speed-val" style="min-width:28px;text-align:right">0.6s</span>
+          </div>
+        </div>
         <label class="tt3d-row" style="margin-top:8px;margin-bottom:0">
           <input type="checkbox" id="tt3d-cam-firstperson"> Modo 1ª pessoa (olha de dentro do token)
         </label>
@@ -3105,11 +3112,62 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   /* State */
   var _activeCamIdx  = -1;   // -1 = visão geral; 0–8 = token 0–8
   var _camData       = {};   // tokenId → {x,y,z, tx,ty,tz, fov, height, firstPerson}
+  var _camStorageLoadedKey = "";
+  var _followRAF = null, _followLastPos = null;
   var _lerpRAF       = null;
   var _lerpFrom      = null;
   var _lerpTo        = null;
   var _lerpT         = 0;
   var _lerpDur       = 0.55; // seconds
+
+  function _camStorageKey(){
+    return "ymm_tt3d_cameras_" + String(window._activeCampanhaId || "main").replace(/[.#$\[\]\/]/g,"_");
+  }
+  function _loadCamData(){
+    var key=_camStorageKey();
+    if(key===_camStorageLoadedKey)return;
+    _camStorageLoadedKey=key;
+    try{
+      var value=JSON.parse(localStorage.getItem(key)||"{}");
+      _camData=value&&typeof value==="object"?value:{};
+    }catch(error){
+      console.warn("[Tabletop camera] Não foi possível carregar as câmeras salvas:",error);
+      _camData={};
+    }
+  }
+  function _saveCamData(){
+    try{localStorage.setItem(_camStorageKey(),JSON.stringify(_camData));}
+    catch(error){console.warn("[Tabletop camera] Não foi possível salvar as câmeras:",error);}
+  }
+  function _stopFollow(){
+    if(_followRAF)cancelAnimationFrame(_followRAF);
+    _followRAF=null;
+    _followLastPos=null;
+  }
+  function _followTokenCamera(){
+    var overlay=document.getElementById("tabletop3d-overlay");
+    if(_activeCamIdx<0||!overlay||getComputedStyle(overlay).display==="none"){
+      _stopFollow();
+      return;
+    }
+    var tokens=_getTokens(),token=tokens[_activeCamIdx],position=token&&_getMeshPos(token.id);
+    var camera=_getThreeCamera(),controls=_getControls();
+    if(position&&camera&&_followLastPos){
+      var dx=position.x-_followLastPos.x,dz=position.z-_followLastPos.z;
+      if(Math.abs(dx)+Math.abs(dz)>.0001){
+        camera.position.x+=dx;camera.position.z+=dz;
+        if(controls){controls.target.x+=dx;controls.target.z+=dz;controls.update();}
+      }
+    }
+    if(position)_followLastPos={x:position.x,z:position.z};
+    _followRAF=requestAnimationFrame(_followTokenCamera);
+  }
+  function _startFollow(token){
+    _stopFollow();
+    var position=token&&_getMeshPos(token.id);
+    if(position)_followLastPos={x:position.x,z:position.z};
+    _followRAF=requestAnimationFrame(_followTokenCamera);
+  }
   var _lerpStart     = 0;
   var _savedGeneral  = null; // snapshot of general camera before switching
 
@@ -3218,7 +3276,11 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     var firstP   = document.getElementById('tt3d-cam-firstperson') && document.getElementById('tt3d-cam-firstperson').checked;
 
     // Use saved custom position if exists
+    _loadCamData();
     var saved = _camData[tok.id];
+    if(saved&&!firstP){
+      return {px:saved.px,py:saved.py,pz:saved.pz,tx:saved.tx,ty:saved.ty,tz:saved.tz,fov:saved.fov||fov};
+    }
 
     // fall back to token mesh position
     var pos  = _getMeshPos(tok.id);
@@ -3250,6 +3312,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 
     if(idx === -1 || idx >= tokens.length){
       // Return to general view
+      _stopFollow();
       if(_savedGeneral){
         var from = _snapCamera();
         _startLerp(from, _savedGeneral);
@@ -3267,10 +3330,10 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     var tok   = tokens[idx];
     var from  = _snapCamera();
     var to    = _buildCamForToken(tok);
-    to.fov    = parseFloat(document.getElementById('tt3d-cam-fov').value) || 60;
 
     _startLerp(from, to);
     _activeCamIdx = idx;
+    _startFollow(tok);
     _updateHUD(tok);
     _renderList();
   }
@@ -3293,6 +3356,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 
   /* ── sidebar token-cam list ── */
   function _renderList(){
+    _loadCamData();
     var el = document.getElementById('tt3d-token-cam-list');
     if(!el) return;
     var tokens = _getTokens();
@@ -3335,6 +3399,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 
   /* ── save / clear ── */
   window.tt3dCamSaveAll = function(){
+    _loadCamData();
     if(_activeCamIdx < 0){ alert('Selecione uma câmera de token primeiro (tecle 1–9).'); return; }
     var tokens = _getTokens();
     var tok    = tokens[_activeCamIdx];
@@ -3342,6 +3407,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     var snap   = _snapCamera();
     snap.fov   = parseFloat(document.getElementById('tt3d-cam-fov').value)||60;
     _camData[tok.id] = snap;
+    _saveCamData();
     _renderList();
     // flash HUD
     var hud = document.getElementById('tt3d-cam-hud');
@@ -3349,10 +3415,11 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   };
 
   window.tt3dCamClearActive = function(){
+    _loadCamData();
     if(_activeCamIdx < 0) return;
     var tokens = _getTokens();
     var tok    = tokens[_activeCamIdx];
-    if(tok) delete _camData[tok.id];
+    if(tok){delete _camData[tok.id];_saveCamData();}
     _renderList();
   };
 
@@ -3365,6 +3432,11 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     document.getElementById('tt3d-cam-fov-val').textContent = v+'°';
     var cam = _getThreeCamera();
     if(cam){ cam.fov = +v; cam.updateProjectionMatrix(); }
+  };
+  window.tt3dCamSpeedChange = function(v){
+    _lerpDur=Math.max(.2,Math.min(2,parseFloat(v)||.6));
+    var label=document.getElementById("tt3d-cam-speed-val");
+    if(label)label.textContent=_lerpDur.toFixed(1)+"s";
   };
 
   /* ── Keyboard: 1–9 → token cam, 0 → general ── */
@@ -3393,6 +3465,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     if(typeof origSwitch==='function'){
       window.tt3dSwitchScene = function(){
         origSwitch.apply(this,arguments);
+        _stopFollow();
         _activeCamIdx = -1;
         _updateHUD();
         setTimeout(_renderList, 300);
@@ -4245,7 +4318,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   var originalLoad3D=window.__ymmLoad3D;
   var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false,mediaOverlayText="";
   var dialog=null,editor=null,editorContext=null,mediaStatus=null;
-  var imageCache=Object.create(null),gifTimer=null;
+  var imageCache=Object.create(null),gifTimer=null,pendingMedia=null,threeDLightTimer=null;
 
   function preserveTokenWrites(){
     var write=window._ttbSet;
@@ -4278,7 +4351,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       ["h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)","h.visible=!1,h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)"],
       ["y.position.y=.55*(t.size||1)+.15","y.position.y=.36*(t.size||1)"],
       ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.src=t,o","var n=new Image,o=new THREE.Texture;return n.crossOrigin=\"anonymous\",n.onload=function(){o.image=n,o.colorSpace=THREE.SRGBColorSpace||o.colorSpace,o.needsUpdate=!0},n.onerror=function(){console.warn(\"[Tabletop 3D] Falha ao carregar imagem do token:\",t)},n.src=t,o"],
-      ["function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}function h(e)","function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}window._tt3dRuntime=e;window._tt3dMediaApi={add:function(src,name,animated,tokenX,tokenY){var sc=g();if(!sc)return null;sc.tokens=sc.tokens||{};var id=a();sc.tokens[id]={name:name||\"Figurinha\",emoji:\"\",color:\"#e33333\",size:1,x:Math.max(0,Math.min(1,tokenX==null?.5:tokenX)),y:Math.max(0,Math.min(1,tokenY==null?.5:tokenY)),imgFront:src,imgAnimated:!!animated,facing:\"front\",ownerUsername:o()};A();y();return id},scene:g};function h(e)"]
+      ["function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}function h(e)","function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}window._tt3dRuntime=e;window._tt3dMediaApi={add:function(src,name,animated,tokenX,tokenY){var sc=g();if(!sc)return null;sc.tokens=sc.tokens||{};var id=a();sc.tokens[id]={name:name||\"Figurinha\",emoji:\"\",color:\"#e33333\",size:1,x:Math.max(0,Math.min(1,tokenX==null?.5:tokenX)),y:Math.max(0,Math.min(1,tokenY==null?.5:tokenY)),imgFront:src,imgAnimated:!!animated,facing:\"front\",ownerUsername:o()};A();y();return id},scene:g,point:function(clientX,clientY){var canvas=e.renderer&&e.renderer.domElement,board=e.boardMesh;if(!canvas||!board||!e.camera||typeof THREE===\"undefined\")return null;var rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return null;var ray=new THREE.Raycaster(),ndc=new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height*2-1));ray.setFromCamera(ndc,e.camera);var hits=ray.intersectObject(board,true);if(!hits.length)return null;var bounds=new THREE.Box3().setFromObject(board),w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;if(!w||!d)return null;return{x:Math.max(0,Math.min(1,(hits[0].point.x-bounds.min.x)/w)),y:Math.max(0,Math.min(1,(hits[0].point.z-bounds.min.z)/d))}}};function h(e)"]
     ];
     var missing=[];
     patches.forEach(function(pair){
@@ -4300,10 +4373,98 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     };
   }
 
+  function tt2dScale(value){
+    var scale=Number(value)||1;
+    if(scale>10)scale/=100;
+    return Math.max(.2,Math.min(4,scale));
+  }
+  function tt2dSaveToken(state,api,id){
+    var scene=api.scene(),token=scene&&scene.tokens&&scene.tokens[id];
+    if(scene&&token)api.write("scenes/"+state.sceneId+"/tokens/"+id,token);
+  }
+  function tt2dSyncEditor(state,api,editor,panel){
+    var scene=api.scene(),token=scene&&scene.tokens&&scene.tokens[editor.dataset.id];
+    if(!token)return;
+    var light=token.light||{};
+    panel.querySelector("[data-tt2d-scale-x]").value=Math.round(tt2dScale(token.scaleX)*100);
+    panel.querySelector("[data-tt2d-scale-y]").value=Math.round(tt2dScale(token.scaleY)*100);
+    panel.querySelector("[data-tt2d-light]").checked=!!light.enabled;
+    panel.querySelector("[data-tt2d-light-mode]").value=light.mode==="torch"?"torch":"lantern";
+    panel.querySelector("[data-tt2d-light-radius]").value=Math.max(40,Math.min(320,Number(light.radius)||120));
+  }
+  function tt2dEnsureEditor(state,api){
+    var editor=document.getElementById("tt2d-token-editor");
+    if(!editor)return;
+    var panel=editor.querySelector(".ymm-tt2d-token-controls");
+    if(!panel){
+      panel=document.createElement("div");panel.className="ymm-tt2d-token-controls";
+      panel.innerHTML='<label>Escala X <input type="range" min="20" max="400" value="100" data-tt2d-scale-x></label><label>Escala Y <input type="range" min="20" max="400" value="100" data-tt2d-scale-y></label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-tt2d-light> Lanterna/tocha</label><label>Tipo de luz <select data-tt2d-light-mode><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label>Alcance <input type="range" min="40" max="320" step="10" value="120" data-tt2d-light-radius></label><small>Arraste a alça na base do elemento para esticar no mapa.</small>';
+      editor.appendChild(panel);
+      panel.addEventListener("input",function(){
+        var scene=api.scene(),id=editor.dataset.id,token=scene&&scene.tokens&&scene.tokens[id];
+        if(!token)return;
+        token.scaleX=Number(panel.querySelector("[data-tt2d-scale-x]").value)/100;
+        token.scaleY=Number(panel.querySelector("[data-tt2d-scale-y]").value)/100;
+        token.light={enabled:panel.querySelector("[data-tt2d-light]").checked,mode:panel.querySelector("[data-tt2d-light-mode]").value,radius:Number(panel.querySelector("[data-tt2d-light-radius]").value)};
+        api.draw();clearTimeout(editor._ymmSaveTimer);
+        editor._ymmSaveTimer=setTimeout(function(){tt2dSaveToken(state,api,id);},180);
+      });
+    }
+    if(!editor._ymmObserver&&typeof MutationObserver==="function"){
+      editor._ymmObserver=new MutationObserver(function(){if(editor.classList.contains("open"))tt2dSyncEditor(state,api,editor,panel);});
+      editor._ymmObserver.observe(editor,{attributes:true,attributeFilter:["class"]});
+    }
+    if(editor.classList.contains("open"))tt2dSyncEditor(state,api,editor,panel);
+  }
+  function tt2dInstallCamera(state,api){
+    if(state._ymmCameraInstalled)return;
+    state._ymmCameraInstalled=true;
+    var canvas=state.canvas;
+    function storageKey(){return "ymm_tt2d_camera_"+String(window._activeCampanhaId||"main").replace(/[.#$\[\]\/]/g,"_");}
+    function save(){
+      try{localStorage.setItem(storageKey(),JSON.stringify({zoom:state.zoom,panX:state.panX,panY:state.panY}));}
+      catch(error){console.warn("[Tabletop 2D] Não foi possível salvar a câmera:",error);}
+    }
+    var key=storageKey();
+    try{
+      var saved=JSON.parse(localStorage.getItem(key)||"null");
+      if(saved){state.zoom=Math.max(.35,Math.min(6,Number(saved.zoom)||1));state.panX=Number(saved.panX)||0;state.panY=Number(saved.panY)||0;api.draw();}
+    }catch(error){console.warn("[Tabletop 2D] Não foi possível carregar a câmera:",error);}
+    canvas.addEventListener("wheel",function(event){
+      if(!state.open)return;
+      var scene=api.scene(),rect=scene&&api.mapRect(scene),point=api.point(event);
+      if(!rect||!point||!state.view)return;
+      event.preventDefault();event.stopImmediatePropagation();
+      var rx=(point.x-rect.x)/rect.w,ry=(point.y-rect.y)/rect.h;
+      state.zoom=Math.max(.35,Math.min(6,state.zoom*Math.exp(-event.deltaY*.001)));
+      var next=api.mapRect(scene);
+      state.panX=point.x-rx*next.w-(state.view.w-next.w)/2;
+      state.panY=point.y-ry*next.h-(state.view.h-next.h)/2;
+      api.draw();save();
+    },{capture:true,passive:false});
+    canvas.addEventListener("pointerup",function(){setTimeout(save,0);},true);
+    ["tt2d-zoom-in","tt2d-zoom-out","tt2d-reset"].forEach(function(id){
+      var button=document.getElementById(id);
+      if(button)button.addEventListener("click",function(){setTimeout(save,0);},true);
+    });
+    document.addEventListener("keydown",function(event){
+      if(!state.open||/INPUT|TEXTAREA|SELECT/.test(event.target&&event.target.tagName||""))return;
+      var amount=40,changed=true;
+      if(event.key==="ArrowLeft"||event.key==="a")state.panX+=amount;
+      else if(event.key==="ArrowRight"||event.key==="d")state.panX-=amount;
+      else if(event.key==="ArrowUp"||event.key==="w")state.panY+=amount;
+      else if(event.key==="ArrowDown"||event.key==="s")state.panY-=amount;
+      else if(event.key==="+"||event.key==="=")state.zoom=Math.min(6,state.zoom*1.15);
+      else if(event.key==="-")state.zoom=Math.max(.35,state.zoom/1.15);
+      else changed=false;
+      if(changed){event.preventDefault();api.draw();save();}
+    });
+  }
   function install2DImageTokens(){
     var state=window._tt2dState,api=window._tt2dApi;
     if(!state||!api||!state.ctx||state._ymmImageTokensInstalled)return;
     state._ymmImageTokensInstalled=true;
+    tt2dEnsureEditor(state,api);
     var ctx=state.ctx,arc=ctx.arc,fillText=ctx.fillText;
     ctx.arc=function(){};
     ctx.fillText=function(text,x,y){
@@ -4312,7 +4473,17 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
         var ids=Object.keys(tokens);
         for(var i=0;i<ids.length;i++){
           var token=tokens[ids[i]],cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
-          if(!token.imgFront||Math.abs(cx-x)>1||Math.abs(cy-y)>1)continue;
+          if(Math.abs(cx-x)>1||Math.abs(cy-y)>1)continue;
+          var light=token.light;
+          if(light&&light.enabled){
+            var radius=Math.max(24,Math.min(420,(Number(light.radius)||120)*rect.scale)),torch=light.mode==="torch";
+            var glow=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
+            glow.addColorStop(0,torch?"rgba(255,164,72,.42)":"rgba(255,224,145,.34)");
+            glow.addColorStop(.4,torch?"rgba(255,118,36,.18)":"rgba(255,196,93,.14)");
+            glow.addColorStop(1,"rgba(255,154,61,0)");
+            ctx.save();ctx.fillStyle=glow;ctx.fillRect(cx-radius,cy-radius,radius*2,radius*2);ctx.restore();
+          }
+          if(!token.imgFront)continue;
           var image=imageCache[token.imgFront];
           if(image===false)continue;
           if(!image){
@@ -4327,7 +4498,13 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
           }
           if(image&&image.complete&&image.naturalWidth){
             var size=Math.max(18,26*(token.size||1)*rect.scale)*1.12;
-            ctx.drawImage(image,cx-size/2,cy-size/2,size,size);
+            var width=size*tt2dScale(token.scaleX),height=size*tt2dScale(token.scaleY);
+            ctx.drawImage(image,cx-width/2,cy-height/2,width,height);
+            if(state.selectedId===ids[i]){
+              ctx.save();ctx.strokeStyle="rgba(126,224,255,.95)";ctx.lineWidth=2;ctx.setLineDash([5,3]);
+              ctx.strokeRect(cx-width/2,cy-height/2,width,height);ctx.setLineDash([]);
+              ctx.fillStyle="#7ee0ff";ctx.fillRect(cx-6,cy+height/2-5,12,10);ctx.restore();
+            }
             if(token.imgAnimated)startGifRefresh();
             return;
           }
@@ -4336,6 +4513,176 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       return fillText.apply(ctx,arguments);
     };
     state._ymmRestoreTokenCanvas=function(){ctx.arc=arc;ctx.fillText=fillText;};
+    tt2dInstallCamera(state,api);
+    var canvas=state.canvas,resize=null;
+    canvas.addEventListener("pointerdown",function(event){
+      if(event.button!==0)return;
+      var point=api.point(event),scene=api.scene(),rect=scene&&api.mapRect(scene),id=state.selectedId,token=scene&&scene.tokens&&scene.tokens[id];
+      if(!point||!rect||!token||!token.imgFront)return;
+      var cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
+      var size=Math.max(18,26*(token.size||1)*rect.scale)*1.12,height=size*tt2dScale(token.scaleY);
+      if(Math.abs(point.x-cx)>13||Math.abs(point.y-(cy+height/2))>14)return;
+      event.preventDefault();event.stopImmediatePropagation();
+      resize={id:id,y:point.y,scale:tt2dScale(token.scaleY),base:size};
+      try{canvas.setPointerCapture(event.pointerId);}catch(ignore){}
+    },true);
+    canvas.addEventListener("pointermove",function(event){
+      if(!resize)return;
+      var point=api.point(event),scene=api.scene(),token=scene&&scene.tokens&&scene.tokens[resize.id];
+      if(!point||!token)return;
+      token.scaleY=Math.max(.2,Math.min(4,resize.scale+(point.y-resize.y)/resize.base));api.draw();
+    },true);
+    function finishResize(){
+      if(!resize)return;
+      var id=resize.id;resize=null;tt2dSaveToken(state,api,id);
+    }
+    canvas.addEventListener("pointerup",finishResize,true);
+    canvas.addEventListener("pointercancel",finishResize,true);
+  }
+  function get3DSceneData(){
+    var runtime=window._tt3dRuntime;
+    return runtime&&runtime.activeSceneId&&runtime.scenes&&runtime.scenes[runtime.activeSceneId]||null;
+  }
+  function get3DToken(id){
+    var scene=get3DSceneData();
+    return scene&&scene.tokens&&scene.tokens[id]||null;
+  }
+  function persist3DToken(id){
+    var runtime=window._tt3dRuntime,token=get3DToken(id);
+    if(!runtime||!token||typeof window._ttbSet!=="function")return;
+    var campaign=window._activeCampanhaId;
+    var root=campaign?"campanhas/"+campaign+"/live/tabletop":"Live/tabletop";
+    var path=root+"/scenes/"+runtime.activeSceneId+"/tokens/"+id;
+    var result=window._ttbSet(path,token);
+    if(result&&typeof result.catch==="function")result.catch(function(error){console.error("[Tabletop 3D] Falha ao salvar o elemento:",error);});
+  }
+  function ensure3DTokenControls(){
+    var editor=document.getElementById("tt3d-token-editor");
+    if(!editor)return;
+    var panel=editor.querySelector(".ymm-tt3d-token-controls");
+    if(!panel){
+      panel=document.createElement("div");panel.className="ymm-tt3d-token-controls";
+      panel.style.cssText="margin:0 0 10px;padding:9px;border:1px solid rgba(126,224,255,.2);border-radius:8px;background:rgba(126,224,255,.04);font-size:.58rem";
+      panel.innerHTML='<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-light> Ativar lanterna/tocha</label><label style="display:block;margin-top:7px">Fonte de luz <select data-light-mode style="width:100%;margin-top:3px"><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label style="display:block;margin-top:7px">Alcance <input type="range" min="2" max="18" step="1" value="7" data-light-radius style="width:100%"></label><small>Arraste a borda superior ou inferior da imagem no mapa para esticá-la.</small>';
+      var saveButton=editor.querySelector("#tt3d-tok-del-btn");
+      editor.insertBefore(panel,saveButton&&saveButton.parentNode||editor.lastChild);
+      panel.addEventListener("input",function(){
+        var id=window._tt3dEditingTokenId,token=id&&get3DToken(id);
+        if(!token)return;
+        token.light={enabled:panel.querySelector("[data-light]").checked,mode:panel.querySelector("[data-light-mode]").value,radius:Number(panel.querySelector("[data-light-radius]").value)};
+        persist3DToken(id);request3DLightSync();
+      });
+    }
+    function syncEditor(token){
+      var light=token&&token.light||{};
+      panel.querySelector("[data-light]").checked=!!light.enabled;
+      panel.querySelector("[data-light-mode]").value=light.mode==="torch"?"torch":"lantern";
+      panel.querySelector("[data-light-radius]").value=Math.max(2,Math.min(18,Number(light.radius)||7));
+    }
+    var open=window.tt3dOpenTokenEditor;
+    if(typeof open==="function"&&!open._ymmMediaWrapped){
+      var wrappedOpen=function(token){var result=open.apply(this,arguments);window._tt3dEditingTokenId=token&&token.id||window._tt3dEditingTokenId;syncEditor(token);return result;};
+      wrappedOpen._ymmMediaWrapped=true;window.tt3dOpenTokenEditor=wrappedOpen;
+    }
+    var save=window.tt3dSaveTokenEditor;
+    if(typeof save==="function"&&!save._ymmMediaWrapped){
+      var wrappedSave=function(){
+        var id=window._tt3dEditingTokenId;
+        var settings={enabled:panel.querySelector("[data-light]").checked,mode:panel.querySelector("[data-light-mode]").value,radius:Number(panel.querySelector("[data-light-radius]").value)};
+        var distort=typeof window.tt3dGetDistortFromEditor==="function"?window.tt3dGetDistortFromEditor():null;
+        var result=save.apply(this,arguments);
+        setTimeout(function(){
+          var token=id&&get3DToken(id);
+          if(token){
+            token.light=settings;
+            if(distort)token.distort=distort;
+            persist3DToken(id);
+            if(window._tt3dApplyAllDistorts)window._tt3dApplyAllDistorts();
+          }
+          request3DLightSync();
+        },120);
+        return result;
+      };
+      wrappedSave._ymmMediaWrapped=true;window.tt3dSaveTokenEditor=wrappedSave;
+    }
+  }
+  function request3DLightSync(){
+    if(threeDLightTimer)return;
+    threeDLightTimer=setTimeout(sync3DLights,0);
+  }
+  function sync3DLights(){
+    threeDLightTimer=null;
+    var overlay=document.getElementById("tabletop3d-overlay"),runtime=window._tt3dRuntime;
+    if(!overlay||getComputedStyle(overlay).display==="none"||!runtime||typeof THREE==="undefined")return;
+    var sceneData=get3DSceneData(),threeScene=window._tt3dThreeScene||runtime.scene;
+    if(!sceneData||!threeScene||typeof threeScene.traverse!=="function")return;
+    var tokens=sceneData.tokens||{},hasLight=false,now=Date.now()/1000;
+    threeScene.traverse(function(obj){
+      if(!obj.userData||!obj.userData.tokenId)return;
+      var token=tokens[obj.userData.tokenId],settings=token&&token.light;
+      if(!settings||!settings.enabled){
+        var old=obj.userData._ymmTokenLight;
+        if(old){obj.remove(old);delete obj.userData._ymmTokenLight;}
+        return;
+      }
+      hasLight=true;
+      if(!obj.isMesh)return;
+      var point=obj.userData._ymmTokenLight;
+      if(!point){
+        point=new THREE.PointLight(0xffc36d,1.6,Number(settings.radius)||7,2);
+        point.position.set(0,.35,0);obj.add(point);obj.userData._ymmTokenLight=point;
+      }
+      point.color.set(settings.mode==="torch"?0xff9a43:0xffd68a);
+      point.distance=Math.max(2,Math.min(18,Number(settings.radius)||7));
+      point.intensity=settings.mode==="torch"?1.8+Math.sin(now*13+String(obj.userData.tokenId).length)*.35:1.55;
+    });
+    if(hasLight)threeDLightTimer=setTimeout(sync3DLights,180);
+  }
+  function install3DMapControls(){
+    var canvas=document.getElementById("tabletop3d-canvas"),runtime=window._tt3dRuntime;
+    if(!canvas||!runtime||canvas.dataset.ymmResizeControls)return;
+    canvas.dataset.ymmResizeControls="1";
+    function pickToken(event){
+      if(typeof THREE==="undefined"||!runtime.camera||!runtime.scene)return null;
+      var rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-((event.clientY-rect.top)/rect.height*2-1)),runtime.camera);
+      var hits=ray.intersectObjects(runtime.scene.children,true);
+      for(var i=0;i<hits.length;i++){
+        var obj=hits[i].object;
+        while(obj&&!obj.userData.tokenId)obj=obj.parent;
+        var token=obj&&get3DToken(obj.userData.tokenId),uv=hits[i].uv;
+        if(token&&token.imgFront&&uv&&(uv.y<.24||uv.y>.76))return{id:obj.userData.tokenId,token:token};
+      }
+      return null;
+    }
+    canvas.addEventListener("pointerdown",function(event){
+      if(event.button!==0)return;
+      var picked=pickToken(event);
+      if(!picked)return;
+      var token=picked.token,dist=token.distort||{};
+      event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+      threeDResizeDrag={id:picked.id,startY:event.clientY,scale:Number(dist.scaley)||100};
+      try{canvas.setPointerCapture(event.pointerId);}catch(ignore){}
+    },true);
+    canvas.addEventListener("pointermove",function(event){
+      if(!threeDResizeDrag)return;
+      var token=get3DToken(threeDResizeDrag.id);
+      if(!token)return;
+      token.distort=Object.assign({skewx:0,skewy:0,scalex:100,scaley:100,wave:0,wavespeed:2},token.distort||{});
+      token.distort.scaley=Math.max(20,Math.min(200,threeDResizeDrag.scale+(event.clientY-threeDResizeDrag.startY)*1.2));
+      if(window._tt3dApplyAllDistorts)window._tt3dApplyAllDistorts();
+      var slider=document.getElementById("tt3d-tok-scaley");
+      if(slider&&window._tt3dEditingTokenId===threeDResizeDrag.id){
+        slider.value=token.distort.scaley;
+        var label=document.getElementById("tt3d-tok-scaley-val");if(label)label.textContent=Math.round(token.distort.scaley)+"%";
+      }
+    },true);
+    function finish(){
+      if(!threeDResizeDrag)return;
+      var id=threeDResizeDrag.id;threeDResizeDrag=null;persist3DToken(id);
+    }
+    canvas.addEventListener("pointerup",finish,true);
+    canvas.addEventListener("pointercancel",finish,true);
   }
   function startGifRefresh(){
     if(gifTimer)return;
@@ -4580,31 +4927,42 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var name=String(filename||"Figurinha").replace(/\.[^.]+$/,"").slice(0,60)||"Figurinha";
     var twoD=window._tt2dState,api=window._tt2dApi;
     if(event&&event.targetId==="tabletop3d-canvas"){
-      addTo3D(src,name,animated,event);
-      return;
+      return addTo3D(src,name,animated,event);
     }
-    if(twoD&&twoD.open&&api){
-      var scene=api.scene(),rect=scene&&api.mapRect(scene),point=event&&api.point(event),id="media_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
-      var x=point&&rect?Math.max(0,Math.min(1,(point.x-rect.x)/rect.w)):.5;
-      var y=point&&rect?Math.max(0,Math.min(1,(point.y-rect.y)/rect.h)):.5;
+    if(twoD&&twoD.open&&api&&event&&event.targetId==="tt2d-canvas"){
+      var scene=api.scene(),rect=scene&&api.mapRect(scene),point=api.point(event);
       if(!scene)return notice("A cena 2D ainda não está pronta.","warn");
+      if(!rect||!point)return false;
+      var x=(point.x-rect.x)/rect.w,y=(point.y-rect.y)/rect.h;
+      if(x<0||x>1||y<0||y>1)return false;
+      var id="media_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
       scene.tokens=scene.tokens||{};
       scene.tokens[id]={name:name,emoji:"",color:"#e33333",size:1,x:x,y:y,imgFront:src,imgAnimated:!!animated,ownerUsername:window.currentUser&&window.currentUser.username||""};
       api.write("scenes/"+twoD.sceneId+"/tokens/"+id,scene.tokens[id]);
       api.draw();
       if(animated)startGifRefresh();
       closeDialog();
-      return;
+      notice("Mídia colocada no mapa.","ok");
+      return true;
     }
-    addTo3D(src,name,animated,event);
+    if(event)return false;
+    var overlay=document.getElementById("tabletop3d-overlay");
+    var target=twoD&&twoD.open?"tt2d-canvas":overlay&&getComputedStyle(overlay).display!=="none"?"tabletop3d-canvas":"";
+    if(!target)return notice("Abra a mesa 2D ou 3D antes de adicionar a mídia.","warn"),false;
+    pendingMedia={src:src,name:name,animated:!!animated,targetId:target};
+    closeDialog();
+    notice("Mídia pronta: clique no ponto exato do mapa para posicioná-la.","info");
+    return false;
   }
   function addTo3D(src,name,animated,event){
-    var canvas=document.getElementById("tabletop3d-canvas"),api=window._tt3dMediaApi,x=.5,y=.5;
-    if(canvas&&event){var rect=canvas.getBoundingClientRect();x=.2+.6*(event.clientX-rect.left)/Math.max(1,rect.width);y=.2+.6*(event.clientY-rect.top)/Math.max(1,rect.height);}
+    var api=window._tt3dMediaApi;
     if(!api)return notice("Abra a mesa 3D uma vez e tente novamente.","warn");
-    var id=api.add(src,name,animated,x,y);
-    if(id){closeDialog();notice("Mídia adicionada à mesa.","ok");}
+    var point=event&&api.point&&api.point(event.clientX,event.clientY);
+    if(!point)return false;
+    var id=api.add(src,name,animated,point.x,point.y);
+    if(id){closeDialog();notice("Mídia colocada no mapa.","ok");return true;}
     else notice("Não foi possível adicionar a mídia à cena 3D.","err");
+    return false;
   }
   function addDrop(event){
     var transfer=event.dataTransfer;
@@ -4627,6 +4985,13 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     targets.forEach(function(target){
       if(target.dataset.ymmMediaDrop)return;
       target.dataset.ymmMediaDrop="1";
+      target.addEventListener("pointerdown",function(event){
+        if(!pendingMedia||event.button!==0||pendingMedia.targetId!==target.id)return;
+        var item=pendingMedia;
+        event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+        pendingMedia=null;
+        if(!addMedia(item.src,item.name,item.animated,{targetId:target.id,clientX:event.clientX,clientY:event.clientY})&&!pendingMedia)pendingMedia=item;
+      },true);
       target.addEventListener("dragover",function(event){event.preventDefault();});
       target.addEventListener("drop",function(event){if(addDrop(event)){event.preventDefault();event.stopPropagation();}});
     });
@@ -4646,6 +5011,9 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     preserveTokenWrites();
     install2DImageTokens();
     installDropTargets();
+    ensure3DTokenControls();
+    install3DMapControls();
+    request3DLightSync();
     var bars=[document.querySelector("#tt2d-overlay .tt2d-bar"),document.querySelector("#tabletop3d-overlay .tt3d-topbar")];
     bars.forEach(function(bar){
       if(!bar||bar.querySelector(".ymm-tt-media-open"))return;
@@ -4663,6 +5031,19 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       return result;
     };
   }
+  function wrap3DOpener(){
+    var open3D=window.openTabletop3D;
+    if(typeof open3D!=="function"||open3D._ymmMediaWrapped)return;
+    var wrapped=function(){
+      var result=open3D.apply(this,arguments);
+      setTimeout(function(){patchSource();addButtons();},120);
+      return result;
+    };
+    wrapped._ymmMediaWrapped=true;
+    window.openTabletop3D=wrapped;
+  }
+  wrap3DOpener();
+  window.addEventListener("load",wrap3DOpener);
   if(typeof window.__ymmTt2d==="function")window.__ymmTt2d(addButtons);
   addButtons();
   document.addEventListener("keydown",function(event){if(event.key==="Escape")closeDialog();});
