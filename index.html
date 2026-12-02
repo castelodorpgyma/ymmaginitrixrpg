@@ -4139,9 +4139,10 @@ html.lite .auth-orb,html.lite .auth-bg-mesh,html.lite .auth-grid,html.lite .auth
 <script>
 (function(){var d=document.documentElement,K="ymm_px";
 function isOn(){return d.classList.contains("px")}
-function label(){var b=document.getElementById("px-toggle");if(b)b.textContent=isOn()?"\uD83C\uDFAE ESTILO: PIXEL":"\uD83C\uDFAE ESTILO: CL\u00c1SSICO"}
+function label(){var b=document.getElementById("px-toggle");if(b)b.textContent=document.body.classList.contains("ymm-site-kawaii")?"\uD83C\uDF80 ESTILO: KAWAII":isOn()?"\uD83C\uDFAE ESTILO: PIXEL":"\uD83C\uDFAE ESTILO: CL\u00c1SSICO"}
 function mount(){if(document.getElementById("px-toggle"))return;var f=document.querySelector(".sidebar-footer");if(!f)return;var b=document.createElement("button");b.id="px-toggle";b.className="btn";b.type="button";
-b.onclick=function(){var v=!isOn();d.classList.toggle("px",v);try{localStorage.setItem(K,v?"1":"0")}catch(e){}label()};f.insertBefore(b,f.firstChild);label()}
+b.onclick=function(){var v=!isOn();if(typeof window.ymmSetSiteTheme==="function"){window.ymmSetSiteTheme(v?"pixel":"classic");return}d.classList.toggle("px",v);try{localStorage.setItem(K,v?"1":"0")}catch(e){}label()};f.insertBefore(b,f.firstChild);label()}
+window.addEventListener("ymm-site-theme-change",label);
 function mark(){try{var s=document.getElementById("ficha-select"),t=document.getElementById("ficha-detail");if(!s||!t)return;
 var p=(window.data&&data.players||[]).filter(function(x){return x.id===s.value})[0],th=p&&p.theme||{};
 if(p&&!th.bg&&!th.font1&&!th.accent)t.setAttribute("data-pixel","1");else t.removeAttribute("data-pixel")}catch(e){}}
