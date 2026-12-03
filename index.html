@@ -2520,6 +2520,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <div id="tt3d-tok-back-preview" class="tt3d-row" style="display:none"><img style="width:28px;height:28px;border-radius:6px;object-fit:cover"><span>✓ carregada</span><span style="margin-left:auto;cursor:pointer;color:#ff8f8f" onclick="tt3dTokenImgClear('back')">✕</span></div>
         <p class="tt3d-hint">Com verso definido, dá pra virar o token (clique duplo nele na mesa, ou o botão 🔄 na lista).</p>
         <label class="tt3d-row" style="margin-bottom:0"><input type="checkbox" id="tt3d-tok-animated"> É GIF animado (atualiza a cada quadro)</label>
+        <label class="tt3d-row" style="margin-bottom:0"><input type="checkbox" id="tt3d-tok-hide-name"> Ocultar nome na mesa</label>
       </div>
 
       <div class="tt3d-editor-section" style="background:rgba(120,60,200,.08);border:1px solid rgba(140,80,255,.2);border-radius:10px;padding:10px;margin-bottom:10px">
@@ -4518,8 +4519,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   var originalLoad3D=window.__ymmLoad3D;
   var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false,mediaOverlayText="";
   var dialog=null,editor=null,editorContext=null,mediaStatus=null;
-  var imageCache=Object.create(null),gifTimer=null,pendingMedia=null,mediaAnimationEnabled=true,threeDLightTimer=null,threeDResizeDrag=null;
-  try{mediaAnimationEnabled=localStorage.getItem("ymm_tt_media_animation")!=="false"}catch(error){console.warn("[Tabletop media] Could not load GIF preference:",error)}
+  var imageCache=Object.create(null),gifTimer=null,pendingMedia=null,mediaAnimationEnabled=true,mediaHideName=false,threeDLightTimer=null,threeDResizeDrag=null;
+  try{mediaAnimationEnabled=localStorage.getItem("ymm_tt_media_animation")!=="false";mediaHideName=localStorage.getItem("ymm_tt_media_hide_name")==="true"}catch(error){console.warn("[Tabletop media] Could not load media preferences:",error)}
 
   function preserveTokenWrites(){
     var write=window._ttbSet;
@@ -4559,8 +4560,16 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       ["m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)","m.visible=!1,m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)"],
       ["h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)","h.visible=!1,h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)"],
       ["y.position.y=.55*(t.size||1)+.15","y.position.y=.36*(t.size||1)"],
-      ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.src=t,o","var n=new Image,o=new THREE.Texture;return n.crossOrigin=\"anonymous\",n.onload=function(){o.image=n,o.colorSpace=THREE.SRGBColorSpace||o.colorSpace,o.needsUpdate=!0},n.onerror=function(){console.warn(\"[Tabletop 3D] Falha ao carregar imagem do token:\",t)},n.src=t,o"],
-      ["function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}function h(e)","function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}window._tt3dRuntime=e;window._tt3dMediaApi={add:function(src,name,animated,tokenX,tokenY){var sc=g();if(!sc)return null;sc.tokens=sc.tokens||{};var id=a();sc.tokens[id]={name:name||\"Figurinha\",emoji:\"\",color:\"#e33333\",size:1,x:Math.max(0,Math.min(1,tokenX==null?.5:tokenX)),y:Math.max(0,Math.min(1,tokenY==null?.5:tokenY)),imgFront:src,imgAnimated:!!animated,facing:\"front\",ownerUsername:o()};A();y();return id},scene:g,point:function(clientX,clientY){var canvas=e.renderer&&e.renderer.domElement,board=e.boardMesh;if(!canvas||!board||!e.camera||typeof THREE===\"undefined\")return null;var rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return null;var ray=new THREE.Raycaster(),ndc=new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height*2-1));ray.setFromCamera(ndc,e.camera);var hits=ray.intersectObject(board,true);if(!hits.length)return null;var bounds=new THREE.Box3().setFromObject(board),w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;if(!w||!d)return null;return{x:Math.max(0,Math.min(1,(hits[0].point.x-bounds.min.x)/w)),y:Math.max(0,Math.min(1,(hits[0].point.z-bounds.min.z)/d))}}};function h(e)"]
+      ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image\")},/^https?:\\/\\//i.test(t)&&(n.crossOrigin=\"anonymous\"),n.src=t,o","var n=new Image;if(/^https?:\\/\\//i.test(t))n.crossOrigin=\"anonymous\";if(e.imgAnimated){var c=document.createElement(\"canvas\"),r=c.getContext(\"2d\");if(r){var a=new THREE.CanvasTexture(c);a.userData.animatedFrame={image:n,canvas:c,context:r};n.onload=function(){c.width=n.naturalWidth||n.width||1;c.height=n.naturalHeight||n.height||1;r.drawImage(n,0,0,c.width,c.height);a.needsUpdate=!0};n.onerror=function(){console.warn(\"[Tabletop 3D] Could not load animated token image:\",t)};n.src=t;return a}}var o=new THREE.Texture;return n.onload=function(){o.image=n;o.colorSpace=THREE.SRGBColorSpace||o.colorSpace;o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image:\",t)},n.src=t,o"],
+      ["n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(n.userData.billboard.material.map.needsUpdate=!0)","n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame;if(frame&&frame.image.complete&&frame.image.naturalWidth&&frame.context)frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height);map.needsUpdate=!0})(n.userData.billboard.material.map)"],
+      ["r.fillText(e.emoji||(e.name||\"?\").charAt(0).toUpperCase(),64,70)","r.fillText(e.emoji||(e.hideName?\"\":(e.name||\"?\").charAt(0).toUpperCase()),64,70)"],
+      ["function E(e){return[e.color,e.emoji,e.size,e.imgFront,e.imgBack,e.facing,e.imgAnimated].join(\"|\")}","function E(e){return[e.color,e.emoji,e.size,e.imgFront,e.imgBack,e.facing,e.imgAnimated,e.hideName].join(\"|\")}"],
+      ["(t.imgFront?\"🖼️\":t.emoji||\"🎭\")+\" \"+F(t.name||\"Token\")","(t.imgFront?\"🖼️\":t.emoji||\"🎭\")+\" \"+(t.hideName?\"\":F(t.name||\"Token\"))"],
+      ["document.getElementById(\"tt3d-tok-animated\").checked=!1,document.getElementById(\"tt3d-tok-front-preview\")","document.getElementById(\"tt3d-tok-animated\").checked=!1,document.getElementById(\"tt3d-tok-hide-name\").checked=!1,document.getElementById(\"tt3d-tok-front-preview\")"],
+      ["document.getElementById(\"tt3d-tok-animated\").checked=!!o.imgAnimated,M(\"front\",o.imgFront)","document.getElementById(\"tt3d-tok-animated\").checked=!!o.imgAnimated,document.getElementById(\"tt3d-tok-hide-name\").checked=!!o.hideName,M(\"front\",o.imgFront)"],
+      ["m.name=r,m.emoji=i,m.color=l,m.size=s,m.imgFront=c,m.imgBack=u,m.imgAnimated=d,u||(m.facing=\"front\")","m.name=r,m.emoji=i,m.color=l,m.size=s,m.imgFront=c,m.imgBack=u,m.imgAnimated=d,m.hideName=!!document.getElementById(\"tt3d-tok-hide-name\").checked,u||(m.facing=\"front\")"],
+      ["imgFront:c,imgBack:u,imgAnimated:d,facing:\"front\",ownerUsername:o()","imgFront:c,imgBack:u,imgAnimated:d,hideName:!!document.getElementById(\"tt3d-tok-hide-name\").checked,facing:\"front\",ownerUsername:o()"],
+      ["function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}function h(e)","function g(){return e.activeSceneId?e.scenes[e.activeSceneId]:null}window._tt3dRuntime=e;window._tt3dMediaApi={add:function(src,name,animated,tokenX,tokenY,hideName){var sc=g();if(!sc)return null;sc.tokens=sc.tokens||{};var id=a();sc.tokens[id]={name:name||\"Figurinha\",emoji:\"\",color:\"#e33333\",size:1,x:Math.max(0,Math.min(1,tokenX==null?.5:tokenX)),y:Math.max(0,Math.min(1,tokenY==null?.5:tokenY)),imgFront:src,imgAnimated:!!animated,hideName:!!hideName,facing:\"front\",ownerUsername:o()};A();y();return id},scene:g,point:function(clientX,clientY){var canvas=e.renderer&&e.renderer.domElement,board=e.boardMesh;if(!canvas||!board||!e.camera||typeof THREE===\"undefined\")return null;var rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return null;var ray=new THREE.Raycaster(),ndc=new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height*2-1));ray.setFromCamera(ndc,e.camera);var hits=ray.intersectObject(board,true);if(!hits.length)return null;var bounds=new THREE.Box3().setFromObject(board),w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;if(!w||!d)return null;return{x:Math.max(0,Math.min(1,(hits[0].point.x-bounds.min.x)/w)),y:Math.max(0,Math.min(1,(hits[0].point.z-bounds.min.z)/d))}}};function h(e)"]
     ];
     patches.push(["))}}};function h(e)","))}}};window._tt3dHistoryApi={save:function(){return _ttbSet(t(),{activeSceneId:e.activeSceneId,scenes:e.scenes})},redraw:function(){window.tt3dSwitchScene(e.activeSceneId)}};function h(e)"]);
     var missing=[];
@@ -4619,7 +4628,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var panel=editor.querySelector(".ymm-tt2d-token-controls");
     if(!panel){
       panel=document.createElement("div");panel.className="ymm-tt2d-token-controls";
-      panel.innerHTML='<label>Escala X <input type="range" min="20" max="400" value="100" data-tt2d-scale-x></label><label>Escala Y <input type="range" min="20" max="400" value="100" data-tt2d-scale-y></label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-tt2d-light> Lanterna/tocha</label><label>Tipo de luz <select data-tt2d-light-mode><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label>Alcance <input type="range" min="40" max="320" step="10" value="120" data-tt2d-light-radius></label><small>Arraste a alça na base do elemento para esticar no mapa.</small>';
+      panel.innerHTML='<label>Escala X <input type="range" min="20" max="400" value="100" data-tt2d-scale-x></label><label>Escala Y <input type="range" min="20" max="400" value="100" data-tt2d-scale-y></label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-tt2d-light> Lanterna/tocha</label><label>Tipo de luz <select data-tt2d-light-mode><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label>Alcance <input type="range" min="40" max="320" step="10" value="120" data-tt2d-light-radius></label><small>Arraste a alça na base para redimensionar o elemento; use Escala X/Y para ajustar cada eixo.</small>';
       editor.appendChild(panel);
       panel.addEventListener("input",function(){
         var scene=api.scene(),id=editor.dataset.id,token=scene&&scene.tokens&&scene.tokens[id];
@@ -4694,6 +4703,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
         var ids=Object.keys(tokens);
         for(var i=0;i<ids.length;i++){
           var token=tokens[ids[i]],cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
+          var size=Math.max(18,26*(token.size||1)*rect.scale),width=size*tt2dScale(token.scaleX),height=size*tt2dScale(token.scaleY);
+          if(token.hideName&&Math.abs(cx-x)<=1&&Math.abs(cy+size*.7-y)<=2)return;
           if(Math.abs(cx-x)>1||Math.abs(cy-y)>1)continue;
           var light=token.light;
           if(light&&light.enabled){
@@ -4704,31 +4715,35 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
             glow.addColorStop(1,"rgba(255,154,61,0)");
             ctx.save();ctx.fillStyle=glow;ctx.fillRect(cx-radius,cy-radius,radius*2,radius*2);ctx.restore();
           }
-          if(!token.imgFront)continue;
-          var image=imageCache[token.imgFront];
-          if(image===false)continue;
-          if(!image){
-            var cachedSources=Object.keys(imageCache);
-            if(cachedSources.length>=128)delete imageCache[cachedSources[0]];
-            image=new Image();
-            var imageSource=token.imgFront;
-            imageCache[imageSource]=image;
-            image.onload=function(){api.draw();};
-            image.onerror=function(){imageCache[imageSource]=false;};
-            image.src=imageSource;
-          }
-          if(image&&image.complete&&image.naturalWidth){
-            var size=Math.max(18,26*(token.size||1)*rect.scale)*1.12;
-            var width=size*tt2dScale(token.scaleX),height=size*tt2dScale(token.scaleY);
-            ctx.drawImage(image,cx-width/2,cy-height/2,width,height);
-            if(state.selectedId===ids[i]){
-              ctx.save();ctx.strokeStyle="rgba(126,224,255,.95)";ctx.lineWidth=2;ctx.setLineDash([5,3]);
-              ctx.strokeRect(cx-width/2,cy-height/2,width,height);ctx.setLineDash([]);
-              ctx.fillStyle="#7ee0ff";ctx.fillRect(cx-6,cy+height/2-5,12,10);ctx.restore();
+          var imageReady=false;
+          if(token.imgFront){
+            var image=imageCache[token.imgFront];
+            if(image===false)continue;
+            if(!image){
+              var cachedSources=Object.keys(imageCache);
+              if(cachedSources.length>=128)delete imageCache[cachedSources[0]];
+              image=new Image();
+              var imageSource=token.imgFront;
+              imageCache[imageSource]=image;
+              image.onload=function(){api.draw();};
+              image.onerror=function(){imageCache[imageSource]=false;};
+              image.src=imageSource;
             }
-            if(token.imgAnimated)startGifRefresh();
-            return;
+            if(image&&image.complete&&image.naturalWidth){
+              var imageSize=size*1.12;
+              width=imageSize*tt2dScale(token.scaleX);height=imageSize*tt2dScale(token.scaleY);
+              ctx.drawImage(image,cx-width/2,cy-height/2,width,height);
+              imageReady=true;
+              if(token.imgAnimated)startGifRefresh();
+            }
           }
+          if(state.selectedId===ids[i]){
+            var boxWidth=imageReady?width:size*.96*tt2dScale(token.scaleX),boxHeight=imageReady?height:size*.96*tt2dScale(token.scaleY);
+            ctx.save();ctx.strokeStyle="rgba(126,224,255,.95)";ctx.lineWidth=2;ctx.setLineDash([5,3]);
+            ctx.strokeRect(cx-boxWidth/2,cy-boxHeight/2,boxWidth,boxHeight);ctx.setLineDash([]);
+            ctx.fillStyle="#7ee0ff";ctx.fillRect(cx-6,cy+boxHeight/2-5,12,10);ctx.restore();
+          }
+          if(imageReady)return;
         }
       }
       return fillText.apply(ctx,arguments);
@@ -4739,22 +4754,24 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     canvas.addEventListener("pointerdown",function(event){
       if(event.button!==0)return;
       var point=api.point(event),scene=api.scene(),rect=scene&&api.mapRect(scene),id=state.selectedId,token=scene&&scene.tokens&&scene.tokens[id];
-      if(!point||!rect||!token||!token.imgFront)return;
+      if(!point||!rect||!token)return;
       var cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
-      var size=Math.max(18,26*(token.size||1)*rect.scale)*1.12,height=size*tt2dScale(token.scaleY);
+      var size=Math.max(18,26*(token.size||1)*rect.scale)*(token.imgFront?1.12:1),height=size*tt2dScale(token.scaleY);
       if(Math.abs(point.x-cx)>13||Math.abs(point.y-(cy+height/2))>14)return;
       event.preventDefault();event.stopImmediatePropagation();
-      resize={id:id,y:point.y,scale:tt2dScale(token.scaleY),base:size};
+      resize={id:id,y:point.y,size:Number(token.size)||1,base:Math.max(1,26*rect.scale*(token.imgFront?1.12:1))};
       try{canvas.setPointerCapture(event.pointerId);}catch(ignore){}
     },true);
     canvas.addEventListener("pointermove",function(event){
       if(!resize)return;
+      event.preventDefault();event.stopImmediatePropagation();
       var point=api.point(event),scene=api.scene(),token=scene&&scene.tokens&&scene.tokens[resize.id];
       if(!point||!token)return;
-      token.scaleY=Math.max(.2,Math.min(4,resize.scale+(point.y-resize.y)/resize.base));api.draw();
+      token.size=Math.max(.5,Math.min(2.5,resize.size+(point.y-resize.y)/resize.base));api.draw();
     },true);
-    function finishResize(){
+    function finishResize(event){
       if(!resize)return;
+      event.preventDefault();event.stopImmediatePropagation();
       var id=resize.id;resize=null;tt2dSaveToken(state,api,id);
     }
     canvas.addEventListener("pointerup",finishResize,true);
@@ -4775,7 +4792,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var root=campaign?"campanhas/"+campaign+"/live/tabletop":"Live/tabletop";
     var path=root+"/scenes/"+runtime.activeSceneId+"/tokens/"+id;
     var result=window._ttbSet(path,token);
-    if(result&&typeof result.catch==="function")result.catch(function(error){console.error("[Tabletop 3D] Falha ao salvar o elemento:",error);});
+    if(result&&typeof result.catch==="function")result.catch(function(error){console.error("[Tabletop 3D] Falha ao salvar o elemento:",error);notice("Não foi possível salvar o token. Verifique a conexão e as permissões da campanha.","err");});
   }
   function ensure3DTokenControls(){
     var editor=document.getElementById("tt3d-token-editor");
@@ -4784,7 +4801,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     if(!panel){
       panel=document.createElement("div");panel.className="ymm-tt3d-token-controls";
       panel.style.cssText="margin:0 0 10px;padding:9px;border:1px solid rgba(126,224,255,.2);border-radius:8px;background:rgba(126,224,255,.04);font-size:.58rem";
-      panel.innerHTML='<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-light> Ativar lanterna/tocha</label><label style="display:block;margin-top:7px">Fonte de luz <select data-light-mode style="width:100%;margin-top:3px"><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label style="display:block;margin-top:7px">Alcance <input type="range" min="2" max="18" step="1" value="7" data-light-radius style="width:100%"></label><small>Arraste a borda superior ou inferior da imagem no mapa para esticá-la.</small>';
+      panel.innerHTML='<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-light> Ativar lanterna/tocha</label><label style="display:block;margin-top:7px">Fonte de luz <select data-light-mode style="width:100%;margin-top:3px"><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label style="display:block;margin-top:7px">Alcance <input type="range" min="2" max="18" step="1" value="7" data-light-radius style="width:100%"></label><small>Arraste a borda superior ou inferior do token para redimensionar.</small>';
       var saveButton=editor.querySelector("#tt3d-tok-del-btn");
       editor.insertBefore(panel,saveButton&&saveButton.parentNode||editor.lastChild);
       panel.addEventListener("input",function(){
@@ -4872,7 +4889,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
         var obj=hits[i].object;
         while(obj&&!obj.userData.tokenId)obj=obj.parent;
         var token=obj&&get3DToken(obj.userData.tokenId),uv=hits[i].uv;
-        if(token&&token.imgFront&&uv&&(uv.y<.24||uv.y>.76))return{id:obj.userData.tokenId,token:token};
+        if(token&&uv&&(uv.y<.24||uv.y>.76))return{id:obj.userData.tokenId,token:token};
       }
       return null;
     }
@@ -4880,26 +4897,30 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       if(event.button!==0)return;
       var picked=pickToken(event);
       if(!picked)return;
-      var token=picked.token,dist=token.distort||{};
+      var token=picked.token,size=Math.max(.5,Math.min(3,Number(token.size)||1));
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-      threeDResizeDrag={id:picked.id,startY:event.clientY,scale:Number(dist.scaley)||100};
+      var pickedMesh=runtime.tokenMeshes&&runtime.tokenMeshes[picked.id],meshScale=pickedMesh&&pickedMesh.scale||{x:1,y:1,z:1};
+      threeDResizeDrag={id:picked.id,startY:event.clientY,size:size,scaleX:meshScale.x,scaleY:meshScale.y,scaleZ:meshScale.z};
       try{canvas.setPointerCapture(event.pointerId);}catch(ignore){}
     },true);
     canvas.addEventListener("pointermove",function(event){
       if(!threeDResizeDrag)return;
+      event.preventDefault();event.stopImmediatePropagation();
       var token=get3DToken(threeDResizeDrag.id);
       if(!token)return;
-      token.distort=Object.assign({skewx:0,skewy:0,scalex:100,scaley:100,wave:0,wavespeed:2},token.distort||{});
-      token.distort.scaley=Math.max(20,Math.min(200,threeDResizeDrag.scale+(event.clientY-threeDResizeDrag.startY)*1.2));
+      token.size=Math.max(.5,Math.min(3,threeDResizeDrag.size+(threeDResizeDrag.startY-event.clientY)*.008));
+      var mesh=runtime.tokenMeshes&&runtime.tokenMeshes[threeDResizeDrag.id];
+      if(mesh&&mesh.scale)mesh.scale.set(threeDResizeDrag.scaleX*token.size/threeDResizeDrag.size,threeDResizeDrag.scaleY*token.size/threeDResizeDrag.size,threeDResizeDrag.scaleZ*token.size/threeDResizeDrag.size);
       if(window._tt3dApplyAllDistorts)window._tt3dApplyAllDistorts();
-      var slider=document.getElementById("tt3d-tok-scaley");
+      var slider=document.getElementById("tt3d-tok-size");
       if(slider&&window._tt3dEditingTokenId===threeDResizeDrag.id){
-        slider.value=token.distort.scaley;
-        var label=document.getElementById("tt3d-tok-scaley-val");if(label)label.textContent=Math.round(token.distort.scaley)+"%";
+        slider.value=token.size;
+        var label=document.getElementById("tt3d-tok-size-val");if(label)label.textContent=token.size.toFixed(1);
       }
     },true);
-    function finish(){
+    function finish(event){
       if(!threeDResizeDrag)return;
+      event.preventDefault();event.stopImmediatePropagation();
       var id=threeDResizeDrag.id;threeDResizeDrag=null;persist3DToken(id);
     }
     canvas.addEventListener("pointerup",finish,true);
@@ -4949,6 +4970,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     dialog.querySelector("[data-overlay-text]").oninput=function(){mediaOverlayText=this.value;drawEditor();};
     dialog.querySelector("[data-use]").onclick=addEditedImage;
     dialog.querySelector("[data-original]").onclick=addOriginalImage;var animationChoice=dialog.querySelector("[data-animate]"),originalButton=dialog.querySelector("[data-original]");if(animationChoice){animationChoice.checked=mediaAnimationEnabled;function updateAnimationLabel(){originalButton.textContent=mediaAnimationEnabled?"Adicionar GIF original":"Adicionar GIF estatico"}animationChoice.addEventListener("change",function(){mediaAnimationEnabled=animationChoice.checked;updateAnimationLabel();try{localStorage.setItem("ymm_tt_media_animation",String(mediaAnimationEnabled))}catch(error){console.warn("[Tabletop media] Could not save GIF preference:",error)}});updateAnimationLabel()}
+    var hideNameChoice=document.createElement("label");hideNameChoice.className="ymm-tt-animation-choice";hideNameChoice.innerHTML='<input type="checkbox" data-hide-name> Ocultar nome na mesa';hideNameChoice.querySelector("input").checked=mediaHideName;hideNameChoice.querySelector("input").addEventListener("change",function(){mediaHideName=this.checked;try{localStorage.setItem("ymm_tt_media_hide_name",String(mediaHideName))}catch(error){console.warn("[Tabletop media] Could not save name visibility preference:",error)}});dialog.querySelector(".ymm-tt-media-tools").appendChild(hideNameChoice);
     dialog.querySelector("[data-gif-search]").onclick=function(){searchGiphy("gif");};
     dialog.querySelector("[data-sticker-search]").onclick=function(){searchGiphy("sticker");};
     Array.prototype.forEach.call(dialog.querySelectorAll("[data-giphy-key]"),function(button){button.onclick=configureGiphy;});
@@ -5149,11 +5171,11 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     image.onerror=function(){notice("Não foi possível carregar essa imagem externa. Copie e cole a imagem ou salve-a como PNG.","err");};
     image.src=url;
   }
-  function addMedia(src,filename,animated,event){animated=!!animated&&mediaAnimationEnabled;
+  function addMedia(src,filename,animated,event,hideName){animated=!!animated&&mediaAnimationEnabled;hideName=hideName==null?mediaHideName:!!hideName;
     var name=String(filename||"Figurinha").replace(/\.[^.]+$/,"").slice(0,60)||"Figurinha";
     var twoD=window._tt2dState,api=window._tt2dApi;
     if(event&&event.targetId==="tabletop3d-canvas"){
-      return addTo3D(src,name,animated,event);
+      return addTo3D(src,name,animated,event,hideName);
     }
     if(twoD&&twoD.open&&api&&event&&event.targetId==="tt2d-canvas"){
       var scene=api.scene(),rect=scene&&api.mapRect(scene),point=api.point(event);
@@ -5163,7 +5185,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       if(x<0||x>1||y<0||y>1)return notice("Clique dentro dos limites do mapa para posicionar a mídia.","warn"),false;
       var id="media_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
       scene.tokens=scene.tokens||{};
-      scene.tokens[id]={name:name,emoji:"",color:"#e33333",size:1,x:x,y:y,imgFront:src,imgAnimated:!!animated,ownerUsername:window.currentUser&&window.currentUser.username||""};
+      scene.tokens[id]={name:name,emoji:"",color:"#e33333",size:1,x:x,y:y,imgFront:src,imgAnimated:!!animated,hideName:hideName,ownerUsername:window.currentUser&&window.currentUser.username||""};
       api.write("scenes/"+twoD.sceneId+"/tokens/"+id,scene.tokens[id]);
       api.draw();
       if(animated)startGifRefresh();
@@ -5175,17 +5197,17 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var overlay=document.getElementById("tabletop3d-overlay");
     var target=twoD&&twoD.open?"tt2d-canvas":overlay&&getComputedStyle(overlay).display!=="none"?"tabletop3d-canvas":"";
     if(!target)return notice("Abra a mesa 2D ou 3D antes de adicionar a mídia.","warn"),false;
-    pendingMedia={src:src,name:name,animated:!!animated,targetId:target};
+    pendingMedia={src:src,name:name,animated:!!animated,hideName:hideName,targetId:target};
     closeDialog();
     notice("Mídia pronta: clique no ponto exato do mapa para posicioná-la.","info");
     return false;
   }
-  function addTo3D(src,name,animated,event){
+  function addTo3D(src,name,animated,event,hideName){
     var api=window._tt3dMediaApi;
     if(!api)return notice("A mesa 3D ainda não terminou de carregar. Aguarde e tente novamente.","warn"),false;
     var point=event&&api.point&&api.point(event.clientX,event.clientY);
     if(!point)return notice("Clique sobre a superfície visível do tabuleiro 3D para posicionar a mídia.","warn"),false;
-    var id=api.add(src,name,animated,point.x,point.y);
+    var id=api.add(src,name,animated,point.x,point.y,hideName);
     if(id){closeDialog();notice("Mídia colocada no mapa.","ok");return true;}
     else notice("Não foi possível adicionar a mídia à cena 3D.","err");
     return false;
@@ -5216,7 +5238,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
         var item=pendingMedia;
         event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
         pendingMedia=null;
-        if(!addMedia(item.src,item.name,item.animated,{targetId:target.id,clientX:event.clientX,clientY:event.clientY})&&!pendingMedia)pendingMedia=item;
+        if(!addMedia(item.src,item.name,item.animated,{targetId:target.id,clientX:event.clientX,clientY:event.clientY},item.hideName)&&!pendingMedia)pendingMedia=item;
       },true);
       target.addEventListener("dragover",function(event){event.preventDefault();});
       target.addEventListener("drop",function(event){if(addDrop(event)){event.preventDefault();event.stopPropagation();}});
@@ -5300,7 +5322,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
 #call-overlay .call-participant.is-speaking .call-part-av-wrap{overflow:visible!important;isolation:isolate;position:relative;z-index:5}
 #call-overlay .call-participant.is-speaking .call-part-av{border-radius:14px;overflow:hidden!important}
 #call-overlay .call-participant.is-speaking .call-part-video{border-radius:14px}
-#call-overlay .call-participant .speaking-ring,#call-overlay .call-participant .speaking-ring-2{display:block!important;visibility:visible!important;position:absolute!important;border-radius:50%;box-sizing:border-box;pointer-events:none;z-index:5!important;will-change:transform,opacity,filter}
+#call-overlay .call-participant .call-part-av,#call-overlay .call-participant .call-part-av img,#call-overlay .call-participant .call-part-video{border-radius:14px!important}
+#call-overlay .call-participant .speaking-ring,#call-overlay .call-participant .speaking-ring-2{display:block!important;visibility:visible!important;position:absolute!important;border-radius:50%!important;box-sizing:border-box;pointer-events:none;z-index:5!important;will-change:transform,opacity,filter}
 #call-overlay .call-participant .speaking-ring{inset:-14px;border:2.5px solid transparent}
 #call-overlay .call-participant .speaking-ring-2{inset:-28px;border:1.5px solid transparent}
 #call-overlay[data-speaking-effect="glow"] .call-participant.is-speaking .speaking-ring{border-color:rgba(157,255,204,.98);box-shadow:0 0 0 2px rgba(157,255,204,.12),0 0 14px 3px rgba(83,255,177,.55);animation:ymmSpeakGlow 1.05s ease-in-out infinite alternate!important}
@@ -5547,9 +5570,15 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     if(!editor)return false;
     if(!editor.querySelector(".ymm-tt2d-editor-fields")){
       var fields=document.createElement("div");fields.className="ymm-tt2d-editor-fields";
-      fields.innerHTML='<label>Cor</label><input id="tt2d-edit-color" type="color" value="#e33333"><label>Tamanho <span id="tt2d-edit-size-value">1.0x</span></label><input id="tt2d-edit-size" type="range" min="0.5" max="2.5" step="0.1" value="1"><label class="tt2d-btn" style="display:block;text-align:center;cursor:pointer">IMAGEM DO TOKEN<input id="tt2d-edit-image" type="file" accept="image/*" hidden></label><img id="tt2d-edit-image-preview" alt="Previa da imagem do token" hidden><label class="tt2d-row"><input id="tt2d-edit-animated" type="checkbox"> Manter GIF animado</label><div class="tt2d-row"><button type="button" class="tt2d-btn" id="tt2d-edit-image-clear">Remover imagem</button><button type="button" class="tt2d-btn" id="tt2d-edit-delete">Excluir token</button></div>';
+      fields.innerHTML='<label>Cor</label><input id="tt2d-edit-color" type="color" value="#e33333"><label>Tamanho <span id="tt2d-edit-size-value">1.0x</span></label><input id="tt2d-edit-size" type="range" min="0.5" max="2.5" step="0.1" value="1"><label class="tt2d-btn" style="display:block;text-align:center;cursor:pointer">IMAGEM DO TOKEN<input id="tt2d-edit-image" type="file" accept="image/*" hidden></label><img id="tt2d-edit-image-preview" alt="Previa da imagem do token" hidden><label class="tt2d-row"><input id="tt2d-edit-animated" type="checkbox"> Manter GIF animado</label><label class="tt2d-row"><input id="tt2d-edit-hide-name" type="checkbox"> Ocultar nome na mesa</label><div class="tt2d-row"><button type="button" class="tt2d-btn" id="tt2d-edit-image-clear">Remover imagem</button><button type="button" class="tt2d-btn" id="tt2d-edit-delete">Excluir token</button></div>';
       editor.appendChild(fields);
     }
+    var closeEditorButton=editor.querySelector(".ymm-tt2d-editor-close");
+    if(!closeEditorButton){
+      closeEditorButton=document.createElement("button");closeEditorButton.type="button";closeEditorButton.className="tt2d-btn ymm-tt2d-editor-close";closeEditorButton.textContent="✕ Fechar editor";closeEditorButton.style.cssText="display:block;width:100%;margin-bottom:8px";
+      editor.insertBefore(closeEditorButton,editor.firstChild);
+    }
+    closeEditorButton.onclick=cancelEditor;
     if(!bar.dataset.ymmProfessionalControls){
       bar.dataset.ymmProfessionalControls="1";
       addToken.onclick=function(){createToken();};
@@ -5599,6 +5628,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       document.getElementById("tt2d-edit-size").value=Math.max(.5,Math.min(2.5,Number(token.size)||1));
       document.getElementById("tt2d-edit-size-value").textContent=(Number(token.size)||1).toFixed(1)+"x";
       document.getElementById("tt2d-edit-animated").checked=!!token.imgAnimated;
+      document.getElementById("tt2d-edit-hide-name").checked=!!token.hideName;
       editor._ymmImgFront=token.imgFront||"";
       showTokenPreview(editor._ymmImgFront);
     }
@@ -5612,7 +5642,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       if(!scene){notice("A cena 2D ainda nao esta pronta.","warn");return;}
       scene.tokens=scene.tokens||{};
       var id="tok2d_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
-      scene.tokens[id]={name:"Novo token",emoji:"🎲",color:"#e33333",size:1,x:.5,y:.5,imgAnimated:false,ownerUsername:username()};
+      scene.tokens[id]={name:"Novo token",emoji:"🎲",color:"#e33333",size:1,x:.5,y:.5,imgAnimated:false,hideName:false,ownerUsername:username()};
       state.selectedId=id;openEditor(id,true);updateEditButton();api.draw();
     }
     function cancelEditor(){
@@ -5633,7 +5663,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
         color:document.getElementById("tt2d-edit-color").value||"#e33333",
         size:Math.max(.5,Math.min(2.5,Number(document.getElementById("tt2d-edit-size").value)||1)),
         imgFront:editor._ymmImgFront||null,
-        imgAnimated:!!document.getElementById("tt2d-edit-animated").checked
+        imgAnimated:!!document.getElementById("tt2d-edit-animated").checked,
+        hideName:!!document.getElementById("tt2d-edit-hide-name").checked
       });
       var saveButton=document.getElementById("tt2d-edit-save");
       editor._ymmTokenSaving=true;updateSaveButton();
