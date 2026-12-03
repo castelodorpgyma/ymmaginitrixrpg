@@ -4519,8 +4519,65 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   var originalLoad3D=window.__ymmLoad3D;
   var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false,mediaOverlayText="";
   var dialog=null,editor=null,editorContext=null,mediaStatus=null;
-  var imageCache=Object.create(null),gifTimer=null,pendingMedia=null,mediaAnimationEnabled=true,mediaHideName=false,threeDLightTimer=null,threeDResizeDrag=null;
+  var imageCache=Object.create(null),animatedImageCache=Object.create(null),gifTimer=null,pendingMedia=null,mediaAnimationEnabled=true,mediaHideName=false,threeDLightTimer=null,threeDResizeDrag=null;
   try{mediaAnimationEnabled=localStorage.getItem("ymm_tt_media_animation")!=="false";mediaHideName=localStorage.getItem("ymm_tt_media_hide_name")==="true"}catch(error){console.warn("[Tabletop media] Could not load media preferences:",error)}
+
+  function getAnimatedImage(source){
+    if(typeof source!=="string"||!source)return null;
+    if(animatedImageCache[source])return animatedImageCache[source];
+    var canvas=document.createElement("canvas"),context=canvas.getContext("2d");
+    if(!context)return null;
+    var entry={source:source,canvas:canvas,context:context,decoder:null,frameCount:0,frameIndex:0,ready:false,failed:false,timer:null,decoding:false};
+    animatedImageCache[source]=entry;
+    if(typeof window.ImageDecoder!=="function"||typeof fetch!=="function"){
+      entry.failed=true;
+      console.warn("[Tabletop media] ImageDecoder indisponível; usando a animação nativa da imagem.");
+      return entry;
+    }
+    fetch(source).then(function(response){
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      var type=(response.headers.get("content-type")||"").split(";")[0].toLowerCase();
+      return response.arrayBuffer().then(function(data){return{type:type,data:data}});
+    }).then(function(result){
+      var bytes=new Uint8Array(result.data),signature=String.fromCharCode.apply(null,Array.prototype.slice.call(bytes,0,6));
+      if(signature==="GIF87a"||signature==="GIF89a")result.type="image/gif";
+      else if(bytes.length>=12&&String.fromCharCode.apply(null,Array.prototype.slice.call(bytes,0,4))==="RIFF"&&String.fromCharCode.apply(null,Array.prototype.slice.call(bytes,8,12))==="WEBP")result.type="image/webp";
+      if(result.type!=="image/gif"&&result.type!=="image/webp")throw new Error("Formato animado não suportado: "+(result.type||"desconhecido"));
+      entry.decoder=new ImageDecoder({data:bytes,type:result.type});
+      return entry.decoder.tracks.ready;
+    }).then(function(){
+      var track=entry.decoder&&entry.decoder.tracks.selectedTrack;
+      if(!track||track.frameCount<2)throw new Error("A imagem não contém quadros animados");
+      entry.frameCount=track.frameCount;
+      decodeAnimatedFrame(entry);
+    }).catch(function(error){
+      entry.failed=true;entry.ready=false;
+      if(entry.decoder){entry.decoder.close();entry.decoder=null}
+      console.warn("[Tabletop media] Não foi possível decodificar os quadros animados; usando a imagem original:",error);
+    });
+    return entry;
+  }
+  function decodeAnimatedFrame(entry){
+    if(!entry||entry.failed||entry.decoding||!entry.decoder||!entry.frameCount)return;
+    entry.decoding=true;
+    entry.decoder.decode({frameIndex:entry.frameIndex}).then(function(result){
+      var frame=result.image,width=frame.displayWidth||frame.codedWidth,height=frame.displayHeight||frame.codedHeight;
+      if(!width||!height){frame.close();throw new Error("Quadro animado sem dimensões")}
+      if(entry.canvas.width!==width||entry.canvas.height!==height){entry.canvas.width=width;entry.canvas.height=height}
+      entry.context.clearRect(0,0,width,height);
+      entry.context.drawImage(frame,0,0,width,height);
+      var duration=Math.max(20,Math.min(1000,(Number(frame.duration)||100000)/1000));
+      frame.close();
+      entry.ready=true;entry.decoding=false;
+      entry.frameIndex=(entry.frameIndex+1)%entry.frameCount;
+      entry.timer=setTimeout(function(){entry.timer=null;decodeAnimatedFrame(entry)},duration);
+    }).catch(function(error){
+      entry.failed=true;entry.ready=false;entry.decoding=false;entry.timer=null;
+      if(entry.decoder){entry.decoder.close();entry.decoder=null}
+      console.error("[Tabletop media] Falha ao decodificar um quadro animado:",error);
+    });
+  }
+  window.__ymmGetAnimatedImage=getAnimatedImage;
 
   function preserveTokenWrites(){
     var write=window._ttbSet;
@@ -4560,8 +4617,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       ["m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)","m.visible=!1,m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)"],
       ["h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)","h.visible=!1,h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)"],
       ["y.position.y=.55*(t.size||1)+.15","y.position.y=.36*(t.size||1)"],
-      ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image\")},/^https?:\\/\\//i.test(t)&&(n.crossOrigin=\"anonymous\"),n.src=t,o","var n=new Image;if(/^https?:\\/\\//i.test(t))n.crossOrigin=\"anonymous\";if(e.imgAnimated){var c=document.createElement(\"canvas\"),r=c.getContext(\"2d\");if(r){var a=new THREE.CanvasTexture(c);a.colorSpace=THREE.SRGBColorSpace||a.colorSpace;a.userData.animatedFrame={image:n,canvas:c,context:r};n.onload=function(){c.width=n.naturalWidth||n.width||1;c.height=n.naturalHeight||n.height||1;r.drawImage(n,0,0,c.width,c.height);a.needsUpdate=!0};n.onerror=function(){console.warn(\"[Tabletop 3D] Could not load animated token image:\",t)};n.src=t;return a}}var o=new THREE.Texture;return n.onload=function(){o.image=n;o.colorSpace=THREE.SRGBColorSpace||o.colorSpace;o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image:\",t)},n.src=t,o"],
-      ["n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(n.userData.billboard.material.map.needsUpdate=!0)","n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame;if(frame&&frame.image.complete&&frame.image.naturalWidth&&frame.context){frame.context.clearRect(0,0,frame.canvas.width,frame.canvas.height);frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height)}map.needsUpdate=!0})(n.userData.billboard.material.map)"],
+      ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image\")},/^https?:\\/\\//i.test(t)&&(n.crossOrigin=\"anonymous\"),n.src=t,o","var n=new Image;if(/^https?:\\/\\//i.test(t))n.crossOrigin=\"anonymous\";if(e.imgAnimated){var frame=window.__ymmGetAnimatedImage&&window.__ymmGetAnimatedImage(t),c=frame&&frame.canvas||document.createElement(\"canvas\"),r=c.getContext(\"2d\");if(r){var a=new THREE.CanvasTexture(c);a.colorSpace=THREE.SRGBColorSpace||a.colorSpace;a.userData.animatedFrame={image:n,canvas:c,context:r,decoded:frame};n.onload=function(){if(!frame||!frame.ready){c.width=n.naturalWidth||n.width||1;c.height=n.naturalHeight||n.height||1;r.drawImage(n,0,0,c.width,c.height)}a.needsUpdate=!0};n.onerror=function(){console.warn(\"[Tabletop 3D] Could not load animated token image:\",t)};n.src=t;return a}}var o=new THREE.Texture;return n.onload=function(){o.image=n;o.colorSpace=THREE.SRGBColorSpace||o.colorSpace;o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image:\",t)},n.src=t,o"],
+      ["n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(n.userData.billboard.material.map.needsUpdate=!0)","n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame,decoded=frame&&frame.decoded;if(frame&&frame.image.complete&&frame.image.naturalWidth&&frame.context&&(!decoded||decoded.failed)){frame.context.clearRect(0,0,frame.canvas.width,frame.canvas.height);frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height)}map.needsUpdate=!0})(n.userData.billboard.material.map)"],
       ["r.fillText(e.emoji||(e.name||\"?\").charAt(0).toUpperCase(),64,70)","r.fillText(e.emoji||(e.hideName?\"\":(e.name||\"?\").charAt(0).toUpperCase()),64,70)"],
       ["function E(e){return[e.color,e.emoji,e.size,e.imgFront,e.imgBack,e.facing,e.imgAnimated].join(\"|\")}","function E(e){return[e.color,e.emoji,e.size,e.imgFront,e.imgBack,e.facing,e.imgAnimated,e.hideName].join(\"|\")}"],
       ["(t.imgFront?\"🖼️\":t.emoji||\"🎭\")+\" \"+F(t.name||\"Token\")","(t.imgFront?\"🖼️\":t.emoji||\"🎭\")+\" \"+(t.hideName?\"\":F(t.name||\"Token\"))"],
@@ -4775,12 +4832,17 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
             }
             if(image&&image.complete&&image.naturalWidth){
               imageReady=true;
-              if(token.imgAnimated)startGifRefresh();
+              var renderImage=image;
+              if(token.imgAnimated){
+                var animatedFrame=getAnimatedImage(token.imgFront);
+                if(animatedFrame&&animatedFrame.ready)renderImage=animatedFrame.canvas;
+                startGifRefresh();
+              }
               if(state.selectedId===ids[i]){
                 ctx.save();ctx.shadowColor="rgba(149,220,87,.95)";ctx.shadowBlur=7;
-                ctx.drawImage(image,box.cx-box.width/2,box.cy-box.height/2,box.width,box.height);ctx.restore();
+                ctx.drawImage(renderImage,box.cx-box.width/2,box.cy-box.height/2,box.width,box.height);ctx.restore();
               }
-              ctx.drawImage(image,box.cx-box.width/2,box.cy-box.height/2,box.width,box.height);
+              ctx.drawImage(renderImage,box.cx-box.width/2,box.cy-box.height/2,box.width,box.height);
             }
           }
           if(!imageReady){
