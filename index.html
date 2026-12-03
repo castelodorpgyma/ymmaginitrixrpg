@@ -2241,6 +2241,27 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <button class="tt3d-btn-sec" style="margin-top:6px" onclick="tt3dRemoveSky()">🗑️ Remover céu (usar padrão)</button>
       </div>
 
+      <div class="tt3d-sec" id="tt3d-sec-atmosphere">
+        <details id="tt3d-atmosphere-details">
+          <summary class="tt3d-sec-title" style="cursor:pointer">🌙 Ambiente da cena</summary>
+          <p class="tt3d-hint">Filtros compatíveis com o 2D. As animações pausam quando a mesa 3D fecha.</p>
+          <label class="tt3d-row">Filtro
+            <select id="tt3d-atmosphere-filter" onchange="_tt3dSetAtmosphereFilter(this.value)">
+              <option value="none">Original</option>
+              <option value="night">Noite</option>
+              <option value="dusk">Tarde / entardecer</option>
+              <option value="bloodMoon">Lua de sangue</option>
+            </select>
+          </label>
+          <label class="tt3d-row"><input type="checkbox" data-tt3d-atmosphere-animation="night" onchange="_tt3dSetAtmosphereAnimation('night',this.checked)"> Animar noite</label>
+          <label class="tt3d-row"><input type="checkbox" data-tt3d-atmosphere-animation="dusk" onchange="_tt3dSetAtmosphereAnimation('dusk',this.checked)"> Animar entardecer</label>
+          <label class="tt3d-row"><input type="checkbox" data-tt3d-atmosphere-animation="bloodMoon" onchange="_tt3dSetAtmosphereAnimation('bloodMoon',this.checked)"> Animar lua de sangue</label>
+          <label class="tt3d-row"><input type="checkbox" id="tt3d-atmosphere-fog" onchange="_tt3dSetAtmosphereFog(this.checked)"> Névoa visual</label>
+          <label class="tt3d-row"><input type="checkbox" data-tt3d-atmosphere-animation="fog" onchange="_tt3dSetAtmosphereAnimation('fog',this.checked)"> Animar névoa</label>
+          <label class="tt3d-row"><input type="checkbox" id="tt3d-atmosphere-over-tokens" checked onchange="_tt3dSetAtmosphereOverlay(this.checked)"> Sobrepor tokens, GIFs e stickers</label>
+        </details>
+      </div>
+
       <div class="tt3d-sec">
         <div class="tt3d-sec-title">🎭 Tokens</div>
         <button class="tt3d-btn-primary" onclick="tt3dOpenAddToken()">➕ Adicionar token</button>
@@ -4569,10 +4590,15 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
 
   function getAnimatedImage(source){
     if(typeof source!=="string"||!source)return null;
-    if(animatedImageCache[source])return animatedImageCache[source];
+    if(animatedImageCache[source]){
+      var cached=animatedImageCache[source];
+      cached.lastUsedAt=Date.now();
+      if(cached.decoder&&!cached.failed&&!cached.decoding&&!cached.timer&&cached.frameCount)decodeAnimatedFrame(cached);
+      return cached;
+    }
     var canvas=document.createElement("canvas"),context=canvas.getContext("2d");
     if(!context)return null;
-    var entry={source:source,canvas:canvas,context:context,decoder:null,frameCount:0,frameIndex:0,ready:false,failed:false,timer:null,decoding:false};
+    var entry={source:source,canvas:canvas,context:context,decoder:null,frameCount:0,frameIndex:0,version:0,lastUsedAt:Date.now(),ready:false,failed:false,timer:null,decoding:false};
     animatedImageCache[source]=entry;
     if(typeof window.ImageDecoder!=="function"||typeof fetch!=="function"){
       entry.failed=true;
@@ -4604,18 +4630,24 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   }
   function decodeAnimatedFrame(entry){
     if(!entry||entry.failed||entry.decoding||!entry.decoder||!entry.frameCount)return;
+    if(Date.now()-entry.lastUsedAt>750){
+      entry.decoder.close();entry.decoder=null;entry.ready=false;entry.failed=true;
+      return;
+    }
     entry.decoding=true;
     entry.decoder.decode({frameIndex:entry.frameIndex}).then(function(result){
-      var frame=result.image,width=frame.displayWidth||frame.codedWidth,height=frame.displayHeight||frame.codedHeight;
+      var frame=result.image,sourceWidth=frame.displayWidth||frame.codedWidth,sourceHeight=frame.displayHeight||frame.codedHeight;
+      var scale=Math.min(1,1024/Math.max(sourceWidth||1,sourceHeight||1)),width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale));
       if(!width||!height){frame.close();throw new Error("Quadro animado sem dimensões")}
       if(entry.canvas.width!==width||entry.canvas.height!==height){entry.canvas.width=width;entry.canvas.height=height}
       entry.context.clearRect(0,0,width,height);
       entry.context.drawImage(frame,0,0,width,height);
-      var duration=Math.max(20,Math.min(1000,(Number(frame.duration)||100000)/1000));
+      var duration=Math.max(33,Math.min(1000,(Number(frame.duration)||100000)/1000));
       frame.close();
-      entry.ready=true;entry.decoding=false;
+      entry.ready=true;entry.decoding=false;entry.version++;
       entry.frameIndex=(entry.frameIndex+1)%entry.frameCount;
-      entry.timer=setTimeout(function(){entry.timer=null;decodeAnimatedFrame(entry)},duration);
+      if(Date.now()-entry.lastUsedAt<=750)entry.timer=setTimeout(function(){entry.timer=null;decodeAnimatedFrame(entry)},duration);
+      else{entry.decoder.close();entry.decoder=null;entry.ready=false;entry.failed=true;}
     }).catch(function(error){
       entry.failed=true;entry.ready=false;entry.decoding=false;entry.timer=null;
       if(entry.decoder){entry.decoder.close();entry.decoder=null}
@@ -4623,6 +4655,11 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     });
   }
   window.__ymmGetAnimatedImage=getAnimatedImage;
+  window.__ymmTouchAnimatedImage=function(source){
+    var entry=getAnimatedImage(source);
+    if(entry){entry.lastUsedAt=Date.now();if(entry.decoder&&!entry.failed&&!entry.decoding&&!entry.timer&&entry.frameCount)decodeAnimatedFrame(entry)}
+    return entry;
+  };
 
   function preserveTokenWrites(){
     var write=window._ttbSet;
@@ -4684,6 +4721,22 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       if(code.indexOf(pair[0])<0)missing.push(pair[0]);
       else code=code.replace(pair[0],pair[1]);
     });
+    code=code.replace(
+      "a.colorSpace=THREE.SRGBColorSpace||a.colorSpace;a.userData.animatedFrame=",
+      "a.colorSpace=THREE.SRGBColorSpace||a.colorSpace;a.userData=a.userData||{};a.userData.animatedFrame="
+    );
+    code=code.replace(
+      "c.width=n.naturalWidth||n.width||1;c.height=n.naturalHeight||n.height||1;r.drawImage(n,0,0,c.width,c.height)",
+      "var width=n.naturalWidth||n.width||1,height=n.naturalHeight||n.height||1,scale=Math.min(1,1024/Math.max(width,height));c.width=Math.max(1,Math.round(width*scale));c.height=Math.max(1,Math.round(height*scale));r.drawImage(n,0,0,c.width,c.height)"
+    );
+    code=code.replace(
+      "e.renderer.render(e.scene,e.camera)",
+      "window.__ymmTt3dAtmosphereFrame&&window.__ymmTt3dAtmosphereFrame(e,THREE);e.renderer.render(e.scene,e.camera)"
+    );
+    code=code.replace(
+      "n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame,decoded=frame&&frame.decoded;if(frame&&frame.image.complete&&frame.image.naturalWidth&&frame.context&&(!decoded||decoded.failed)){frame.context.clearRect(0,0,frame.canvas.width,frame.canvas.height);frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height)}map.needsUpdate=!0})(n.userData.billboard.material.map)",
+      "n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame;if(!frame)return;var decoded=frame.decoded,now=Date.now();if(decoded&&window.__ymmTouchAnimatedImage)window.__ymmTouchAnimatedImage(decoded.source);if(frame.image.complete&&frame.image.naturalWidth&&frame.context&&(!decoded||decoded.failed)&&now-(frame.lastFallbackFrame||0)>80){frame.context.clearRect(0,0,frame.canvas.width,frame.canvas.height);frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height);frame.lastFallbackFrame=now;map.needsUpdate=!0}else if(decoded&&decoded.version!==frame.version){frame.version=decoded.version;map.needsUpdate=!0}})(n.userData.billboard.material.map)"
+    );
     if(missing.length){
       console.error("[Tabletop] Não foi possível aplicar todos os ajustes do 3D:",missing);
       notice("Alguns ajustes visuais opcionais do 3D não foram aplicados; mantendo a mídia e os recursos compatíveis.","warn");
@@ -6016,6 +6069,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var saved=scene&&scene.atmosphere||{},animations=saved.animations||{};
     return{
       filter:filters.indexOf(saved.filter)>=0?saved.filter:"none",
+      fogEnabled:saved.fogEnabled===true,
+      overTokens:saved.overTokens!==false,
       animations:{
         night:animations.night!==false,
         dusk:animations.dusk!==false,
@@ -6080,22 +6135,29 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     if(!state.open||!state.ctx)return;
     var scene=api.scene(),rect=scene&&api.mapRect(scene);
     if(!scene||!rect||!rect.w||!rect.h)return;
-    var settings=settingsFor(scene),animated=settings.animations[settings.filter],fogActive=!!(scene.fog&&scene.fog.enabled&&settings.animations.fog),time=Date.now()/1000,ctx=state.ctx;
-    if(settings.filter!=="none"||fogActive){
-      ctx.save();ctx.beginPath();ctx.rect(rect.x,rect.y,rect.w,rect.h);ctx.clip();
-      if(settings.filter==="night")drawNight(ctx,rect,animated,time);
-      else if(settings.filter==="dusk")drawDusk(ctx,rect,animated,time);
-      else if(settings.filter==="bloodMoon")drawBloodMoon(ctx,rect,animated,time);
-      if(fogActive)drawFog(ctx,rect,time);
-      ctx.restore();
-    }
-    if((settings.filter!=="none"&&animated)||fogActive){
+    var effects=drawAtmosphereEffects(state.ctx,rect,scene,Date.now()/1000);
+    if(effects.animate){
       if(!state._ymmAtmosphereFrame)state._ymmAtmosphereFrame=requestAnimationFrame(function(){
         state._ymmAtmosphereFrame=0;
         if(state.open)api.draw();
       });
     }
   }
+  function drawAtmosphereEffects(ctx,rect,scene,time){
+    var settings=settingsFor(scene),filterAnimated=settings.animations[settings.filter];
+    var fogEnabled=!!(scene.fog&&scene.fog.enabled)||settings.fogEnabled;
+    var fogAnimated=fogEnabled&&settings.animations.fog;
+    if(settings.filter!=="none"||fogEnabled){
+      ctx.save();ctx.beginPath();ctx.rect(rect.x,rect.y,rect.w,rect.h);ctx.clip();
+      if(settings.filter==="night")drawNight(ctx,rect,filterAnimated,time);
+      else if(settings.filter==="dusk")drawDusk(ctx,rect,filterAnimated,time);
+      else if(settings.filter==="bloodMoon")drawBloodMoon(ctx,rect,filterAnimated,time);
+      if(fogEnabled)drawFog(ctx,rect,fogAnimated?time:0);
+      ctx.restore();
+    }
+    return{animate:(settings.filter!=="none"&&filterAnimated)||fogAnimated};
+  }
+  window._ymmDrawAtmosphereEffects=drawAtmosphereEffects;
   function panelMarkup(){
     return'<section class="ymm-tt2d-atmosphere" id="tt2d-atmosphere-panel" aria-label="Filtros de ambiente" style="display:none"><header><strong>AMBIENTE DA CENA</strong><button type="button" data-atmosphere-close aria-label="Fechar filtros">×</button></header><p>Escolha uma atmosfera e controle cada animação separadamente.</p><div class="ymm-tt2d-atmosphere-options"><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="none"><span>Original</span><small>Sem filtro</small></label></div><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="night"><span>Noite</span><small>Lua e céu estrelado</small></label><label class="ymm-tt2d-atmosphere-animation"><input type="checkbox" data-atmosphere-animation="night"> Animar</label></div><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="dusk"><span>Tarde / entardecer</span><small>Luz dourada e céu quente</small></label><label class="ymm-tt2d-atmosphere-animation"><input type="checkbox" data-atmosphere-animation="dusk"> Animar</label></div><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="bloodMoon"><span>Lua de sangue</span><small>Brilho vermelho dramático</small></label><label class="ymm-tt2d-atmosphere-animation"><input type="checkbox" data-atmosphere-animation="bloodMoon"> Animar</label></div></div><label class="ymm-tt2d-atmosphere-fog"><input type="checkbox" data-atmosphere-animation="fog"> Névoa animada <small>quando a Névoa da mesa estiver ligada</small></label></section>';
   }
@@ -6111,7 +6173,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   function saveSettings(state,api,settings){
     var scene=api.scene();
     if(!scene)return;
-    scene.atmosphere={filter:settings.filter,animations:settings.animations};
+    scene.atmosphere={filter:settings.filter,animations:settings.animations,fogEnabled:settings.fogEnabled,overTokens:settings.overTokens};
     var result=api.write("scenes/"+state.sceneId+"/atmosphere",scene.atmosphere);
     if(result&&typeof result.catch==="function")result.catch(function(error){console.error("[Tabletop 2D] Não foi possível salvar os filtros de ambiente:",error);});
     api.draw();
@@ -6630,13 +6692,186 @@ window.toggleAmbientAudioLoop=function(){
   var ended=audio&&audio.ended;
   callAudioControl("loop");
   if(!audio)return;
-  audio.loop=!!window._musicLoopEnabled;
   if(audio.loop&&ended){
     audio.currentTime=0;
     var playback=audio.play();
     if(playback&&typeof playback.catch==="function")playback.catch(function(error){console.error("[Áudio ambiente] Não foi possível reiniciar a faixa em loop:",error);});
   }
 };
+</script>
+<script>
+(function(){
+  "use strict";
+  var filters=["none","night","dusk","bloodMoon"];
+  var colors={night:"#8495c7",dusk:"#ffd09a",bloodMoon:"#c44a55"};
+  var materialColors=new WeakMap(),sceneFogStates=new WeakMap(),tintCache=new WeakMap(),layer=null,lastControlsKey="";
+  var lastLayerKey="",lastLayerFrame=0,lastLayerLayoutKey="";
+  function getScene(){
+    return window._tt3dMediaApi&&window._tt3dMediaApi.scene?window._tt3dMediaApi.scene():null;
+  }
+  function settingsFor(scene){
+    if(!scene.atmosphere)scene.atmosphere={filter:"none",animations:{night:true,dusk:true,bloodMoon:true,fog:true},fogEnabled:false,overTokens:true};
+    var settings=scene.atmosphere;
+    if(filters.indexOf(settings.filter)<0)settings.filter="none";
+    if(!settings.animations)settings.animations={};
+    ["night","dusk","bloodMoon","fog"].forEach(function(key){if(typeof settings.animations[key]!=="boolean")settings.animations[key]=true;});
+    if(typeof settings.fogEnabled!=="boolean")settings.fogEnabled=false;
+    if(typeof settings.overTokens!=="boolean")settings.overTokens=true;
+    return settings;
+  }
+  function syncControls(sceneId,settings){
+    var key=[sceneId,settings.filter,settings.fogEnabled,settings.overTokens,settings.animations.night,settings.animations.dusk,settings.animations.bloodMoon,settings.animations.fog].join("|");
+    if(key===lastControlsKey)return;
+    lastControlsKey=key;
+    var filter=document.getElementById("tt3d-atmosphere-filter");
+    if(filter)filter.value=settings.filter;
+    ["night","dusk","bloodMoon","fog"].forEach(function(name){
+      var input=document.querySelector('[data-tt3d-atmosphere-animation="'+name+'"]');
+      if(input)input.checked=settings.animations[name];
+    });
+    var fog=document.getElementById("tt3d-atmosphere-fog"),over=document.getElementById("tt3d-atmosphere-over-tokens");
+    if(fog)fog.checked=settings.fogEnabled;
+    if(over)over.checked=settings.overTokens;
+  }
+  function saveSettings(){
+    var scene=getScene(),runtime=window._tt3dRuntime;
+    if(!scene||!runtime)return;
+    settingsFor(scene);
+    var historyApi=window._tt3dHistoryApi;
+    if(!historyApi||typeof historyApi.save!=="function"){
+      console.error("[Tabletop 3D] O salvamento do ambiente não está disponível.");
+      if(typeof showToast==="function")showToast("Não foi possível salvar as opções de ambiente.","err");
+      return;
+    }
+    var result=historyApi.save();
+    if(result&&typeof result.catch==="function")result.catch(function(error){
+      console.error("[Tabletop 3D] Falha ao salvar ambiente:",error);
+      if(typeof showToast==="function")showToast("Não foi possível salvar o ambiente da cena.","err");
+    });
+    lastControlsKey="";
+  }
+  window._tt3dSetAtmosphereFilter=function(filter){
+    var scene=getScene();
+    if(!scene||filters.indexOf(filter)<0)return;
+    settingsFor(scene).filter=filter;saveSettings();
+  };
+  window._tt3dSetAtmosphereAnimation=function(name,enabled){
+    var scene=getScene(),settings=scene&&settingsFor(scene);
+    if(!settings||["night","dusk","bloodMoon","fog"].indexOf(name)<0)return;
+    settings.animations[name]=!!enabled;saveSettings();
+  };
+  window._tt3dSetAtmosphereFog=function(enabled){
+    var scene=getScene();
+    if(!scene)return;
+    settingsFor(scene).fogEnabled=!!enabled;saveSettings();
+  };
+  window._tt3dSetAtmosphereOverlay=function(enabled){
+    var scene=getScene();
+    if(!scene)return;
+    settingsFor(scene).overTokens=!!enabled;saveSettings();lastLayerKey="";
+  };
+  function getLayer(runtime){
+    var root=document.getElementById("tabletop3d-overlay"),target=runtime.renderer&&runtime.renderer.domElement;
+    if(!root||!target)return null;
+    if(!layer){
+      layer=document.createElement("canvas");
+      layer.id="tt3d-atmosphere-overlay";
+      layer.style.cssText="position:absolute;pointer-events:none;z-index:1;display:none";
+      var topbar=root.querySelector(".tt3d-topbar");
+      root.insertBefore(layer,topbar||null);
+    }
+    var rootRect=root.getBoundingClientRect(),rect=target.getBoundingClientRect();
+    var left=rect.left-rootRect.left,top=rect.top-rootRect.top;
+    var layoutKey=[left,top,rect.width,rect.height].join("|");
+    if(layoutKey!==lastLayerLayoutKey){
+      layer.style.left=left+"px";layer.style.top=top+"px";
+      layer.style.width=rect.width+"px";layer.style.height=rect.height+"px";
+      lastLayerLayoutKey=layoutKey;
+    }
+    var ratio=Math.min(window.devicePixelRatio||1,1.5),width=Math.max(1,Math.round(rect.width*ratio)),height=Math.max(1,Math.round(rect.height*ratio));
+    if(layer.width!==width||layer.height!==height){layer.width=width;layer.height=height;lastLayerKey="";}
+    var context=layer.getContext("2d");
+    if(context)context.setTransform(ratio,0,0,ratio,0,0);
+    return{canvas:layer,context:context,width:rect.width,height:rect.height};
+  }
+  function projectBoard(runtime,THREE,width,height){
+    if(!runtime.boardMesh||!runtime.camera||!THREE)return null;
+    var bounds=new THREE.Box3().setFromObject(runtime.boardMesh);
+    if(!isFinite(bounds.min.x)||!isFinite(bounds.max.x)||!isFinite(bounds.min.z)||!isFinite(bounds.max.z))return null;
+    var y=bounds.max.y+.02;
+    var points=[[bounds.min.x,bounds.min.z],[bounds.max.x,bounds.min.z],[bounds.max.x,bounds.max.z],[bounds.min.x,bounds.max.z]].map(function(point){
+      var projected=new THREE.Vector3(point[0],y,point[1]).project(runtime.camera);
+      return{x:(projected.x+1)*width/2,y:(1-projected.y)*height/2,z:projected.z};
+    });
+    var left=Math.max(0,Math.min.apply(null,points.map(function(p){return p.x})));
+    var top=Math.max(0,Math.min.apply(null,points.map(function(p){return p.y})));
+    var right=Math.min(width,Math.max.apply(null,points.map(function(p){return p.x})));
+    var bottom=Math.min(height,Math.max.apply(null,points.map(function(p){return p.y})));
+    if(right<=left||bottom<=top||points.every(function(p){return p.z< -1||p.z>1}))return null;
+    return{points:points,rect:{x:left,y:top,w:right-left,h:bottom-top}};
+  }
+  function tintBoard(runtime,THREE,filter,enabled){
+    var board=runtime.boardMesh,material=board&&board.material;
+    if(!material)return;
+    var tints=tintCache.get(THREE);
+    if(!tints){
+      tints={};
+      Object.keys(colors).forEach(function(key){tints[key]=new THREE.Color(colors[key]);});
+      tintCache.set(THREE,tints);
+    }
+    (Array.isArray(material)?material:[material]).forEach(function(item){
+      if(!item||!item.color)return;
+      if(!materialColors.has(item))materialColors.set(item,{base:item.color.clone(),applied:null});
+      var state=materialColors.get(item),key=enabled&&tints[filter]?filter:"original";
+      if(state.applied===key)return;
+      if(key==="original")item.color.copy(state.base);
+      else item.color.copy(state.base).multiply(tints[key]);
+      state.applied=key;
+    });
+  }
+  function updateSceneFog(runtime,THREE,settings,time){
+    var scene=runtime.scene;
+    if(!scene||!THREE||!THREE.FogExp2)return;
+    var state=sceneFogStates.get(scene);
+    if(!state){state={original:scene.fog||null,custom:null};sceneFogStates.set(scene,state);}
+    var shouldApply=settings.fogEnabled&&!settings.overTokens&&!state.original;
+    if(shouldApply){
+      if(!state.custom)state.custom=new THREE.FogExp2(0x9eb7c9,.006);
+      state.custom.density=settings.animations.fog ? .006*(1+.12*Math.sin(time*1.7)) : .006;
+      scene.fog=state.custom;
+    }else if(state.custom&&scene.fog===state.custom)scene.fog=state.original;
+  }
+  window.__ymmTt3dAtmosphereFrame=function(runtime,THREE){
+    if(!runtime||!runtime.open||!runtime.renderer)return;
+    var scene=getScene();
+    if(!scene)return;
+    var settings=settingsFor(scene),surface=getLayer(runtime);
+    syncControls(runtime.activeSceneId,settings);
+    var time=Date.now()/1000;
+    tintBoard(runtime,THREE,settings.filter,!settings.overTokens);
+    updateSceneFog(runtime,THREE,settings,time);
+    var fogEnabled=settings.fogEnabled||!!(scene.fog&&scene.fog.enabled);
+    if(!surface||!surface.context||!settings.overTokens||(settings.filter==="none"&&!fogEnabled)){
+      if(surface&&surface.canvas.style.display!=="none"){surface.canvas.style.display="none";lastLayerKey="";}
+      return;
+    }
+    var projected=projectBoard(runtime,THREE,surface.width,surface.height);
+    if(!projected){surface.canvas.style.display="none";lastLayerKey="";return;}
+    surface.canvas.style.display="block";
+    var animate=(settings.filter!=="none"&&settings.animations[settings.filter])||(fogEnabled&&settings.animations.fog);
+    var key=[runtime.activeSceneId,settings.filter,settings.fogEnabled,settings.animations.night,settings.animations.dusk,settings.animations.bloodMoon,settings.animations.fog,surface.width,surface.height].concat(projected.points.map(function(p){return Math.round(p.x)+","+Math.round(p.y)})).join("|");
+    if(animate&&Date.now()-lastLayerFrame<50)return;
+    if(!animate&&key===lastLayerKey)return;
+    lastLayerKey=key;lastLayerFrame=Date.now();
+    var context=surface.context;
+    context.clearRect(0,0,surface.width,surface.height);
+    context.save();context.beginPath();context.moveTo(projected.points[0].x,projected.points[0].y);
+    for(var i=1;i<projected.points.length;i++)context.lineTo(projected.points[i].x,projected.points[i].y);
+    context.closePath();context.clip();
+    if(typeof window._ymmDrawAtmosphereEffects==="function")window._ymmDrawAtmosphereEffects(context,projected.rect,scene,time);
+    context.restore();
+  };
+})();
 </script>
 </body>
 </html>
