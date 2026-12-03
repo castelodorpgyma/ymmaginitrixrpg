@@ -1361,7 +1361,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
               <button class="chat-icon-btn" title="Imagem / GIF / Vídeo" onclick="document.getElementById('chat-media-inp').click()">📎</button>
               <input type="file" id="chat-media-inp" accept="image/*,video/*,audio/*" style="display:none" onchange="sendChatMedia(event)">
               <button class="chat-icon-btn sticker" id="sticker-toggle-btn" title="Figurinhas" onclick="toggleStickerPanel()">🖼</button>
-              <button type="button" class="chat-icon-btn chat-audio-record-btn" title="Gravar audio (max. 10 min / 8 MB)" aria-label="Gravar audio (max. 10 min / 8 MB)" aria-pressed="false" onclick="toggleChatAudioRecording()">&#127897;</button><span class="chat-audio-record-status" aria-live="polite"></span><button type="button" class="chat-icon-btn chat-audio-cancel-btn" title="Cancelar gravacao" aria-label="Cancelar gravacao" onclick="cancelChatAudioRecording()" hidden>&times;</button><input class="chat-text-inp" id="chat-inp" type="text" placeholder="Mensagem em #geral..." onkeydown="chatKeydown(event,'main')">
+              <button type="button" class="chat-icon-btn chat-audio-record-btn" title="Gravar audio (max. 10 min / 8 MB)" aria-label="Gravar audio (max. 10 min / 8 MB)" aria-pressed="false" onclick="toggleChatAudioRecording(this)">&#127897;</button><span class="chat-audio-record-status" aria-live="polite"></span><button type="button" class="chat-icon-btn chat-audio-cancel-btn" title="Cancelar gravacao" aria-label="Cancelar gravacao" onclick="cancelChatAudioRecording()" hidden>&times;</button><input class="chat-text-inp" id="chat-inp" type="text" placeholder="Mensagem em #geral..." onkeydown="chatKeydown(event,'main')">
               <button class="chat-send-btn" onclick="sendChat()" title="Enviar (Enter)">➤</button>
             </div>
           </div>
@@ -1587,7 +1587,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <button class="chat-icon-btn" onclick="document.getElementById('chat-media-ov').click()">📎</button>
         <input type="file" id="chat-media-ov" accept="image/*,video/*,audio/*" style="display:none" onchange="sendChatMediaOv(event)">
         <button class="chat-icon-btn sticker" id="sticker-toggle-ov" onclick="toggleStickerPanelOv()">🖼</button>
-        <button type="button" class="chat-icon-btn chat-audio-record-btn" title="Gravar audio (max. 10 min / 8 MB)" aria-label="Gravar audio (max. 10 min / 8 MB)" aria-pressed="false" onclick="toggleChatAudioRecording()">&#127897;</button><span class="chat-audio-record-status" aria-live="polite"></span><button type="button" class="chat-icon-btn chat-audio-cancel-btn" title="Cancelar gravacao" aria-label="Cancelar gravacao" onclick="cancelChatAudioRecording()" hidden>&times;</button><input class="chat-text-inp" id="chat-inp-ov" type="text" placeholder="Mensagem..." onkeydown="chatKeydown(event,'ov')">
+        <button type="button" class="chat-icon-btn chat-audio-record-btn" title="Gravar audio (max. 10 min / 8 MB)" aria-label="Gravar audio (max. 10 min / 8 MB)" aria-pressed="false" onclick="toggleChatAudioRecording(this)">&#127897;</button><span class="chat-audio-record-status" aria-live="polite"></span><button type="button" class="chat-icon-btn chat-audio-cancel-btn" title="Cancelar gravacao" aria-label="Cancelar gravacao" onclick="cancelChatAudioRecording()" hidden>&times;</button><input class="chat-text-inp" id="chat-inp-ov" type="text" placeholder="Mensagem..." onkeydown="chatKeydown(event,'ov')">
         <button class="chat-send-btn" onclick="sendChatOv()">➤</button>
       </div>
     </div>
@@ -4468,7 +4468,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   var originalLoad3D=window.__ymmLoad3D;
   var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false,mediaOverlayText="";
   var dialog=null,editor=null,editorContext=null,mediaStatus=null;
-  var imageCache=Object.create(null),gifTimer=null,pendingMedia=null,threeDLightTimer=null;
+  var imageCache=Object.create(null),gifTimer=null,pendingMedia=null,threeDLightTimer=null,threeDResizeDrag=null;
 
   function preserveTokenWrites(){
     var write=window._ttbSet;
@@ -5234,25 +5234,33 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
 })();
 </script>
 <style id="ymm-audio-speaking-styles">
-#call-overlay[data-speaking-effect="glow"] .call-participant.is-speaking .speaking-ring{border:2.5px solid rgba(87,242,135,.95);box-shadow:0 0 8px rgba(87,242,135,.8),0 0 22px rgba(87,242,135,.55);animation:ymmSpeakGlow 1.15s ease-in-out infinite alternate}
-#call-overlay[data-speaking-effect="glow"] .call-participant.is-speaking .speaking-ring-2{border:1.5px solid rgba(87,242,135,.55);box-shadow:0 0 12px rgba(87,242,135,.4);animation:ymmSpeakGlow 1.5s ease-in-out infinite alternate}
-#call-overlay[data-speaking-effect="wave"] .call-participant.is-speaking .speaking-ring{border:2px dashed rgba(102,217,255,.98);box-shadow:0 0 12px rgba(102,217,255,.45);animation:ymmSpeakWave 1.2s linear infinite}
-#call-overlay[data-speaking-effect="wave"] .call-participant.is-speaking .speaking-ring-2{border:1.5px dashed rgba(102,217,255,.65);animation:ymmSpeakWave 1.8s linear infinite reverse}
-#call-overlay[data-speaking-effect="ripple"] .call-participant.is-speaking .speaking-ring{border:2px solid rgba(255,191,91,.9);animation:ymmSpeakRipple 1.2s ease-out infinite}
-#call-overlay[data-speaking-effect="ripple"] .call-participant.is-speaking .speaking-ring-2{border:1.5px solid rgba(255,191,91,.65);animation:ymmSpeakRipple 1.2s ease-out .55s infinite}
+#call-overlay[data-speaking-effect="glow"] .call-participant.is-speaking .speaking-ring{border:2.5px solid rgba(87,242,135,.95);box-shadow:0 0 8px rgba(87,242,135,.8),0 0 22px rgba(87,242,135,.55);animation:ymmSpeakGlow 1.15s ease-in-out infinite alternate!important}
+#call-overlay[data-speaking-effect="glow"] .call-participant.is-speaking .speaking-ring-2{border:1.5px solid rgba(87,242,135,.55);box-shadow:0 0 12px rgba(87,242,135,.4);animation:ymmSpeakGlow 1.5s ease-in-out infinite alternate!important}
+#call-overlay[data-speaking-effect="wave"] .call-participant.is-speaking .speaking-ring{border:2px dashed rgba(102,217,255,.98);box-shadow:0 0 12px rgba(102,217,255,.45);animation:ymmSpeakWave 1.2s linear infinite!important}
+#call-overlay[data-speaking-effect="wave"] .call-participant.is-speaking .speaking-ring-2{border:1.5px dashed rgba(102,217,255,.65);animation:ymmSpeakWave 1.8s linear infinite reverse!important}
+#call-overlay[data-speaking-effect="ripple"] .call-participant.is-speaking .speaking-ring{border:2px solid rgba(255,191,91,.9);animation:ymmSpeakRipple 1.2s ease-out infinite!important}
+#call-overlay[data-speaking-effect="ripple"] .call-participant.is-speaking .speaking-ring-2{border:1.5px solid rgba(255,191,91,.65);animation:ymmSpeakRipple 1.2s ease-out .55s infinite!important}
 #call-overlay .call-participant .speaking-ring,#call-overlay .call-participant .speaking-ring-2{display:block!important;visibility:visible!important;z-index:5!important;pointer-events:none}
 @keyframes ymmSpeakGlow{from{filter:brightness(.85);opacity:.75}to{filter:brightness(1.35);opacity:1}}
 @keyframes ymmSpeakWave{to{transform:rotate(360deg)}}
 @keyframes ymmSpeakRipple{0%{transform:scale(.82);opacity:.95}100%{transform:scale(1.45);opacity:0}}
 .chat-audio-record-btn[aria-pressed="true"]{color:#ff7373!important;border-color:rgba(255,115,115,.65)!important;animation:ymmSpeakGlow .8s ease-in-out infinite alternate}
-.chat-audio-record-status{display:none;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:9px "Share Tech Mono",monospace;color:#ffcb80}
-.chat-audio-record-status:not(:empty){display:inline-block}
+.chat-audio-record-status{display:none;align-items:center;gap:6px;max-width:146px;overflow:hidden;white-space:nowrap;font:9px "Share Tech Mono",monospace;color:#ffcb80}
+.chat-audio-record-status:not(:empty){display:flex}
+.chat-audio-record-label{max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-audio-wave{display:inline-flex;align-items:center;gap:2px;height:13px;flex-shrink:0}
+.chat-audio-wave i{display:block;width:2px;height:4px;border-radius:2px;background:linear-gradient(180deg,#ffc0cb,#ff596f);transform-origin:center;animation:chatAudioWave .72s ease-in-out infinite!important}
+.chat-audio-wave i:nth-child(2){animation-delay:-.18s!important}
+.chat-audio-wave i:nth-child(3){animation-delay:-.36s!important}
+.chat-audio-wave i:nth-child(4){animation-delay:-.27s!important}
+.chat-audio-wave i:nth-child(5){animation-delay:-.09s!important}
+@keyframes chatAudioWave{0%,100%{transform:scaleY(.35);opacity:.7}50%{transform:scaleY(1.85);opacity:1}}
 .chat-audio-cancel-btn[hidden]{display:none!important}
-.cm-audio-wrap{display:flex;flex-direction:column;gap:6px;max-width:min(340px,100%);padding:10px 12px;border:1px solid rgba(87,242,135,.22);border-radius:12px;background:rgba(15,22,18,.72)}
+.chat-audio-preview{display:flex;flex-direction:column;gap:8px;margin:0 10px 8px;padding:10px 12px;border:1px solid rgba(87,242,135,.28);border-radius:12px;background:rgba(15,22,18,.82)}.chat-audio-preview-head{font:10px "Share Tech Mono",monospace;color:rgba(180,245,200,.9)}.chat-audio-preview-player{display:block;width:100%;height:40px}.chat-audio-preview-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}.chat-audio-preview-btn{border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:7px 10px;background:rgba(255,255,255,.06);color:#e8eaf2;font:11px "Rajdhani",sans-serif;font-weight:700;cursor:pointer}.chat-audio-preview-btn.primary{background:rgba(87,242,135,.16);border-color:rgba(87,242,135,.42);color:#a7f3bd}.chat-audio-preview-btn:disabled{opacity:.55;cursor:wait}.cm-audio-wrap{display:flex;flex-direction:column;gap:6px;max-width:min(340px,100%);padding:10px 12px;border:1px solid rgba(87,242,135,.22);border-radius:12px;background:rgba(15,22,18,.72)}
 .cm-audio-title{font:9px "Share Tech Mono",monospace;letter-spacing:.1em;color:rgba(160,245,190,.78)}
 .cm-audio-player{display:block;width:min(320px,100%);height:40px}
 .cm-audio-unavailable{font:11px "Share Tech Mono",monospace;color:#ffb5a8}
-@media(prefers-reduced-motion:reduce){#call-overlay[data-speaking-effect] .call-participant.is-speaking .speaking-ring,#call-overlay[data-speaking-effect] .call-participant.is-speaking .speaking-ring-2,.chat-audio-record-btn[aria-pressed="true"]{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.chat-audio-record-btn[aria-pressed="true"]{animation:none!important}}
 </style><script id="ymm-audio-speaking-script">
 (function(){
   var MAX_AUDIO_BYTES=8*1024*1024,MAX_DURATION_MS=10*60*1000,activeRecording=null;
@@ -5265,59 +5273,75 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     return value;
   };
   function setRecordingUi(state,status){
-    var recording=!!state,processing=!!(state&&state.processing);
-    document.querySelectorAll(".chat-audio-record-btn").forEach(function(button){button.disabled=processing;button.setAttribute("aria-pressed",recording&&!processing?"true":"false");button.title=recording&&!processing?"Parar gravacao":"Gravar audio (max. 10 min / 8 MB)";button.setAttribute("aria-label",button.title);button.innerHTML=recording&&!processing?"&#9632;":"&#127897;"});
-    document.querySelectorAll(".chat-audio-cancel-btn").forEach(function(button){button.hidden=!recording;button.disabled=processing});
-    document.querySelectorAll(".chat-audio-record-status").forEach(function(element){element.textContent=recording?(status||"Gravando..."):""});
+    var phase=state&&state.phase,recording=phase==="recording",requesting=phase==="requesting",live=recording||requesting,busy=phase==="processing"||phase==="sending";
+    document.querySelectorAll(".chat-audio-record-btn").forEach(function(button){button.disabled=busy||phase==="preview";button.setAttribute("aria-pressed",live?"true":"false");button.title=live?"Parar gravacao":"Gravar audio (max. 10 min / 8 MB)";button.setAttribute("aria-label",button.title);button.innerHTML=live?"&#9632;":"&#127897;"});
+    document.querySelectorAll(".chat-audio-cancel-btn").forEach(function(button){button.hidden=!live;button.disabled=busy});
+    document.querySelectorAll(".chat-audio-record-status").forEach(function(element){while(element.firstChild)element.removeChild(element.firstChild);if(recording){var wave=document.createElement("span");wave.className="chat-audio-wave";wave.setAttribute("aria-hidden","true");for(var i=0;i<5;i++)wave.appendChild(document.createElement("i"));var label=document.createElement("span");label.className="chat-audio-record-label";label.textContent=status||"Gravando...";element.appendChild(wave);element.appendChild(label)}else element.textContent=requesting||busy?(status||"Preparando audio..."):phase==="preview"?"Previa pronta":""});
   }
   function releaseRecording(state){
     if(state.timeout)clearTimeout(state.timeout);
     if(state.clock)clearInterval(state.clock);
-    if(state.stream)state.stream.getTracks().forEach(function(track){track.stop()});
+    if(state.stream){state.stream.getTracks().forEach(function(track){track.stop()});state.stream=null}
+    if(state.previewElement){state.previewElement.remove();state.previewElement=null}
+    if(state.previewUrl){URL.revokeObjectURL(state.previewUrl);state.previewUrl=null}
     if(activeRecording===state)activeRecording=null;
     setRecordingUi(null,"");
   }
+  function formatDuration(milliseconds){var seconds=Math.max(1,Math.round(milliseconds/1000));return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")}
+  function renderPreview(state){
+    if(!state.host||!state.row)throw new Error("Nao foi possivel localizar o campo do chat para mostrar a previa");
+    var panel=document.createElement("div");panel.className="chat-audio-preview";panel.setAttribute("role","group");panel.setAttribute("aria-label","Previa da mensagem de voz");
+    var heading=document.createElement("div");heading.className="chat-audio-preview-head";heading.textContent="OUCA ANTES DE ENVIAR ? "+formatDuration(Date.now()-state.startedAt)+" ? "+(state.blob.size/1024/1024).toFixed(2)+" MB";
+    var player=document.createElement("audio");player.className="chat-audio-preview-player";player.controls=true;player.preload="metadata";player.src=state.previewUrl;
+    var actions=document.createElement("div");actions.className="chat-audio-preview-actions";
+    var send=document.createElement("button");send.type="button";send.className="chat-audio-preview-btn primary";send.textContent="Enviar audio";send.setAttribute("aria-label","Enviar mensagem de voz");send.addEventListener("click",function(){sendRecording(state)});
+    var redo=document.createElement("button");redo.type="button";redo.className="chat-audio-preview-btn";redo.textContent="Gravar novamente";redo.addEventListener("click",function(){var trigger=state.triggerButton;releaseRecording(state);window.toggleChatAudioRecording(trigger)});
+    var cancel=document.createElement("button");cancel.type="button";cancel.className="chat-audio-preview-btn";cancel.textContent="Cancelar";cancel.addEventListener("click",function(){releaseRecording(state)});
+    actions.appendChild(send);actions.appendChild(redo);actions.appendChild(cancel);panel.appendChild(heading);panel.appendChild(player);panel.appendChild(actions);state.host.insertBefore(panel,state.row);state.previewElement=panel;
+  }
   function finishRecording(state){
     if(state.finalizing)return;
-    state.finalizing=true;
-    if(state.timeout)clearTimeout(state.timeout);
-    if(state.clock)clearInterval(state.clock);
+    state.finalizing=true;if(state.timeout)clearTimeout(state.timeout);if(state.clock)clearInterval(state.clock);
     if(state.cancelled){releaseRecording(state);return}
-    state.processing=true;setRecordingUi(state,"Preparando audio...");
+    state.phase="processing";setRecordingUi(state,"Preparando previa...");
     var blob=new Blob(state.chunks,{type:state.recorder.mimeType||state.mimeType||"audio/webm"});
     if(!blob.size){notify("Nenhum audio foi capturado.","err");releaseRecording(state);return}
     if(blob.size>MAX_AUDIO_BYTES){notify("Audio excede o limite de 8 MB. Grave uma mensagem mais curta.","warn");releaseRecording(state);return}
+    if(state.stream){state.stream.getTracks().forEach(function(track){track.stop()});state.stream=null}
+    try{state.blob=blob;state.previewUrl=URL.createObjectURL(blob);state.phase="preview";renderPreview(state);setRecordingUi(state,"Previa pronta")}catch(error){console.error("[Chat audio] Falha ao preparar previa:",error);notify("Nao foi possivel criar a previa deste audio.","err");releaseRecording(state)}
+  }
+  function sendRecording(state){
+    if(activeRecording!==state||state.phase!=="preview")return;
+    state.phase="sending";setRecordingUi(state,"Enviando audio...");state.previewElement.querySelectorAll("button").forEach(function(button){button.disabled=true});
     var reader=new FileReader();
     reader.onload=function(event){
-      if(state.cancelled){releaseRecording(state);return}
+      if(activeRecording!==state)return;
       var source=window._safeChatAudioSrc(event.target&&event.target.result);
-      if(!source){notify("Formato de audio nao suportado neste navegador.","err");releaseRecording(state);return}
-      try{
-        if(typeof window.pushChatMsg!=="function")throw new Error("Funcao de chat indisponivel");
-        window.pushChatMsg({audio:source,audioMime:blob.type,pvTo:state.pvTo});
-        notify("Mensagem de voz enviada.","ok");
-      }catch(error){console.error("[Chat audio] Falha ao enviar mensagem gravada:",error);notify("Nao foi possivel enviar o audio.","err")}
-      releaseRecording(state);
+      if(!source){state.phase="preview";setRecordingUi(state,"Previa pronta");state.previewElement.querySelectorAll("button").forEach(function(button){button.disabled=false});notify("Formato de audio nao suportado neste navegador.","err");return}
+      try{if(typeof window.pushChatMsg!=="function")throw new Error("Funcao de chat indisponivel");window.pushChatMsg({audio:source,audioMime:state.blob.type,pvTo:state.pvTo});notify("Mensagem de voz enviada.","ok");releaseRecording(state)}catch(error){console.error("[Chat audio] Falha ao enviar mensagem gravada:",error);state.phase="preview";setRecordingUi(state,"Previa pronta");state.previewElement.querySelectorAll("button").forEach(function(button){button.disabled=false});notify("Nao foi possivel enviar o audio.","err")}
     };
-    reader.onerror=function(){notify("Nao foi possivel processar a gravacao.","err");releaseRecording(state)};
-    reader.readAsDataURL(blob);
+    reader.onerror=function(){if(activeRecording!==state)return;state.phase="preview";setRecordingUi(state,"Previa pronta");state.previewElement.querySelectorAll("button").forEach(function(button){button.disabled=false});notify("Nao foi possivel processar a gravacao.","err")};
+    reader.readAsDataURL(state.blob);
   }
   window.cancelChatAudioRecording=function(){
     var state=activeRecording;if(!state)return;
-    state.cancelled=true;
-    if(state.recorder&&state.recorder.state==="recording")state.recorder.stop();
-    else if(!state.processing)releaseRecording(state);
-    else setRecordingUi(state,"Cancelando...");
+    if(state.phase==="sending"||state.phase==="processing"){notify("Aguarde o processamento do audio.");return}
+    if(state.phase==="recording"||state.phase==="requesting"){
+      state.cancelled=true;
+      if(state.recorder&&state.recorder.state==="recording")state.recorder.stop();else releaseRecording(state);
+      return;
+    }
+    releaseRecording(state);
   };
-  window.toggleChatAudioRecording=function(){
-    if(activeRecording){if(activeRecording.processing){notify("Aguarde o processamento do audio.");return}if(activeRecording.recorder&&activeRecording.recorder.state==="recording")activeRecording.recorder.stop();else window.cancelChatAudioRecording();return}
+  window.toggleChatAudioRecording=function(button){
+    if(activeRecording){if(activeRecording.phase==="recording"&&activeRecording.recorder&&activeRecording.recorder.state==="recording")activeRecording.recorder.stop();else if(activeRecording.phase==="requesting")window.cancelChatAudioRecording();else notify("Ou?a, envie ou descarte a previa antes de gravar outra mensagem.");return}
     if(!currentUser){notify("Entre na campanha para enviar audio.","warn");return}
     if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=="function"||typeof window.MediaRecorder!=="function"){notify("Gravacao de audio indisponivel neste navegador ou contexto.","err");return}
-    var state={chunks:[],stream:null,recorder:null,timeout:null,clock:null,startedAt:0,pvTo:window._chatAudioTarget(),cancelled:false,processing:false,finalizing:false,mimeType:""};
+    var trigger=button||document.querySelector(".chat-audio-record-btn"),row=trigger&&trigger.closest(".chat-input-row"),host=row&&(row.closest(".chat-input-area")||row.parentNode);
+    var state={chunks:[],stream:null,recorder:null,timeout:null,clock:null,startedAt:0,pvTo:window._chatAudioTarget(),cancelled:false,processing:false,finalizing:false,mimeType:"",phase:"requesting",triggerButton:trigger,row:row,host:host};
     activeRecording=state;setRecordingUi(state,"Aguardando microfone...");
     navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
-      state.stream=stream;
-      if(state.cancelled||activeRecording!==state){stream.getTracks().forEach(function(track){track.stop()});return}
+      state.stream=stream;if(state.cancelled||activeRecording!==state){stream.getTracks().forEach(function(track){track.stop()});return}
       var preferred=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/mp4;codecs=mp4a.40.2","audio/webm","audio/ogg","audio/mp4"],mimeType="";
       if(typeof MediaRecorder.isTypeSupported==="function")mimeType=preferred.find(function(type){return MediaRecorder.isTypeSupported(type)})||"";
       var options={audioBitsPerSecond:48000};if(mimeType)options.mimeType=mimeType;
@@ -5325,13 +5349,10 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       state.mimeType=state.recorder.mimeType||mimeType;state.recorder.ondataavailable=function(event){if(event.data&&event.data.size)state.chunks.push(event.data)};
       state.recorder.onerror=function(event){console.error("[Chat audio] Erro durante a gravacao:",event.error||event);notify("Ocorreu um erro durante a gravacao.","err");state.cancelled=true;if(state.recorder.state==="recording")state.recorder.stop();else releaseRecording(state)};
       state.recorder.onstop=function(){finishRecording(state)};
-      state.startedAt=Date.now();state.recorder.start(250);setRecordingUi(state,"Gravando 00:00");
+      state.phase="recording";state.startedAt=Date.now();state.recorder.start(250);setRecordingUi(state,"Gravando 00:00");
       state.clock=setInterval(function(){var seconds=Math.floor((Date.now()-state.startedAt)/1000);setRecordingUi(state,"Gravando "+String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0"))},1000);
-      state.timeout=setTimeout(function(){if(state.recorder&&state.recorder.state==="recording"){notify("Limite de 10 minutos atingido.","warn");state.recorder.stop()}},MAX_DURATION_MS);
-    }).catch(function(error){
-      if(state.cancelled){releaseRecording(state);return}
-      console.error("[Chat audio] Nao foi possivel acessar o microfone:",error);notify(error&&error.name==="NotAllowedError"?"Permita o acesso ao microfone para gravar audio.":"Nao foi possivel iniciar a gravacao.","err");releaseRecording(state);
-    });
+      state.timeout=setTimeout(function(){if(state.recorder&&state.recorder.state==="recording"){notify("Limite de 10 minutos atingido; confira a previa antes de enviar.","warn");state.recorder.stop()}},MAX_DURATION_MS);
+    }).catch(function(error){if(state.cancelled){releaseRecording(state);return}console.error("[Chat audio] Nao foi possivel acessar o microfone:",error);notify(error&&error.name==="NotAllowedError"?"Permita o acesso ao microfone para gravar audio.":"Nao foi possivel iniciar a gravacao.","err");releaseRecording(state)});
   };
 })();
 (function(){
