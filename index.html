@@ -5958,6 +5958,156 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   if(setup()&&observer)observer.disconnect();
 })();
 </script>
+<script id="ymm-tt2d-atmosphere">
+(function(){
+  "use strict";
+  var filters=["none","night","dusk","bloodMoon"];
+  function settingsFor(scene){
+    var saved=scene&&scene.atmosphere||{},animations=saved.animations||{};
+    return{
+      filter:filters.indexOf(saved.filter)>=0?saved.filter:"none",
+      animations:{
+        night:animations.night!==false,
+        dusk:animations.dusk!==false,
+        bloodMoon:animations.bloodMoon!==false,
+        fog:animations.fog!==false
+      }
+    };
+  }
+  function drawNight(ctx,rect,animated,time){
+    ctx.fillStyle="rgba(12,24,66,.42)";
+    ctx.fillRect(rect.x,rect.y,rect.w,rect.h);
+    ctx.globalCompositeOperation="screen";
+    var moonX=rect.x+rect.w*.82,moonY=rect.y+rect.h*.2,moonR=Math.max(13,Math.min(rect.w,rect.h)*.055);
+    var moonGlow=ctx.createRadialGradient(moonX,moonY,moonR*.25,moonX,moonY,moonR*3.2);
+    moonGlow.addColorStop(0,"rgba(218,232,255,.48)");moonGlow.addColorStop(1,"rgba(145,182,255,0)");
+    ctx.fillStyle=moonGlow;ctx.fillRect(moonX-moonR*3.2,moonY-moonR*3.2,moonR*6.4,moonR*6.4);
+    ctx.fillStyle="rgba(231,239,255,.92)";ctx.beginPath();ctx.ellipse(moonX,moonY,moonR,moonR,0,0,Math.PI*2);ctx.fill();
+    for(var i=0;i<34;i++){
+      var x=rect.x+((i*73+19)%101)/101*rect.w,y=rect.y+((i*47+11)%97)/97*rect.h;
+      var twinkle=animated ? .35+.65*(.5+.5*Math.sin(time*2.4+i*1.7)) : .62;
+      var radius=i%7===0?2:1.15;
+      ctx.globalAlpha=twinkle;ctx.fillStyle="#e9f2ff";ctx.beginPath();ctx.ellipse(x,y,radius,radius,0,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
+  }
+  function drawDusk(ctx,rect,animated,time){
+    var sky=ctx.createLinearGradient(rect.x,rect.y,rect.x,rect.y+rect.h);
+    sky.addColorStop(0,"rgba(90,63,142,.28)");sky.addColorStop(.48,"rgba(238,111,75,.25)");sky.addColorStop(1,"rgba(255,178,83,.19)");
+    ctx.fillStyle=sky;ctx.fillRect(rect.x,rect.y,rect.w,rect.h);
+    ctx.globalCompositeOperation="screen";
+    var sunX=rect.x+rect.w*.77,sunY=rect.y+rect.h*.73,sunR=Math.max(18,Math.min(rect.w,rect.h)*.095);
+    var pulse=animated ? .96+.04*Math.sin(time*1.7) : 1;
+    var glow=ctx.createRadialGradient(sunX,sunY,sunR*.2,sunX,sunY,sunR*2.8);
+    glow.addColorStop(0,"rgba(255,195,112,"+(.42*pulse)+")");glow.addColorStop(1,"rgba(255,115,75,0)");
+    ctx.fillStyle=glow;ctx.fillRect(sunX-sunR*2.8,sunY-sunR*2.8,sunR*5.6,sunR*5.6);
+    ctx.fillStyle="rgba(255,204,130,.82)";ctx.beginPath();ctx.ellipse(sunX,sunY,sunR,sunR,0,0,Math.PI*2);ctx.fill();
+    ctx.globalCompositeOperation="source-over";
+  }
+  function drawBloodMoon(ctx,rect,animated,time){
+    ctx.fillStyle="rgba(58,5,21,.43)";ctx.fillRect(rect.x,rect.y,rect.w,rect.h);
+    ctx.globalCompositeOperation="screen";
+    var moonX=rect.x+rect.w*.78,moonY=rect.y+rect.h*.22,moonR=Math.max(16,Math.min(rect.w,rect.h)*.064);
+    var pulse=animated ? .9+.1*Math.sin(time*1.3) : 1;
+    var glow=ctx.createRadialGradient(moonX,moonY,moonR*.2,moonX,moonY,moonR*3.8);
+    glow.addColorStop(0,"rgba(255,75,63,"+(.52*pulse)+")");glow.addColorStop(.48,"rgba(202,31,43,.18)");glow.addColorStop(1,"rgba(130,12,30,0)");
+    ctx.fillStyle=glow;ctx.fillRect(moonX-moonR*3.8,moonY-moonR*3.8,moonR*7.6,moonR*7.6);
+    ctx.fillStyle="rgba(190,42,54,.96)";ctx.beginPath();ctx.ellipse(moonX,moonY,moonR,moonR,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="rgba(87,12,28,.32)";ctx.beginPath();ctx.ellipse(moonX-moonR*.23,moonY-moonR*.12,moonR*.26,moonR*.2,0,0,Math.PI*2);ctx.fill();
+    ctx.globalCompositeOperation="source-over";
+  }
+  function drawFog(ctx,rect,time){
+    ctx.save();ctx.globalCompositeOperation="screen";
+    for(var i=0;i<4;i++){
+      var drift=(time*.018+i*.29)%1,x=rect.x+drift*rect.w,y=rect.y+rect.h*(.2+i*.19)+Math.sin(time*.32+i*2)*rect.h*.06;
+      var radius=rect.w*(.13+i%2*.035),gradient=ctx.createRadialGradient(x,y,0,x,y,radius);
+      gradient.addColorStop(0,"rgba(194,216,231,.12)");gradient.addColorStop(.48,"rgba(165,195,215,.065)");gradient.addColorStop(1,"rgba(145,177,200,0)");
+      ctx.fillStyle=gradient;ctx.beginPath();ctx.ellipse(x,y,radius*1.65,radius*.48,Math.sin(time*.18+i)*.08,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawAtmosphere(state,api){
+    if(!state.open||!state.ctx)return;
+    var scene=api.scene(),rect=scene&&api.mapRect(scene);
+    if(!scene||!rect||!rect.w||!rect.h)return;
+    var settings=settingsFor(scene),animated=settings.animations[settings.filter],fogActive=!!(scene.fog&&scene.fog.enabled&&settings.animations.fog),time=Date.now()/1000,ctx=state.ctx;
+    if(settings.filter!=="none"||fogActive){
+      ctx.save();ctx.beginPath();ctx.rect(rect.x,rect.y,rect.w,rect.h);ctx.clip();
+      if(settings.filter==="night")drawNight(ctx,rect,animated,time);
+      else if(settings.filter==="dusk")drawDusk(ctx,rect,animated,time);
+      else if(settings.filter==="bloodMoon")drawBloodMoon(ctx,rect,animated,time);
+      if(fogActive)drawFog(ctx,rect,time);
+      ctx.restore();
+    }
+    if((settings.filter!=="none"&&animated)||fogActive){
+      if(!state._ymmAtmosphereFrame)state._ymmAtmosphereFrame=requestAnimationFrame(function(){
+        state._ymmAtmosphereFrame=0;
+        if(state.open)api.draw();
+      });
+    }
+  }
+  function panelMarkup(){
+    return'<section class="ymm-tt2d-atmosphere" id="tt2d-atmosphere-panel" aria-label="Filtros de ambiente" style="display:none"><header><strong>AMBIENTE DA CENA</strong><button type="button" data-atmosphere-close aria-label="Fechar filtros">×</button></header><p>Escolha uma atmosfera e controle cada animação separadamente.</p><div class="ymm-tt2d-atmosphere-options"><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="none"><span>Original</span><small>Sem filtro</small></label></div><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="night"><span>Noite</span><small>Lua e céu estrelado</small></label><label class="ymm-tt2d-atmosphere-animation"><input type="checkbox" data-atmosphere-animation="night"> Animar</label></div><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="dusk"><span>Tarde / entardecer</span><small>Luz dourada e céu quente</small></label><label class="ymm-tt2d-atmosphere-animation"><input type="checkbox" data-atmosphere-animation="dusk"> Animar</label></div><div class="ymm-tt2d-atmosphere-choice"><label class="ymm-tt2d-atmosphere-pick"><input type="radio" name="tt2d-atmosphere-filter" value="bloodMoon"><span>Lua de sangue</span><small>Brilho vermelho dramático</small></label><label class="ymm-tt2d-atmosphere-animation"><input type="checkbox" data-atmosphere-animation="bloodMoon"> Animar</label></div></div><label class="ymm-tt2d-atmosphere-fog"><input type="checkbox" data-atmosphere-animation="fog"> Névoa animada <small>quando a Névoa da mesa estiver ligada</small></label></section>';
+  }
+  function syncControls(state,panel){
+    var scene=window._tt2dApi&&window._tt2dApi.scene(),settings=settingsFor(scene);
+    Array.prototype.forEach.call(panel.querySelectorAll('input[name="tt2d-atmosphere-filter"]'),function(input){
+      input.checked=input.value===settings.filter;
+      var choice=input.closest(".ymm-tt2d-atmosphere-choice");
+      if(choice)choice.classList.toggle("selected",input.checked);
+    });
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-atmosphere-animation]"),function(input){input.checked=!!settings.animations[input.dataset.atmosphereAnimation];});
+  }
+  function saveSettings(state,api,settings){
+    var scene=api.scene();
+    if(!scene)return;
+    scene.atmosphere={filter:settings.filter,animations:settings.animations};
+    var result=api.write("scenes/"+state.sceneId+"/atmosphere",scene.atmosphere);
+    if(result&&typeof result.catch==="function")result.catch(function(error){console.error("[Tabletop 2D] Não foi possível salvar os filtros de ambiente:",error);});
+    api.draw();
+  }
+  function setup(){
+    var state=window._tt2dState,api=window._tt2dApi,overlay=document.getElementById("tt2d-overlay"),bar=overlay&&overlay.querySelector(".tt2d-bar");
+    if(!state||!api||!overlay||!bar)return false;
+    if(!document.getElementById("ymm-tt2d-atmosphere-style")){
+      var style=document.createElement("style");style.id="ymm-tt2d-atmosphere-style";
+      style.textContent=".ymm-tt2d-atmosphere{position:absolute;top:66px;left:12px;z-index:6;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow:auto;padding:14px;border:1px solid rgba(164,198,255,.28);border-radius:14px;background:linear-gradient(145deg,rgba(17,24,39,.98),rgba(8,12,22,.98));box-shadow:0 18px 50px rgba(0,0,0,.58),0 0 25px rgba(89,140,220,.12);color:#edf3ff;font:12px system-ui,sans-serif}.ymm-tt2d-atmosphere header{display:flex;align-items:center;justify-content:space-between;color:#d9e7ff;letter-spacing:.13em;font-size:11px}.ymm-tt2d-atmosphere header button{border:0;background:transparent;color:#cbd5e1;font-size:22px;cursor:pointer}.ymm-tt2d-atmosphere>p{margin:5px 0 12px;color:#9eabc1;font-size:11px}.ymm-tt2d-atmosphere-options{display:grid;gap:7px}.ymm-tt2d-atmosphere-choice{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:9px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:rgba(255,255,255,.035)}.ymm-tt2d-atmosphere-choice.selected{border-color:rgba(132,190,255,.6);background:rgba(89,140,220,.13)}.ymm-tt2d-atmosphere-pick{display:grid;grid-template-columns:18px 1fr;grid-template-rows:auto auto;align-items:center;gap:2px 8px;cursor:pointer}.ymm-tt2d-atmosphere-pick>input{grid-row:1/3;accent-color:#91caff}.ymm-tt2d-atmosphere-pick>span{font-weight:700}.ymm-tt2d-atmosphere-pick>small{grid-column:2;color:#96a4ba;font-size:10px}.ymm-tt2d-atmosphere-animation{display:flex;align-items:center;gap:4px;color:#c3d1e5;font-size:10px;cursor:pointer}.ymm-tt2d-atmosphere input[type=checkbox]{accent-color:#9bd2ff}.ymm-tt2d-atmosphere-fog{display:flex;align-items:center;gap:7px;margin-top:10px;padding:10px;border-top:1px solid rgba(255,255,255,.1);color:#d7e4f6}.ymm-tt2d-atmosphere-fog small{margin-left:auto;color:#93a1b7;font-size:9px;text-align:right}.";
+      document.head.appendChild(style);
+    }
+    var button=document.getElementById("tt2d-tools-moreClima");
+    if(!button){
+      button=document.createElement("button");button.type="button";button.id="tt2d-tools-moreClima";button.className="tt2d-btn";button.textContent="Clima";button.title="Filtros de noite, tarde e lua de sangue";button.setAttribute("aria-expanded","false");
+      var before=document.getElementById("tt2d-3d")||document.getElementById("tt2d-close");bar.insertBefore(button,before);
+    }
+    var panel=document.getElementById("tt2d-atmosphere-panel");
+    if(!panel){overlay.insertAdjacentHTML("beforeend",panelMarkup());panel=document.getElementById("tt2d-atmosphere-panel");}
+    if(!button.dataset.ymmBound){
+      button.dataset.ymmBound="1";
+      button.addEventListener("click",function(){var open=panel.style.display==="none";panel.style.display=open?"block":"none";button.setAttribute("aria-expanded",String(open));if(open)syncControls(state,panel);});
+      panel.querySelector("[data-atmosphere-close]").addEventListener("click",function(){panel.style.display="none";button.setAttribute("aria-expanded","false");});
+      Array.prototype.forEach.call(panel.querySelectorAll('input[name="tt2d-atmosphere-filter"]'),function(input){
+        input.addEventListener("change",function(){if(!this.checked)return;var settings=settingsFor(api.scene());settings.filter=this.value;saveSettings(state,api,settings);});
+      });
+      Array.prototype.forEach.call(panel.querySelectorAll("[data-atmosphere-animation]"),function(input){
+        input.addEventListener("change",function(){var settings=settingsFor(api.scene());settings.animations[this.dataset.atmosphereAnimation]=this.checked;saveSettings(state,api,settings);});
+      });
+      document.addEventListener("keydown",function(event){if(event.key==="Escape"&&panel.style.display==="block"){panel.style.display="none";button.setAttribute("aria-expanded","false");}});
+      var sceneSelect=document.getElementById("tt2d-scene");
+      if(sceneSelect)sceneSelect.addEventListener("change",function(){setTimeout(function(){syncControls(state,panel);},0);});
+    }
+    if(!api.draw._ymmAtmosphereRenderer){
+      var draw=api.draw;
+      var wrapped=function(){var result=draw.apply(this,arguments);drawAtmosphere(state,api);return result;};
+      wrapped._ymmAtmosphereRenderer=true;api.draw=wrapped;
+    }
+    syncControls(state,panel);
+    return true;
+  }
+  if(typeof window.__ymmTt2d==="function")window.__ymmTt2d(setup);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);
+  else setup();
+})();
+</script>
 <script id="ymm-tt2d-mark">
 (function(){
   "use strict";
@@ -5977,11 +6127,11 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       ctx.strokeStyle="#ffd36a";
       ctx.lineWidth=3;
       ctx.beginPath();
-      ctx.arc(x,y,8+52*progress,0,Math.PI*2);
+      ctx.ellipse(x,y,8+52*progress,8+52*progress,0,0,Math.PI*2);
       ctx.stroke();
       ctx.fillStyle="#fff3c4";
       ctx.beginPath();
-      ctx.arc(x,y,4,0,Math.PI*2);
+      ctx.ellipse(x,y,4,4,0,0,Math.PI*2);
       ctx.fill();
       ctx.restore();
     });
