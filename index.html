@@ -2500,7 +2500,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 
       <div class="tt3d-editor-section" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;margin-bottom:10px">
         <div style="font-size:.6rem;color:rgba(255,255,255,.5);letter-spacing:.08em;margin-bottom:6px;text-transform:uppercase">Tamanho</div>
-        <div class="tt3d-row" style="margin:0">Escala <input type="range" id="tt3d-tok-size" min="0.5" max="3" step="0.1" value="1"><span id="tt3d-tok-size-val">1.0</span></div>
+        <div class="tt3d-row" style="margin:0">Escala <input type="range" id="tt3d-tok-size" min="0.5" max="4" step="0.1" value="1"><span id="tt3d-tok-size-val">1.0</span></div>
       </div>
 
       <div class="tt3d-editor-section" style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px;margin-bottom:10px">
@@ -2540,13 +2540,13 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 
         <label style="display:block;font-size:.6rem;color:rgba(255,255,255,.55);margin-bottom:3px">Achatar (scaleY)</label>
         <div class="tt3d-row" style="margin:0 0 8px">
-          <input type="range" id="tt3d-tok-scaley" min="20" max="200" step="1" value="100" oninput="tt3dDistortPreview()">
+          <input type="range" id="tt3d-tok-scaley" min="20" max="400" step="1" value="100" oninput="tt3dDistortPreview()">
           <span id="tt3d-tok-scaley-val" style="min-width:32px;text-align:right">100%</span>
         </div>
 
         <label style="display:block;font-size:.6rem;color:rgba(255,255,255,.55);margin-bottom:3px">Alargamento (scaleX)</label>
         <div class="tt3d-row" style="margin:0 0 8px">
-          <input type="range" id="tt3d-tok-scalex" min="20" max="200" step="1" value="100" oninput="tt3dDistortPreview()">
+          <input type="range" id="tt3d-tok-scalex" min="20" max="400" step="1" value="100" oninput="tt3dDistortPreview()">
           <span id="tt3d-tok-scalex-val" style="min-width:32px;text-align:right">100%</span>
         </div>
 
@@ -4560,8 +4560,8 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       ["m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)","m.visible=!1,m.rotation.x=Math.PI/2,m.position.y=.12,n.add(m)"],
       ["h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)","h.visible=!1,h.rotation.x=-Math.PI/2,h.position.y=.02,n.add(h)"],
       ["y.position.y=.55*(t.size||1)+.15","y.position.y=.36*(t.size||1)"],
-      ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image\")},/^https?:\\/\\//i.test(t)&&(n.crossOrigin=\"anonymous\"),n.src=t,o","var n=new Image;if(/^https?:\\/\\//i.test(t))n.crossOrigin=\"anonymous\";if(e.imgAnimated){var c=document.createElement(\"canvas\"),r=c.getContext(\"2d\");if(r){var a=new THREE.CanvasTexture(c);a.userData.animatedFrame={image:n,canvas:c,context:r};n.onload=function(){c.width=n.naturalWidth||n.width||1;c.height=n.naturalHeight||n.height||1;r.drawImage(n,0,0,c.width,c.height);a.needsUpdate=!0};n.onerror=function(){console.warn(\"[Tabletop 3D] Could not load animated token image:\",t)};n.src=t;return a}}var o=new THREE.Texture;return n.onload=function(){o.image=n;o.colorSpace=THREE.SRGBColorSpace||o.colorSpace;o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image:\",t)},n.src=t,o"],
-      ["n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(n.userData.billboard.material.map.needsUpdate=!0)","n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame;if(frame&&frame.image.complete&&frame.image.naturalWidth&&frame.context)frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height);map.needsUpdate=!0})(n.userData.billboard.material.map)"],
+      ["var n=new Image,o=new THREE.Texture;return n.onload=function(){o.image=n,o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image\")},/^https?:\\/\\//i.test(t)&&(n.crossOrigin=\"anonymous\"),n.src=t,o","var n=new Image;if(/^https?:\\/\\//i.test(t))n.crossOrigin=\"anonymous\";if(e.imgAnimated){var c=document.createElement(\"canvas\"),r=c.getContext(\"2d\");if(r){var a=new THREE.CanvasTexture(c);a.colorSpace=THREE.SRGBColorSpace||a.colorSpace;a.userData.animatedFrame={image:n,canvas:c,context:r};n.onload=function(){c.width=n.naturalWidth||n.width||1;c.height=n.naturalHeight||n.height||1;r.drawImage(n,0,0,c.width,c.height);a.needsUpdate=!0};n.onerror=function(){console.warn(\"[Tabletop 3D] Could not load animated token image:\",t)};n.src=t;return a}}var o=new THREE.Texture;return n.onload=function(){o.image=n;o.colorSpace=THREE.SRGBColorSpace||o.colorSpace;o.needsUpdate=!0},n.onerror=function(){console.error(\"[Tabletop 3D] Could not load token image:\",t)},n.src=t,o"],
+      ["n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(n.userData.billboard.material.map.needsUpdate=!0)","n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame;if(frame&&frame.image.complete&&frame.image.naturalWidth&&frame.context){frame.context.clearRect(0,0,frame.canvas.width,frame.canvas.height);frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height)}map.needsUpdate=!0})(n.userData.billboard.material.map)"],
       ["r.fillText(e.emoji||(e.name||\"?\").charAt(0).toUpperCase(),64,70)","r.fillText(e.emoji||(e.hideName?\"\":(e.name||\"?\").charAt(0).toUpperCase()),64,70)"],
       ["function E(e){return[e.color,e.emoji,e.size,e.imgFront,e.imgBack,e.facing,e.imgAnimated].join(\"|\")}","function E(e){return[e.color,e.emoji,e.size,e.imgFront,e.imgBack,e.facing,e.imgAnimated,e.hideName].join(\"|\")}"],
       ["(t.imgFront?\"🖼️\":t.emoji||\"🎭\")+\" \"+F(t.name||\"Token\")","(t.imgFront?\"🖼️\":t.emoji||\"🎭\")+\" \"+(t.hideName?\"\":F(t.name||\"Token\"))"],
@@ -4628,7 +4628,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var panel=editor.querySelector(".ymm-tt2d-token-controls");
     if(!panel){
       panel=document.createElement("div");panel.className="ymm-tt2d-token-controls";
-      panel.innerHTML='<label>Escala X <input type="range" min="20" max="400" value="100" data-tt2d-scale-x></label><label>Escala Y <input type="range" min="20" max="400" value="100" data-tt2d-scale-y></label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-tt2d-light> Lanterna/tocha</label><label>Tipo de luz <select data-tt2d-light-mode><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label>Alcance <input type="range" min="40" max="320" step="10" value="120" data-tt2d-light-radius></label><small>Arraste a alça na base para redimensionar o elemento; use Escala X/Y para ajustar cada eixo.</small>';
+      panel.innerHTML='<label>Escala X <input type="range" min="20" max="400" value="100" data-tt2d-scale-x></label><label>Escala Y <input type="range" min="20" max="400" value="100" data-tt2d-scale-y></label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-tt2d-light> Lanterna/tocha</label><label>Tipo de luz <select data-tt2d-light-mode><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label>Alcance <input type="range" min="40" max="320" step="10" value="120" data-tt2d-light-radius></label><small>Arraste as alças laterais para esticar; use os cantos para aumentar o token.</small>';
       editor.appendChild(panel);
       panel.addEventListener("input",function(){
         var scene=api.scene(),id=editor.dataset.id,token=scene&&scene.tokens&&scene.tokens[id];
@@ -4696,30 +4696,74 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     state._ymmImageTokensInstalled=true;
     tt2dEnsureEditor(state,api);
     var ctx=state.ctx,arc=ctx.arc,fillText=ctx.fillText;
+    function tokenBox(token,rect){
+      var size=Math.max(18,26*(token.size||1)*rect.scale),factor=token.imgFront?1.12:.96;
+      var width=size*factor*tt2dScale(token.scaleX),height=size*factor*tt2dScale(token.scaleY);
+      var cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
+      return{cx:cx,cy:cy,size:size,width:width,height:height,left:cx-width/2,right:cx+width/2,top:cy-height/2,bottom:cy+height/2};
+    }
+    function drawHandle(x,y,axis){
+      ctx.beginPath();arc.call(ctx,x,y,5.5,0,Math.PI*2);ctx.fillStyle="rgba(12,18,14,.96)";ctx.fill();
+      ctx.strokeStyle="rgba(190,229,133,.98)";ctx.lineWidth=1.5;ctx.stroke();
+      ctx.beginPath();
+      if(axis==="x"){ctx.moveTo(x-2.5,y);ctx.lineTo(x+2.5,y)}
+      else if(axis==="y"){ctx.moveTo(x,y-2.5);ctx.lineTo(x,y+2.5)}
+      else{ctx.moveTo(x-1.6,y);ctx.lineTo(x+1.6,y)}
+      ctx.strokeStyle="#f1ffd9";ctx.lineWidth=1.2;ctx.stroke();
+    }
+    function drawSelection(box,hasImage){
+      ctx.save();
+      if(!hasImage){
+        ctx.beginPath();ctx.ellipse(box.cx,box.cy,box.width/2+5,box.height/2+5,0,0,Math.PI*2);
+        ctx.strokeStyle="rgba(170,219,111,.8)";ctx.lineWidth=1.5;ctx.shadowColor="rgba(144,210,79,.75)";ctx.shadowBlur=7;ctx.stroke();
+      }
+      ctx.shadowBlur=0;ctx.setLineDash([]);
+      drawHandle(box.left,box.top,"both");drawHandle(box.cx,box.top,"y");drawHandle(box.right,box.top,"both");
+      drawHandle(box.left,box.cy,"x");drawHandle(box.right,box.cy,"x");
+      drawHandle(box.left,box.bottom,"both");drawHandle(box.cx,box.bottom,"y");drawHandle(box.right,box.bottom,"both");
+      ctx.restore();
+    }
+    function hitHandle(point,box){
+      var radius=11,handles=[
+        {x:box.left,y:box.top,mode:"nw"},{x:box.right,y:box.top,mode:"ne"},
+        {x:box.left,y:box.bottom,mode:"sw"},{x:box.right,y:box.bottom,mode:"se"},
+        {x:box.left,y:box.cy,mode:"w"},{x:box.right,y:box.cy,mode:"e"},
+        {x:box.cx,y:box.top,mode:"n"},{x:box.cx,y:box.bottom,mode:"s"}
+      ],nearest=null,distance=radius;
+      for(var i=0;i<handles.length;i++){
+        var current=Math.hypot(point.x-handles[i].x,point.y-handles[i].y);
+        if(current<=distance){distance=current;nearest=handles[i].mode}
+      }
+      return nearest;
+    }
     ctx.arc=function(){};
     ctx.fillText=function(text,x,y){
       var scene=api.scene(),tokens=scene&&scene.tokens,rect=scene&&api.mapRect(scene);
       if(tokens&&rect){
         var ids=Object.keys(tokens);
         for(var i=0;i<ids.length;i++){
-          var token=tokens[ids[i]],cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
-          var size=Math.max(18,26*(token.size||1)*rect.scale),width=size*tt2dScale(token.scaleX),height=size*tt2dScale(token.scaleY);
-          if(token.hideName&&Math.abs(cx-x)<=1&&Math.abs(cy+size*.7-y)<=2)return;
-          if(Math.abs(cx-x)>1||Math.abs(cy-y)>1)continue;
+          var token=tokens[ids[i]],box=tokenBox(token,rect),atCenter=Math.abs(box.cx-x)<=1&&Math.abs(box.cy-y)<=1;
+          var atName=Math.abs(box.cx-x)<=1&&Math.abs(box.cy+box.size*.7-y)<=2;
+          if(atName){
+            if(token.hideName)return;
+            var nameScaleX=tt2dScale(token.scaleX),nameScaleY=tt2dScale(token.scaleY);
+            ctx.save();ctx.translate(box.cx,box.cy);ctx.scale(nameScaleX,nameScaleY);
+            fillText.call(ctx,text,(x-box.cx)/nameScaleX,(y-box.cy)/nameScaleY);ctx.restore();return;
+          }
+          if(!atCenter)continue;
           var light=token.light;
           if(light&&light.enabled){
             var radius=Math.max(24,Math.min(420,(Number(light.radius)||120)*rect.scale)),torch=light.mode==="torch";
-            var glow=ctx.createRadialGradient(cx,cy,0,cx,cy,radius);
+            var glow=ctx.createRadialGradient(box.cx,box.cy,0,box.cx,box.cy,radius);
             glow.addColorStop(0,torch?"rgba(255,164,72,.42)":"rgba(255,224,145,.34)");
             glow.addColorStop(.4,torch?"rgba(255,118,36,.18)":"rgba(255,196,93,.14)");
             glow.addColorStop(1,"rgba(255,154,61,0)");
-            ctx.save();ctx.fillStyle=glow;ctx.fillRect(cx-radius,cy-radius,radius*2,radius*2);ctx.restore();
+            ctx.save();ctx.fillStyle=glow;ctx.fillRect(box.cx-radius,box.cy-radius,radius*2,radius*2);ctx.restore();
           }
-          var imageReady=false;
+          var image=null,imageReady=false;
           if(token.imgFront){
-            var image=imageCache[token.imgFront];
-            if(image===false)continue;
-            if(!image){
+            image=imageCache[token.imgFront];
+            if(image!==false&&!image){
               var cachedSources=Object.keys(imageCache);
               if(cachedSources.length>=128)delete imageCache[cachedSources[0]];
               image=new Image();
@@ -4730,20 +4774,21 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
               image.src=imageSource;
             }
             if(image&&image.complete&&image.naturalWidth){
-              var imageSize=size*1.12;
-              width=imageSize*tt2dScale(token.scaleX);height=imageSize*tt2dScale(token.scaleY);
-              ctx.drawImage(image,cx-width/2,cy-height/2,width,height);
               imageReady=true;
               if(token.imgAnimated)startGifRefresh();
+              if(state.selectedId===ids[i]){
+                ctx.save();ctx.shadowColor="rgba(149,220,87,.95)";ctx.shadowBlur=7;
+                ctx.drawImage(image,box.cx-box.width/2,box.cy-box.height/2,box.width,box.height);ctx.restore();
+              }
+              ctx.drawImage(image,box.cx-box.width/2,box.cy-box.height/2,box.width,box.height);
             }
           }
-          if(state.selectedId===ids[i]){
-            var boxWidth=imageReady?width:size*.96*tt2dScale(token.scaleX),boxHeight=imageReady?height:size*.96*tt2dScale(token.scaleY);
-            ctx.save();ctx.strokeStyle="rgba(126,224,255,.95)";ctx.lineWidth=2;ctx.setLineDash([5,3]);
-            ctx.strokeRect(cx-boxWidth/2,cy-boxHeight/2,boxWidth,boxHeight);ctx.setLineDash([]);
-            ctx.fillStyle="#7ee0ff";ctx.fillRect(cx-6,cy+boxHeight/2-5,12,10);ctx.restore();
+          if(!imageReady){
+            var iconScaleX=tt2dScale(token.scaleX),iconScaleY=tt2dScale(token.scaleY);
+            ctx.save();ctx.translate(box.cx,box.cy);ctx.scale(iconScaleX,iconScaleY);fillText.call(ctx,text,0,0);ctx.restore();
           }
-          if(imageReady)return;
+          if(state.selectedId===ids[i])drawSelection(box,imageReady);
+          return;
         }
       }
       return fillText.apply(ctx,arguments);
@@ -4752,22 +4797,35 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     tt2dInstallCamera(state,api);
     var canvas=state.canvas,resize=null;
     canvas.addEventListener("pointerdown",function(event){
-      if(event.button!==0)return;
+      if(event.button!==0||state.mode&&state.mode!=="select")return;
       var point=api.point(event),scene=api.scene(),rect=scene&&api.mapRect(scene),id=state.selectedId,token=scene&&scene.tokens&&scene.tokens[id];
       if(!point||!rect||!token)return;
-      var cx=rect.x+(token.x==null?.5:token.x)*rect.w,cy=rect.y+(token.y==null?.5:token.y)*rect.h;
-      var size=Math.max(18,26*(token.size||1)*rect.scale)*(token.imgFront?1.12:1),height=size*tt2dScale(token.scaleY);
-      if(Math.abs(point.x-cx)>13||Math.abs(point.y-(cy+height/2))>14)return;
+      var box=tokenBox(token,rect),handle=hitHandle(point,box);
+      if(!handle)return;
       event.preventDefault();event.stopImmediatePropagation();
-      resize={id:id,y:point.y,size:Number(token.size)||1,base:Math.max(1,26*rect.scale*(token.imgFront?1.12:1))};
+      resize={id:id,handle:handle,x:point.x,y:point.y,size:Number(token.size)||1,scaleX:tt2dScale(token.scaleX),scaleY:tt2dScale(token.scaleY),base:Math.max(1,box.width/tt2dScale(token.scaleX)/(Number(token.size)||1))};
       try{canvas.setPointerCapture(event.pointerId);}catch(ignore){}
     },true);
     canvas.addEventListener("pointermove",function(event){
-      if(!resize)return;
+      var point=api.point(event),scene=api.scene(),selected=scene&&scene.tokens&&scene.tokens[state.selectedId];
+      if(!resize){
+        var rect=scene&&api.mapRect(scene),handle=selected&&rect&&point&&hitHandle(point,tokenBox(selected,rect));
+        canvas.style.cursor=handle==="e"||handle==="w"?"ew-resize":handle==="n"||handle==="s"?"ns-resize":handle==="nw"||handle==="se"?"nwse-resize":handle==="ne"||handle==="sw"?"nesw-resize":"";
+        return;
+      }
       event.preventDefault();event.stopImmediatePropagation();
-      var point=api.point(event),scene=api.scene(),token=scene&&scene.tokens&&scene.tokens[resize.id];
+      var token=scene&&scene.tokens&&scene.tokens[resize.id];
       if(!point||!token)return;
-      token.size=Math.max(.5,Math.min(2.5,resize.size+(point.y-resize.y)/resize.base));api.draw();
+      var dx=point.x-resize.x,dy=point.y-resize.y,mode=resize.handle;
+      if(mode.length===2){
+        var sx=mode.indexOf("w")>=0?-1:1,sy=mode.indexOf("n")>=0?-1:1;
+        token.size=Math.max(.5,Math.min(4,resize.size+(dx*sx+dy*sy)/(2*resize.base)));
+      }else if(mode==="e"||mode==="w"){
+        token.scaleX=Math.max(.2,Math.min(4,resize.scaleX+dx*(mode==="w"?-2:2)/(resize.base*resize.size)));
+      }else{
+        token.scaleY=Math.max(.2,Math.min(4,resize.scaleY+dy*(mode==="n"?-2:2)/(resize.base*resize.size)));
+      }
+      api.draw();
     },true);
     function finishResize(event){
       if(!resize)return;
@@ -4801,7 +4859,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     if(!panel){
       panel=document.createElement("div");panel.className="ymm-tt3d-token-controls";
       panel.style.cssText="margin:0 0 10px;padding:9px;border:1px solid rgba(126,224,255,.2);border-radius:8px;background:rgba(126,224,255,.04);font-size:.58rem";
-      panel.innerHTML='<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-light> Ativar lanterna/tocha</label><label style="display:block;margin-top:7px">Fonte de luz <select data-light-mode style="width:100%;margin-top:3px"><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label style="display:block;margin-top:7px">Alcance <input type="range" min="2" max="18" step="1" value="7" data-light-radius style="width:100%"></label><small>Arraste a borda superior ou inferior do token para redimensionar.</small>';
+      panel.innerHTML='<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" data-light> Ativar lanterna/tocha</label><label style="display:block;margin-top:7px">Fonte de luz <select data-light-mode style="width:100%;margin-top:3px"><option value="lantern">Lanterna</option><option value="torch">Tocha bruxuleante</option></select></label><label style="display:block;margin-top:7px">Alcance <input type="range" min="2" max="18" step="1" value="7" data-light-radius style="width:100%"></label><small>Arraste as laterais para esticar e os cantos para aumentar o token.</small>';
       var saveButton=editor.querySelector("#tt3d-tok-del-btn");
       editor.insertBefore(panel,saveButton&&saveButton.parentNode||editor.lastChild);
       panel.addEventListener("input",function(){
@@ -4889,7 +4947,10 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
         var obj=hits[i].object;
         while(obj&&!obj.userData.tokenId)obj=obj.parent;
         var token=obj&&get3DToken(obj.userData.tokenId),uv=hits[i].uv;
-        if(token&&uv&&(uv.y<.24||uv.y>.76))return{id:obj.userData.tokenId,token:token};
+        if(token&&uv){
+          var edgeX=uv.x<.2||uv.x>.8,edgeY=uv.y<.2||uv.y>.8;
+          if(edgeX||edgeY)return{id:obj.userData.tokenId,token:token,mode:edgeX&&edgeY?"corner":edgeX?"x":"y",signX:uv.x<.5?-1:1,signY:uv.y>.5?-1:1};
+        }
       }
       return null;
     }
@@ -4897,10 +4958,10 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       if(event.button!==0)return;
       var picked=pickToken(event);
       if(!picked)return;
-      var token=picked.token,size=Math.max(.5,Math.min(3,Number(token.size)||1));
+      var token=picked.token,size=Math.max(.5,Math.min(4,Number(token.size)||1)),distort=token.distort||{};
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
       var pickedMesh=runtime.tokenMeshes&&runtime.tokenMeshes[picked.id],meshScale=pickedMesh&&pickedMesh.scale||{x:1,y:1,z:1};
-      threeDResizeDrag={id:picked.id,startY:event.clientY,size:size,scaleX:meshScale.x,scaleY:meshScale.y,scaleZ:meshScale.z};
+      threeDResizeDrag={id:picked.id,mode:picked.mode,signX:picked.signX,signY:picked.signY,startX:event.clientX,startY:event.clientY,size:size,scalex:Number(distort.scalex)||100,scaley:Number(distort.scaley)||100,scaleX:meshScale.x,scaleY:meshScale.y,scaleZ:meshScale.z};
       try{canvas.setPointerCapture(event.pointerId);}catch(ignore){}
     },true);
     canvas.addEventListener("pointermove",function(event){
@@ -4908,14 +4969,19 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       event.preventDefault();event.stopImmediatePropagation();
       var token=get3DToken(threeDResizeDrag.id);
       if(!token)return;
-      token.size=Math.max(.5,Math.min(3,threeDResizeDrag.size+(threeDResizeDrag.startY-event.clientY)*.008));
       var mesh=runtime.tokenMeshes&&runtime.tokenMeshes[threeDResizeDrag.id];
-      if(mesh&&mesh.scale)mesh.scale.set(threeDResizeDrag.scaleX*token.size/threeDResizeDrag.size,threeDResizeDrag.scaleY*token.size/threeDResizeDrag.size,threeDResizeDrag.scaleZ*token.size/threeDResizeDrag.size);
-      if(window._tt3dApplyAllDistorts)window._tt3dApplyAllDistorts();
-      var slider=document.getElementById("tt3d-tok-size");
-      if(slider&&window._tt3dEditingTokenId===threeDResizeDrag.id){
-        slider.value=token.size;
-        var label=document.getElementById("tt3d-tok-size-val");if(label)label.textContent=token.size.toFixed(1);
+      if(threeDResizeDrag.mode==="corner"){
+        token.size=Math.max(.5,Math.min(4,threeDResizeDrag.size+(threeDResizeDrag.signX*(event.clientX-threeDResizeDrag.startX)+threeDResizeDrag.signY*(event.clientY-threeDResizeDrag.startY))*.004));
+        if(mesh&&mesh.scale)mesh.scale.set(threeDResizeDrag.scaleX*token.size/threeDResizeDrag.size,threeDResizeDrag.scaleY*token.size/threeDResizeDrag.size,threeDResizeDrag.scaleZ*token.size/threeDResizeDrag.size);
+        var sizeSlider=document.getElementById("tt3d-tok-size");
+        if(sizeSlider&&window._tt3dEditingTokenId===threeDResizeDrag.id){sizeSlider.value=token.size;var sizeLabel=document.getElementById("tt3d-tok-size-val");if(sizeLabel)sizeLabel.textContent=token.size.toFixed(1)}
+      }else{
+        token.distort=Object.assign({skewx:0,skewy:0,scalex:100,scaley:100,wave:0,wavespeed:2},token.distort||{});
+        if(threeDResizeDrag.mode==="x")token.distort.scalex=Math.max(20,Math.min(400,threeDResizeDrag.scalex+threeDResizeDrag.signX*(event.clientX-threeDResizeDrag.startX)*1.8));
+        else token.distort.scaley=Math.max(20,Math.min(400,threeDResizeDrag.scaley+threeDResizeDrag.signY*(event.clientY-threeDResizeDrag.startY)*1.8));
+        if(window._tt3dApplyAllDistorts)window._tt3dApplyAllDistorts();
+        var axis=threeDResizeDrag.mode==="x"?"x":"y",slider=document.getElementById("tt3d-tok-scale"+axis),label=document.getElementById("tt3d-tok-scale"+axis+"-val");
+        if(slider&&window._tt3dEditingTokenId===threeDResizeDrag.id){slider.value=token.distort["scale"+axis];if(label)label.textContent=Math.round(token.distort["scale"+axis])+"%"}
       }
     },true);
     function finish(event){
@@ -5534,6 +5600,33 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       style.textContent='#tt2d-overlay .tt2d-bar{flex-wrap:wrap;overflow-x:visible;overflow-y:auto;max-height:38vh;gap:8px}#tt2d-overlay .tt2d-token-editor{width:min(360px,calc(100vw - 24px));max-height:calc(100% - 96px);overflow-y:auto;overscroll-behavior:contain}#tt2d-overlay .ymm-tt2d-editor-fields{margin-top:10px;padding-top:8px;border-top:1px solid rgba(126,224,255,.18)}#tt2d-overlay .ymm-tt2d-editor-fields label{display:block;font-size:.62rem;margin:8px 0 4px;color:rgba(220,235,255,.82)}#tt2d-overlay .ymm-tt2d-editor-fields input[type=color]{height:32px;padding:3px}#tt2d-overlay .ymm-tt2d-editor-fields input[type=range]{width:100%;accent-color:#7ee0ff}#tt2d-overlay .ymm-tt2d-editor-fields .tt2d-row{display:flex;align-items:center;gap:7px}#tt2d-overlay .ymm-tt2d-editor-fields .tt2d-row .tt2d-btn{flex:1}#tt2d-overlay .tt2d-token-editor img{display:block;max-width:76px;max-height:76px;object-fit:contain;margin:8px auto;border-radius:8px}#tt2d-overlay .tt2d-btn:focus-visible,#tt2d-overlay .tt2d-bar select:focus-visible{outline:2px solid #7ee0ff;outline-offset:2px}';
       document.head.appendChild(style);
     }
+    var toolbarStyle=document.getElementById("tt2d-toolbar-collapse-style");
+    if(!toolbarStyle){
+      toolbarStyle=document.createElement("style");toolbarStyle.id="tt2d-toolbar-collapse-style";
+      toolbarStyle.textContent='#tt2d-overlay .tt2d-bar.ymm-tt2d-toolbar-collapsed{position:absolute;top:10px;left:10px;min-height:0;width:auto;max-height:46px;padding:4px;gap:0;overflow:hidden;border:1px solid rgba(170,215,112,.42);border-radius:999px;background:rgba(7,12,10,.94);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:20}#tt2d-overlay .tt2d-bar.ymm-tt2d-toolbar-collapsed>:not(.ymm-tt2d-toolbar-toggle){display:none!important}#tt2d-overlay .tt2d-bar .ymm-tt2d-toolbar-toggle{min-width:40px;min-height:36px;border-radius:999px;color:#d9f6b2;border-color:rgba(170,215,112,.45);background:rgba(30,43,24,.92)}';
+      document.head.appendChild(toolbarStyle);
+    }
+    var toolbarToggle=bar.querySelector(".ymm-tt2d-toolbar-toggle");
+    if(!toolbarToggle){
+      toolbarToggle=document.createElement("button");toolbarToggle.type="button";toolbarToggle.className="tt2d-btn ymm-tt2d-toolbar-toggle";
+      toolbarToggle.style.order="-1";bar.insertBefore(toolbarToggle,bar.children[1]||null);
+      try{if(localStorage.getItem("ymm_tt2d_toolbar_collapsed")==="true")bar.classList.add("ymm-tt2d-toolbar-collapsed")}
+      catch(error){console.warn("[Tabletop 2D] Não foi possível carregar o estado da barra:",error)}
+    }
+    function syncToolbarToggle(){
+      var collapsed=bar.classList.contains("ymm-tt2d-toolbar-collapsed");
+      toolbarToggle.textContent=collapsed?"☰":"−";
+      toolbarToggle.title=collapsed?"Mostrar controles da mesa":"Minimizar controles da mesa";
+      toolbarToggle.setAttribute("aria-label",toolbarToggle.title);
+      toolbarToggle.setAttribute("aria-expanded",String(!collapsed));
+    }
+    toolbarToggle.onclick=function(){
+      var collapsed=bar.classList.toggle("ymm-tt2d-toolbar-collapsed");
+      try{localStorage.setItem("ymm_tt2d_toolbar_collapsed",String(collapsed))}
+      catch(error){console.warn("[Tabletop 2D] Não foi possível salvar o estado da barra:",error)}
+      syncToolbarToggle();
+    };
+    syncToolbarToggle();
     var mediaButton=bar.querySelector(".ymm-tt-media-open"),resetButton=document.getElementById("tt2d-reset");
     if(!mediaButton){
       mediaButton=setButton(bar,"tt2d-media-open","MÍDIAS","Abrir mídias e colocar no mapa 2D",function(){
@@ -5570,7 +5663,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     if(!editor)return false;
     if(!editor.querySelector(".ymm-tt2d-editor-fields")){
       var fields=document.createElement("div");fields.className="ymm-tt2d-editor-fields";
-      fields.innerHTML='<label>Cor</label><input id="tt2d-edit-color" type="color" value="#e33333"><label>Tamanho <span id="tt2d-edit-size-value">1.0x</span></label><input id="tt2d-edit-size" type="range" min="0.5" max="2.5" step="0.1" value="1"><label class="tt2d-btn" style="display:block;text-align:center;cursor:pointer">IMAGEM DO TOKEN<input id="tt2d-edit-image" type="file" accept="image/*" hidden></label><img id="tt2d-edit-image-preview" alt="Previa da imagem do token" hidden><label class="tt2d-row"><input id="tt2d-edit-animated" type="checkbox"> Manter GIF animado</label><label class="tt2d-row"><input id="tt2d-edit-hide-name" type="checkbox"> Ocultar nome na mesa</label><div class="tt2d-row"><button type="button" class="tt2d-btn" id="tt2d-edit-image-clear">Remover imagem</button><button type="button" class="tt2d-btn" id="tt2d-edit-delete">Excluir token</button></div>';
+      fields.innerHTML='<label>Cor</label><input id="tt2d-edit-color" type="color" value="#e33333"><label>Tamanho <span id="tt2d-edit-size-value">1.0x</span></label><input id="tt2d-edit-size" type="range" min="0.5" max="4" step="0.1" value="1"><label class="tt2d-btn" style="display:block;text-align:center;cursor:pointer">IMAGEM DO TOKEN<input id="tt2d-edit-image" type="file" accept="image/*" hidden></label><img id="tt2d-edit-image-preview" alt="Previa da imagem do token" hidden><label class="tt2d-row"><input id="tt2d-edit-animated" type="checkbox"> Manter GIF animado</label><label class="tt2d-row"><input id="tt2d-edit-hide-name" type="checkbox"> Ocultar nome na mesa</label><div class="tt2d-row"><button type="button" class="tt2d-btn" id="tt2d-edit-image-clear">Remover imagem</button><button type="button" class="tt2d-btn" id="tt2d-edit-delete">Excluir token</button></div>';
       editor.appendChild(fields);
     }
     var closeEditorButton=editor.querySelector(".ymm-tt2d-editor-close");
@@ -5625,7 +5718,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       document.getElementById("tt2d-edit-name").value=token.name||"";
       document.getElementById("tt2d-edit-emoji").value=token.emoji||"🎲";
       document.getElementById("tt2d-edit-color").value=/^#[0-9a-f]{6}$/i.test(token.color||"")?token.color:"#e33333";
-      document.getElementById("tt2d-edit-size").value=Math.max(.5,Math.min(2.5,Number(token.size)||1));
+      document.getElementById("tt2d-edit-size").value=Math.max(.5,Math.min(4,Number(token.size)||1));
       document.getElementById("tt2d-edit-size-value").textContent=(Number(token.size)||1).toFixed(1)+"x";
       document.getElementById("tt2d-edit-animated").checked=!!token.imgAnimated;
       document.getElementById("tt2d-edit-hide-name").checked=!!token.hideName;
@@ -5661,7 +5754,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
         name:document.getElementById("tt2d-edit-name").value.trim()||"Token",
         emoji:document.getElementById("tt2d-edit-emoji").value.trim()||"🎲",
         color:document.getElementById("tt2d-edit-color").value||"#e33333",
-        size:Math.max(.5,Math.min(2.5,Number(document.getElementById("tt2d-edit-size").value)||1)),
+        size:Math.max(.5,Math.min(4,Number(document.getElementById("tt2d-edit-size").value)||1)),
         imgFront:editor._ymmImgFront||null,
         imgAnimated:!!document.getElementById("tt2d-edit-animated").checked,
         hideName:!!document.getElementById("tt2d-edit-hide-name").checked
