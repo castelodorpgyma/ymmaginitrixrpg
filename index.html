@@ -4585,7 +4585,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   var originalLoad3D=window.__ymmLoad3D;
   var mediaImage=null,mediaFile=null,mediaRotation=0,mediaFlip=false,mediaCrop=false,mediaOverlayText="";
   var dialog=null,editor=null,editorContext=null,mediaStatus=null;
-  var imageCache=Object.create(null),animatedImageCache=Object.create(null),gifTimer=null,pendingMedia=null,mediaAnimationEnabled=true,mediaHideName=false,threeDLightTimer=null,threeDResizeDrag=null;
+  var imageCache=Object.create(null),animatedImageCache=Object.create(null),gifTimer=null,pendingMedia=null,mediaAnimationEnabled=true,mediaHideName=false,threeDLightTimer=null,threeDResizeDrag=null,threeDResizeCanvas=null,threeDResizeOverlayState=null;
   try{mediaAnimationEnabled=localStorage.getItem("ymm_tt_media_animation")!=="false";mediaHideName=localStorage.getItem("ymm_tt_media_hide_name")==="true"}catch(error){console.warn("[Tabletop media] Could not load media preferences:",error)}
 
   function getAnimatedImage(source){
@@ -4745,7 +4745,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     );
     code=code.replace(
       "e.renderer.render(e.scene,e.camera)",
-      "window.__ymmTt3dAtmosphereFrame&&window.__ymmTt3dAtmosphereFrame(e,THREE);e.renderer.render(e.scene,e.camera)"
+      "window.__ymmTt3dResizeFrame&&window.__ymmTt3dResizeFrame(e,THREE);window.__ymmTt3dAtmosphereFrame&&window.__ymmTt3dAtmosphereFrame(e,THREE);e.renderer.render(e.scene,e.camera)"
     );
     code=code.replace(
       "n.userData.imgAnimated&&n.userData.billboard&&n.userData.billboard.material.map&&(function(map){var frame=map.userData&&map.userData.animatedFrame,decoded=frame&&frame.decoded;if(frame&&frame.image.complete&&frame.image.naturalWidth&&frame.context&&(!decoded||decoded.failed)){frame.context.clearRect(0,0,frame.canvas.width,frame.canvas.height);frame.context.drawImage(frame.image,0,0,frame.canvas.width,frame.canvas.height)}map.needsUpdate=!0})(n.userData.billboard.material.map)",
@@ -4770,6 +4770,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       if(loading&&typeof loading.then==="function"){
         return loading.then(function(result){
           if(typeof window.tt3dInstallHistoryHooks==="function")window.tt3dInstallHistoryHooks();
+          ensure3DTokenControls();install3DMapControls();request3DLightSync();
           return result;
         });
       }
@@ -5117,6 +5118,78 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     var canvas=document.getElementById("tabletop3d-canvas"),runtime=window._tt3dRuntime;
     if(!canvas||!runtime||canvas.dataset.ymmResizeControls)return;
     canvas.dataset.ymmResizeControls="1";
+    var overlayRoot=document.getElementById("tabletop3d-overlay");
+    if(overlayRoot){
+      threeDResizeCanvas=document.getElementById("tt3d-resize-overlay");
+      if(!threeDResizeCanvas){
+        threeDResizeCanvas=document.createElement("canvas");
+        threeDResizeCanvas.id="tt3d-resize-overlay";
+        threeDResizeCanvas.style.cssText="position:absolute;pointer-events:none;display:none;z-index:5";
+        overlayRoot.insertBefore(threeDResizeCanvas,overlayRoot.querySelector(".tt3d-topbar")||null);
+      }
+      window.__ymmTt3dResizeFrame=function(sceneRuntime,THREE){
+        var id=sceneRuntime&&sceneRuntime.editingTokenId,token=id&&get3DToken(id),mesh=id&&sceneRuntime.tokenMeshes&&sceneRuntime.tokenMeshes[id];
+        if(!sceneRuntime||!sceneRuntime.open||!sceneRuntime.renderer||!sceneRuntime.camera||!token||!mesh){
+          threeDResizeCanvas.style.display="none";threeDResizeOverlayState=null;return;
+        }
+        var target=sceneRuntime.renderer.domElement||canvas,rect=target.getBoundingClientRect(),rootRect=overlayRoot.getBoundingClientRect();
+        if(!rect.width||!rect.height){threeDResizeCanvas.style.display="none";threeDResizeOverlayState=null;return;}
+        var bounds=new THREE.Box3().setFromObject(mesh);
+        if(bounds.isEmpty()){threeDResizeCanvas.style.display="none";threeDResizeOverlayState=null;return;}
+        var points=[];
+        [bounds.min.x,bounds.max.x].forEach(function(x){
+          [bounds.min.y,bounds.max.y].forEach(function(y){
+            [bounds.min.z,bounds.max.z].forEach(function(z){
+              var point=new THREE.Vector3(x,y,z).project(sceneRuntime.camera);
+              if(isFinite(point.x)&&isFinite(point.y)&&point.z>=-1&&point.z<=1)points.push({x:(point.x+1)*rect.width/2,y:(1-point.y)*rect.height/2});
+            });
+          });
+        });
+        if(!points.length){threeDResizeCanvas.style.display="none";threeDResizeOverlayState=null;return;}
+        var left=Math.max(0,Math.min.apply(null,points.map(function(point){return point.x}))-6);
+        var top=Math.max(0,Math.min.apply(null,points.map(function(point){return point.y}))-6);
+        var right=Math.min(rect.width,Math.max.apply(null,points.map(function(point){return point.x}))+6);
+        var bottom=Math.min(rect.height,Math.max.apply(null,points.map(function(point){return point.y}))+6);
+        if(right-left<12||bottom-top<12){threeDResizeCanvas.style.display="none";threeDResizeOverlayState=null;return;}
+        threeDResizeCanvas.style.left=(rect.left-rootRect.left)+"px";
+        threeDResizeCanvas.style.top=(rect.top-rootRect.top)+"px";
+        threeDResizeCanvas.style.width=rect.width+"px";threeDResizeCanvas.style.height=rect.height+"px";
+        var ratio=Math.min(window.devicePixelRatio||1,1.5),width=Math.max(1,Math.round(rect.width*ratio)),height=Math.max(1,Math.round(rect.height*ratio));
+        if(threeDResizeCanvas.width!==width||threeDResizeCanvas.height!==height){threeDResizeCanvas.width=width;threeDResizeCanvas.height=height;}
+        var context=threeDResizeCanvas.getContext("2d");
+        if(!context)return;
+        context.setTransform(ratio,0,0,ratio,0,0);context.clearRect(0,0,rect.width,rect.height);
+        context.strokeStyle="rgba(170,219,111,.95)";context.lineWidth=1.5;context.shadowColor="rgba(144,210,79,.75)";context.shadowBlur=6;
+        context.strokeRect(left,top,right-left,bottom-top);context.shadowBlur=0;
+        var handles=[
+          {x:left,y:top,mode:"corner",signX:-1,signY:-1},{x:(left+right)/2,y:top,mode:"y",signX:0,signY:-1},{x:right,y:top,mode:"corner",signX:1,signY:-1},
+          {x:left,y:(top+bottom)/2,mode:"x",signX:-1,signY:0},{x:right,y:(top+bottom)/2,mode:"x",signX:1,signY:0},
+          {x:left,y:bottom,mode:"corner",signX:-1,signY:1},{x:(left+right)/2,y:bottom,mode:"y",signX:0,signY:1},{x:right,y:bottom,mode:"corner",signX:1,signY:1}
+        ];
+        handles.forEach(function(handle){
+          context.beginPath();context.arc(handle.x,handle.y,6,0,Math.PI*2);context.fillStyle="rgba(12,18,14,.96)";context.fill();
+          context.strokeStyle="rgba(190,229,133,.98)";context.lineWidth=1.5;context.stroke();
+          context.beginPath();
+          if(handle.mode==="x"){context.moveTo(handle.x-2.5,handle.y);context.lineTo(handle.x+2.5,handle.y);}
+          else if(handle.mode==="y"){context.moveTo(handle.x,handle.y-2.5);context.lineTo(handle.x,handle.y+2.5);}
+          else{context.arc(handle.x,handle.y,1.4,0,Math.PI*2);}
+          context.strokeStyle="#f1ffd9";context.lineWidth=1.2;context.stroke();
+        });
+        threeDResizeCanvas.style.display="block";
+        threeDResizeOverlayState={id:id,handles:handles};
+      };
+    }
+    function pickResizeHandle(event){
+      if(!threeDResizeOverlayState)return null;
+      var rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top,nearest=null,distance=13;
+      threeDResizeOverlayState.handles.forEach(function(handle){
+        var current=Math.hypot(x-handle.x,y-handle.y);
+        if(current<=distance){distance=current;nearest=handle;}
+      });
+      if(!nearest)return null;
+      var token=get3DToken(threeDResizeOverlayState.id);
+      return token?{id:threeDResizeOverlayState.id,token:token,mode:nearest.mode,signX:nearest.signX,signY:nearest.signY}:null;
+    }
     function pickToken(event){
       if(typeof THREE==="undefined"||!runtime.camera||!runtime.scene)return null;
       var rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
@@ -5135,7 +5208,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     }
     canvas.addEventListener("pointerdown",function(event){
       if(event.button!==0)return;
-      var picked=pickToken(event);
+      var picked=pickResizeHandle(event)||pickToken(event);
       if(!picked)return;
       var token=picked.token,size=Math.max(.5,Math.min(4,Number(token.size)||1)),distort=token.distort||{};
       event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
@@ -5144,7 +5217,11 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       try{canvas.setPointerCapture(event.pointerId);}catch(ignore){}
     },true);
     canvas.addEventListener("pointermove",function(event){
-      if(!threeDResizeDrag)return;
+      if(!threeDResizeDrag){
+        var handle=pickResizeHandle(event);
+        canvas.style.cursor=!handle?"":handle.mode==="x"?"ew-resize":handle.mode==="y"?"ns-resize":handle.signX===handle.signY?"nwse-resize":"nesw-resize";
+        return;
+      }
       event.preventDefault();event.stopImmediatePropagation();
       var token=get3DToken(threeDResizeDrag.id);
       if(!token)return;
