@@ -4592,15 +4592,16 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
     if(typeof source!=="string"||!source)return null;
     var cacheEntries=Object.keys(animatedImageCache);
     if(cacheEntries.length>=12){
-      var oldest=null;
+      var oldest=null,now=Date.now();
       cacheEntries.forEach(function(key){
         var entry=animatedImageCache[key];
-        if(!entry)return;
+        if(!entry||now-entry.lastUsedAt<=2000)return;
         if(!oldest||entry.lastUsedAt<oldest.lastUsedAt)oldest=entry;
       });
       if(oldest&&oldest!==animatedImageCache[source]){
         if(oldest.timer)clearTimeout(oldest.timer);
         if(oldest.decoder){oldest.decoder.close();oldest.decoder=null}
+        oldest.ready=false;oldest.failed=true;
         delete animatedImageCache[oldest.source];
       }
     }
@@ -4645,7 +4646,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
   function decodeAnimatedFrame(entry){
     if(!entry||entry.failed||entry.decoding||!entry.decoder||!entry.frameCount)return;
     if(Date.now()-entry.lastUsedAt>750){
-      entry.decoder.close();entry.decoder=null;entry.ready=false;entry.failed=true;
+      entry.timer=null;
       return;
     }
     entry.decoding=true;
@@ -4661,7 +4662,6 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       entry.ready=true;entry.decoding=false;entry.version++;
       entry.frameIndex=(entry.frameIndex+1)%entry.frameCount;
       if(Date.now()-entry.lastUsedAt<=750)entry.timer=setTimeout(function(){entry.timer=null;decodeAnimatedFrame(entry)},duration);
-      else{entry.decoder.close();entry.decoder=null;entry.ready=false;entry.failed=true;}
     }).catch(function(error){
       entry.failed=true;entry.ready=false;entry.decoding=false;entry.timer=null;
       if(entry.decoder){entry.decoder.close();entry.decoder=null}
