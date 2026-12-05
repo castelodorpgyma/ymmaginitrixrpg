@@ -5320,6 +5320,17 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       return localStorage.getItem("ymm_gif_key")||"";
     }catch(error){console.warn("[Tabletop media] Não foi possível acessar a chave local do GIPHY:",error);return "";}
   }
+  function fetchGiphyResults(kind,query){
+    if(kind!=="gif"&&kind!=="sticker")return Promise.reject(new Error("Tipo de mídia GIPHY inválido."));
+    var key=giphyKey();
+    if(!key)return Promise.reject(new Error("Configure a chave do GIPHY pela busca de GIFs do chat."));
+    var endpoint="https://api.giphy.com/v1/"+(kind==="sticker"?"stickers":"gifs")+"/search?q="+encodeURIComponent(String(query||"").trim()||"fantasy rpg")+"&api_key="+encodeURIComponent(key)+"&limit=24&rating=pg-13&lang=pt";
+    return fetch(endpoint).then(function(response){
+      if(!response.ok){var error=new Error("GIPHY respondeu HTTP "+response.status);error.status=response.status;throw error}
+      return response.json();
+    });
+  }
+  window._ymmFetchGiphyResults=fetchGiphyResults;
   function configureGiphy(){
     if(typeof window._tenorPromptKey==="function"){
       window._tenorPromptKey("");
@@ -5346,11 +5357,7 @@ html.px #session-cinema-frame{border-color:rgba(244,242,255,.2)!important;box-sh
       return;
     }
     grid.textContent="Buscando...";
-    var endpoint="https://api.giphy.com/v1/"+(kind==="sticker"?"stickers":"gifs")+"/search?api_key="+encodeURIComponent(key)+"&q="+encodeURIComponent(query||"fantasy rpg")+"&limit=24&rating=pg-13";
-    fetch(endpoint).then(function(response){
-      if(!response.ok)throw new Error("GIPHY respondeu HTTP "+response.status);
-      return response.json();
-    }).then(function(data){
+    fetchGiphyResults(kind,query).then(function(data){
       var results=(data&&data.data)||[];
       grid.textContent="";
       if(!results.length){grid.textContent="Nenhum resultado encontrado.";return;}
@@ -6962,6 +6969,427 @@ window.toggleAmbientAudioLoop=function(){
     if(typeof window._ymmDrawAtmosphereEffects==="function")window._ymmDrawAtmosphereEffects(context,projected.rect,scene,time);
     context.restore();
   };
+})();
+</script>
+<style id="ymm-call-stage-style">
+#call-overlay[data-speaking-effect="subtle"] .call-participant.is-speaking{border-color:rgba(87,242,135,.38)!important;box-shadow:inset 0 0 0 1px rgba(87,242,135,.08)!important}
+#call-overlay[data-speaking-effect="subtle"] .call-participant .speaking-ring,
+#call-overlay[data-speaking-effect="subtle"] .call-participant .speaking-ring-2,
+#call-overlay[data-speaking-effect="off"] .call-participant .speaking-ring,
+#call-overlay[data-speaking-effect="off"] .call-participant .speaking-ring-2{display:none!important}
+#call-overlay[data-speaking-effect="off"] .call-participant.is-speaking{border-color:rgba(255,255,255,.06)!important;box-shadow:none!important}
+.ymm-call-person-style .call-part-av{border-radius:var(--ymm-avatar-radius,14px)!important}
+.ymm-call-person-style .call-part-av img{object-position:var(--ymm-avatar-position,50% 50%)!important;transform:scale(var(--ymm-avatar-zoom,1));transform-origin:center}
+.ymm-stage-video{position:absolute;inset:10% 12%;z-index:80;background:#000;border:1px solid rgba(255,255,255,.22);border-radius:12px;box-shadow:0 12px 50px #000b;display:none}
+.ymm-stage-video iframe{width:100%;height:100%;border:0;border-radius:12px}
+.ymm-stage-video.ymm-tabletop-video{inset:auto;left:14px;bottom:14px;width:min(440px,42vw);height:auto;aspect-ratio:16/9;z-index:1001}
+.ymm-stage-title{position:absolute;left:10px;top:9px;z-index:2;max-width:calc(100% - 115px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 9px;border-radius:6px;background:rgba(0,0,0,.7);color:#fff;font:600 12px Rajdhani,sans-serif}
+.ymm-stage-video button{position:absolute;right:8px;top:8px;z-index:2;background:#17191c;color:#fff;border:1px solid #777;border-radius:6px;padding:7px;cursor:pointer}
+.ymm-live-poll{position:absolute;right:18px;top:70px;z-index:85;width:min(390px,calc(100% - 36px));max-height:75%;overflow:auto;background:rgba(16,18,22,.97);border:1px solid rgba(126,224,255,.4);border-radius:14px;padding:16px;box-shadow:0 12px 44px #000b;color:#f5f7fa}
+.ymm-live-poll.ymm-tabletop-poll{right:14px;top:70px;width:min(380px,40vw);max-height:calc(100% - 90px);z-index:1002}
+.ymm-live-poll h3{margin:0 28px 8px 0;font:700 19px Rajdhani,sans-serif}
+.ymm-live-poll p{white-space:pre-wrap;line-height:1.5;color:#d2d7de;font-size:13px}
+.ymm-live-poll-choice{display:grid;grid-template-columns:52px 1fr;gap:10px;width:100%;margin:8px 0;padding:9px;text-align:left;background:#242a30;color:#fff;border:1px solid #454d56;border-radius:10px;cursor:pointer}
+.ymm-live-poll-choice:hover{border-color:#7ee0ff;background:#293b43}
+.ymm-live-poll-choice img{width:52px;height:52px;object-fit:cover;border-radius:7px}
+.ymm-live-poll-choice strong{display:block;color:#fff;margin-bottom:3px}
+.ymm-live-poll-choice small{display:block;color:#c5ccd3;line-height:1.4}
+.ymm-poll-overlay{display:none;position:fixed;inset:0;z-index:12000;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:14px}
+.ymm-poll-overlay.ymm-tabletop-dialog{z-index:100100}
+.ymm-poll-overlay.open{display:flex}
+.ymm-poll-box{width:min(720px,100%);max-height:92vh;overflow:auto;background:#15171b;border:1px solid rgba(126,224,255,.35);border-radius:16px;padding:18px;color:#f5f7fa}
+.ymm-poll-box input,.ymm-poll-box textarea,.ymm-poll-box select{box-sizing:border-box;width:100%;margin:5px 0 9px;padding:9px;border-radius:8px;border:1px solid #41464d;background:#202328;color:#fff}
+.ymm-poll-box textarea{min-height:64px;resize:vertical}
+.ymm-poll-option{padding:10px;margin:9px 0;border:1px solid #373c43;border-radius:10px;background:#1a1d21}
+.ymm-poll-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+.ymm-poll-btn{border:1px solid #59616b;border-radius:8px;background:#252a30;color:#fff;padding:8px 11px;cursor:pointer}
+.ymm-poll-btn.primary{background:#145b6d;border-color:#50c9e8}
+.ymm-poll-btn:disabled{opacity:.55;cursor:wait}
+.ymm-stage-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px;margin-top:8px;max-height:34vh;overflow:auto}
+.ymm-stage-card{padding:8px;border:1px solid #3c4650;border-radius:9px;background:#1b2025}
+.ymm-stage-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin-bottom:6px;background:#08090a}
+.ymm-stage-card strong{display:block;font-size:12px;line-height:1.35;min-height:32px}
+.ymm-stage-card .ymm-poll-btn{margin:5px 3px 0 0;padding:6px 8px;font-size:11px}
+.ymm-call-gif-preview{display:block;width:58px;height:58px;object-fit:cover;border-radius:10px;border:1px solid rgba(126,224,255,.32);margin:7px 0}
+.ymm-profile-gif-tools{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:8px}
+.ymm-profile-gif-tools input{min-width:0}
+.ymm-item-catalog{margin:14px 0;padding:14px;border:1px solid rgba(126,224,255,.25);border-radius:12px;background:rgba(20,50,62,.14)}
+.ymm-item-catalog button,.ymm-item-catalog select{margin:4px;padding:8px;background:#202328;color:#fff;border:1px solid #59616b;border-radius:7px}
+.ymm-item-preview{width:42px;height:42px;object-fit:cover;border-radius:8px;vertical-align:middle;border:1px solid rgba(255,255,255,.22)}
+.ymm-media-url-row{display:flex;gap:6px;align-items:center}.ymm-media-url-row input{flex:1;min-width:0}
+.ymm-gif-picker{display:none;position:fixed;inset:0;z-index:13000;background:rgba(0,0,0,.8);align-items:center;justify-content:center;padding:14px}
+.ymm-gif-picker.ymm-tabletop-gif-picker{z-index:100200}
+.ymm-gif-picker.open{display:flex}.ymm-gif-picker-box{width:min(720px,100%);max-height:88vh;overflow:auto;background:#15171b;border:1px solid rgba(126,224,255,.4);border-radius:14px;padding:16px;color:#f5f7fa}
+.ymm-gif-picker-tools{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.ymm-gif-picker-tools input{flex:1;min-width:180px;padding:9px;border-radius:8px;border:1px solid #41464d;background:#202328;color:#fff}
+.ymm-gif-picker-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:62vh;overflow:auto}
+.ymm-gif-picker-result{padding:0;border:1px solid #454d56;border-radius:8px;background:#202328;overflow:hidden;cursor:pointer}
+.ymm-gif-picker-result:hover{border-color:#7ee0ff}.ymm-gif-picker-result img{display:block;width:100%;height:130px;object-fit:cover}
+@media(max-width:620px){.ymm-stage-video{inset:12% 4%;}.ymm-live-poll{top:58px;right:8px;width:calc(100% - 32px)}.ymm-stage-video.ymm-tabletop-video{inset:auto;left:8px;bottom:8px;width:48vw}.ymm-live-poll.ymm-tabletop-poll{top:58px;right:8px;width:48vw;max-height:70%}}
+</style>
+<script id="ymm-call-stage-script">
+(function(){
+  "use strict";
+  var speechKey="ymm_call_speaking_effect_v1",avatarKey="ymm_call_avatar_layout_v1",pollRef=null,stageRef=null,galleryRef=null,activeRoom="",lastPollId="",playedVotes={},galleryItems={},pollDraft={narration:"",options:[]},recording=null;
+  function notice(message,type){if(typeof window.showToast==="function")window.showToast(message,type||"info");else console.info("[Call tools]",message)}
+  function safeRead(key,fallback){try{var value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback}catch(error){console.warn("[Call tools] Nao foi possivel ler preferencia:",error);return fallback}}
+  function identity(){var user=window.currentUser||{};return String(user.id||user.uid||user.username||"anon")}
+  function permitted(){
+    var user=window.currentUser||{},state=window.callState||{},permissions=state.callPermissions||[];
+    if(user.role==="mestre"||user.role==="ambos"||permissions.indexOf(user.id)>=0)return true;
+    try{return typeof window._currentUserIsMestreOfActiveCamp==="function"&&window._currentUserIsMestreOfActiveCamp()}catch(error){console.warn("[Call tools] Falha ao verificar permissao:",error);return false}
+  }
+  function dbReady(){return !!(window.db&&window._ref&&window._set&&window._onValue)}
+  function ref(path){return window._ref(window.db,path)}
+  function tabletopIsOpen(){
+    var twoD=document.getElementById("tt2d-overlay"),threeD=document.getElementById("tabletop3d-overlay");
+    return !!((twoD&&twoD.classList.contains("open"))||(threeD&&threeD.classList.contains("open"))||(window._tt2dState&&window._tt2dState.open)||(window._tt3dRuntime&&window._tt3dRuntime.open));
+  }
+  function broadcastContextActive(){return !!(window.callState&&window.callState.active)||tabletopIsOpen()}
+  function presentationTarget(){
+    var twoD=document.getElementById("tt2d-overlay"),threeD=document.getElementById("tabletop3d-overlay");
+    if(twoD&&twoD.classList.contains("open"))return twoD.querySelector(".tt2d-stage")||twoD;
+    if(threeD&&threeD.classList.contains("open"))return threeD;
+    return document.getElementById("call-overlay");
+  }
+  function syncPresentationWidgets(){
+    var target=presentationTarget();if(!target)return;
+    var isTabletop=target.id!=="call-overlay",poll=document.getElementById("ymm-live-poll"),video=document.getElementById("ymm-stage-video");
+    if(poll&&poll.parentNode!==target)target.appendChild(poll);
+    if(video&&video.parentNode!==target)target.appendChild(video);
+    if(poll)poll.classList.toggle("ymm-tabletop-poll",isTabletop);
+    if(video)video.classList.toggle("ymm-tabletop-video",isTabletop);
+  }
+  function observeTabletopLayers(){
+    if(!window.MutationObserver)return;
+    [document.getElementById("tt2d-overlay"),document.getElementById("tabletop3d-overlay")].forEach(function(overlay){
+      if(!overlay||overlay.dataset.ymmBroadcastObserver)return;
+      overlay.dataset.ymmBroadcastObserver="1";new MutationObserver(syncPresentationWidgets).observe(overlay,{attributes:true,attributeFilter:["class"]});
+    });
+  }
+  function escapeHtml(value){return String(value||"").replace(/[&<>"']/g,function(char){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]})}
+  function validMediaUrl(value){
+    if(typeof value!=="string")return "";
+    var url=value.trim();
+    if(url.length>5600000)return "";
+    if(/^data:image\/(?:gif|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(url)&&url.length<900000)return url;
+    try{var parsed=new URL(url,location.href);return parsed.protocol==="https:"||parsed.protocol==="http:"?parsed.href:""}catch(error){return ""}
+  }
+  function openGifPicker(query,onSelect){
+    if(typeof window._ymmFetchGiphyResults!=="function"){notice("A busca GIPHY compartilhada não está disponível.","err");return}
+    var picker=document.getElementById("ymm-gif-picker");
+    if(!picker){
+      picker=document.createElement("div");picker.id="ymm-gif-picker";picker.className="ymm-gif-picker";
+      picker.innerHTML='<section class="ymm-gif-picker-box" role="dialog" aria-modal="true" aria-label="Buscar GIF no GIPHY"><div style="display:flex;align-items:center;gap:8px"><strong style="flex:1">Buscar GIF no GIPHY</strong><button type="button" class="ymm-poll-btn" data-gif-close>Fechar</button></div><div class="ymm-gif-picker-tools"><input type="search" data-gif-query placeholder="Ex.: dragão, magia, reação"><button type="button" class="ymm-poll-btn primary" data-gif-search>Buscar</button><button type="button" class="ymm-poll-btn" data-gif-key>Configurar GIPHY</button></div><div class="ymm-gif-picker-results" data-gif-results></div><p data-gif-status style="color:#aab3bc"></p></section>';
+      document.body.appendChild(picker);
+      picker.addEventListener("click",function(event){if(event.target===picker||event.target.closest("[data-gif-close]"))picker.classList.remove("open")});
+    }
+    var input=picker.querySelector("[data-gif-query]"),results=picker.querySelector("[data-gif-results]"),status=picker.querySelector("[data-gif-status]");
+    function search(){
+      var term=input.value.trim();status.textContent="Buscando no GIPHY…";results.textContent="";
+      window._ymmFetchGiphyResults("gif",term).then(function(data){
+        results.textContent="";var items=data&&data.data||[];
+        if(!items.length){status.textContent="Nenhum GIF encontrado.";return}
+        status.textContent="";
+        items.forEach(function(item){
+          var images=item.images||{},url=validMediaUrl(images.original&&images.original.url||images.downsized&&images.downsized.url||images.fixed_width&&images.fixed_width.url),preview=validMediaUrl(images.fixed_width_small&&images.fixed_width_small.url||images.fixed_height_small&&images.fixed_height_small.url||url);
+          if(!url||!preview)return;
+          var button=document.createElement("button"),image=document.createElement("img");button.type="button";button.className="ymm-gif-picker-result";button.title="Usar este GIF";image.src=preview;image.alt="Resultado de GIF do GIPHY";image.loading="lazy";button.appendChild(image);
+          button.onclick=function(){picker.classList.remove("open");if(typeof onSelect==="function")onSelect(url)};
+          results.appendChild(button);
+        });
+        if(!results.children.length)status.textContent="Os resultados não tinham GIFs em formato de imagem compatível.";
+      }).catch(function(error){console.error("[GIPHY] Falha ao buscar GIF:",error);status.textContent=error.status===401||error.status===403?"A chave GIPHY foi recusada. Use Configurar GIPHY para atualizar a mesma chave do chat.":"Não foi possível buscar GIFs no GIPHY. Verifique a conexão e tente novamente."});
+    }
+    picker.querySelector("[data-gif-search]").onclick=function(){search()};
+    input.onkeydown=function(event){if(event.key==="Enter")search()};
+    picker.querySelector("[data-gif-key]").onclick=function(){if(typeof window._tenorPromptKey==="function")window._tenorPromptKey("");else notice("Configure a chave GIPHY pela busca de GIFs do chat.","warn");setTimeout(search,150)};
+    input.value=String(query||"");picker.classList.toggle("ymm-tabletop-gif-picker",tabletopIsOpen());picker.classList.add("open");search();
+  }
+  function installCallSettings(){
+    var panel=document.getElementById("call-panel-settings"),select=document.getElementById("call-speaking-effect");
+    if(select&&!select.querySelector('option[value="subtle"]')){
+      select.insertAdjacentHTML("afterbegin",'<option value="subtle">Destaque natural</option><option value="off">Sem destaque</option>');
+      var saved="subtle";try{saved=localStorage.getItem(speechKey)||"subtle"}catch(error){console.warn("[Call tools] Preferencia de fala indisponivel:",error)}
+      if(["glow","wave","ripple","subtle","off"].indexOf(saved)<0)saved="subtle";
+      select.value=saved;document.getElementById("call-overlay").setAttribute("data-speaking-effect",saved);
+      select.onchange=function(){var value=this.value;if(["glow","wave","ripple"].indexOf(value)>=0){if(typeof window.setCallSpeakingEffect==="function")window.setCallSpeakingEffect(value);return}document.getElementById("call-overlay").setAttribute("data-speaking-effect",value);try{localStorage.setItem(speechKey,value)}catch(error){console.warn("[Call tools] Falha ao salvar efeito de voz:",error);notice("O destaque foi aplicado, mas a preferencia nao pode ser salva.","warn")}};
+    }
+    if(!panel||document.getElementById("ymm-call-appearance"))return;
+    var block=document.createElement("div");block.id="ymm-call-appearance";block.innerHTML='<div class="call-music-sep">APARÊNCIA DO ÍCONE NA SUA TELA</div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Pessoa</div><div class="call-setting-sub">Essas preferências são locais: só mudam a forma como você vê a call.</div></div><select id="ymm-call-person" class="call-music-inp" aria-label="Pessoa para personalizar"></select></div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Formato do ícone</div></div><select id="ymm-call-shape" class="call-music-inp"><option value="round">Arredondado</option><option value="square">Retangular</option></select></div><div class="call-vol-row"><span class="call-vol-lbl">ZOOM</span><input id="ymm-call-zoom" class="call-range green" type="range" min="1" max="2.5" step=".05" value="1"><span class="call-range-val" id="ymm-call-zoom-value">100%</span></div><div class="call-vol-row"><span class="call-vol-lbl">HORIZONTAL</span><input id="ymm-call-x" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-x-value">50%</span></div><div class="call-vol-row"><span class="call-vol-lbl">VERTICAL</span><input id="ymm-call-y" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-y-value">50%</span></div><div class="call-music-sep">GIF DO ÍCONE</div><div class="call-setting-sub" style="margin-bottom:8px">Pesquise no Tenor, copie o endereço direto do GIF e confira a prévia antes de aplicar. Ou envie um arquivo.</div><div style="display:flex;gap:6px"><input id="ymm-call-gif-search" class="call-music-inp" placeholder="Pesquisar GIF..." style="flex:1"><button class="call-music-btn" type="button" id="ymm-call-gif-open">Pesquisar no Tenor</button></div><input id="ymm-call-gif-url" class="call-music-inp" placeholder="https://media.tenor.com/.../imagem.gif" style="margin-top:7px"><img id="ymm-call-gif-preview" class="ymm-call-gif-preview" alt="Prévia do GIF" hidden><div style="display:flex;gap:6px;margin:6px 0 12px"><button class="call-music-btn" type="button" id="ymm-call-gif-apply">Usar GIF</button><button class="call-music-btn" type="button" id="ymm-call-gif-file">Enviar arquivo</button><input id="ymm-call-gif-input" type="file" accept="image/gif,image/*" hidden></div>';
+    var heading=panel.querySelector(".call-panel-hd");panel.insertBefore(block,heading?heading.nextSibling:panel.firstChild);
+    var menu=document.getElementById("call-more-menu");
+    if(menu&&!document.getElementById("ymm-call-poll-open")){var pollEntry=document.createElement("div");pollEntry.id="ymm-call-poll-open";pollEntry.className="call-more-menu-item";pollEntry.innerHTML='<span class="cmi-ic">🗳️</span> Enquete para a call';pollEntry.onclick=function(){window.toggleCallMoreMenu();openPollEditor()};menu.appendChild(pollEntry);var stageEntry=document.createElement("div");stageEntry.className="call-more-menu-item";stageEntry.innerHTML='<span class="cmi-ic">📺</span> Vídeo para a call';stageEntry.onclick=function(){window.toggleCallMoreMenu();openStageEditor()};menu.appendChild(stageEntry)}
+    var person=document.getElementById("ymm-call-person"),shape=document.getElementById("ymm-call-shape"),zoom=document.getElementById("ymm-call-zoom"),x=document.getElementById("ymm-call-x"),y=document.getElementById("ymm-call-y");
+    function currentId(){return person.value||""}
+    function refreshPeople(){
+      if(!person)return;var selected=person.value,cards=Array.prototype.slice.call(document.querySelectorAll("#call-participants-area .call-participant")),options=cards.map(function(card){return{id:card.getAttribute("data-uid")||"",name:card.getAttribute("data-char")||card.getAttribute("data-sender")||"Participante"}}).filter(function(item){return item.id});
+      person.innerHTML=options.map(function(item){return'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>'}).join("");
+      if(options.some(function(item){return item.id===selected}))person.value=selected;
+      loadAppearance();
+    }
+    function loadAppearance(){
+      var data=safeRead(avatarKey,{}),entry=data[currentId()]||{shape:"round",zoom:1,x:50,y:50};
+      if(shape)shape.value=entry.shape||"round";if(zoom){zoom.value=entry.zoom||1;document.getElementById("ymm-call-zoom-value").textContent=Math.round((entry.zoom||1)*100)+"%"}if(x){x.value=entry.x==null?50:entry.x;document.getElementById("ymm-call-x-value").textContent=x.value+"%"}if(y){y.value=entry.y==null?50:entry.y;document.getElementById("ymm-call-y-value").textContent=y.value+"%"}applyAppearance();
+    }
+    function applyAppearance(){
+      var cards=document.querySelectorAll("#call-participants-area .call-participant"),data=safeRead(avatarKey,{});
+      Array.prototype.forEach.call(cards,function(card){var entry=data[card.getAttribute("data-uid")]||{shape:"round",zoom:1,x:50,y:50},avatar=card.querySelector(".call-part-av");if(!avatar)return;card.classList.add("ymm-call-person-style");card.style.setProperty("--ymm-avatar-radius",entry.shape==="square"?"7px":"50%");card.style.setProperty("--ymm-avatar-zoom",String(entry.zoom||1));card.style.setProperty("--ymm-avatar-position",(entry.x==null?50:entry.x)+"% "+(entry.y==null?50:entry.y)+"%")});
+    }
+    function saveAppearance(){
+      var id=currentId();if(!id)return;var data=safeRead(avatarKey,{});data[id]={shape:shape.value,zoom:+zoom.value,x:+x.value,y:+y.value};
+      try{localStorage.setItem(avatarKey,JSON.stringify(data))}catch(error){console.warn("[Call tools] Falha ao salvar enquadramento:",error);notice("Nao foi possivel salvar o enquadramento neste dispositivo.","err")}
+      document.getElementById("ymm-call-zoom-value").textContent=Math.round(+zoom.value*100)+"%";document.getElementById("ymm-call-x-value").textContent=x.value+"%";document.getElementById("ymm-call-y-value").textContent=y.value+"%";applyAppearance();
+    }
+    person.onchange=loadAppearance;[shape,zoom,x,y].forEach(function(input){input.addEventListener("input",saveAppearance);input.addEventListener("change",saveAppearance)});
+    var callGifSearch=document.getElementById("ymm-call-gif-open");callGifSearch.textContent="Pesquisar no GIPHY";document.querySelector("#ymm-call-appearance .call-setting-sub").textContent="Pesquise no mesmo GIPHY da tabletop e escolha um GIF; também pode colar um link ou enviar arquivo.";callGifSearch.onclick=function(){var query=document.getElementById("ymm-call-gif-search").value.trim();openGifPicker(query,function(url){gifUrl.value=url;gifUrl.dispatchEvent(new Event("input",{bubbles:true}))})};
+    var gifUrl=document.getElementById("ymm-call-gif-url"),gifPreview=document.getElementById("ymm-call-gif-preview");gifUrl.placeholder="https://media.giphy.com/media/.../giphy.gif";
+    gifUrl.oninput=function(){var url=validMediaUrl(gifUrl.value);gifPreview.src=url||"";gifPreview.hidden=!url};
+    document.getElementById("ymm-call-gif-apply").onclick=function(){var url=validMediaUrl(gifUrl.value);if(!url){notice("Informe uma URL http(s) válida para a imagem/GIF.","warn");return}setCallAvatar(url)};
+    document.getElementById("ymm-call-gif-file").onclick=function(){document.getElementById("ymm-call-gif-input").click()};
+    document.getElementById("ymm-call-gif-input").onchange=function(event){var file=event.target.files&&event.target.files[0];if(!file)return;if(file.size>4194304){notice("A imagem/GIF deve ter até 4 MB.","warn");event.target.value="";return}var reader=new FileReader();reader.onload=function(){setCallAvatar(String(reader.result||""))};reader.onerror=function(error){console.error("[Call tools] Falha ao ler GIF:",error);notice("Nao foi possivel ler esse arquivo.","err")};reader.readAsDataURL(file)};
+    if(window.MutationObserver){new MutationObserver(function(){refreshPeople()}).observe(document.getElementById("call-participants-area"),{childList:true,subtree:true})}
+    refreshPeople();
+  }
+  function setCallAvatar(value){
+    try{window._callCustomAvatarMem=value;localStorage.setItem(typeof window._callAvatarStorageKey==="function"?window._callAvatarStorageKey():"ymm_call_avatar_"+identity(),value)}catch(error){console.warn("[Call tools] Avatar aplicado, mas nao salvo localmente:",error);notice("Ícone aplicado nesta sessão; o armazenamento local falhou.","warn")}
+    if(typeof window._callRefreshAvatarPreview==="function")window._callRefreshAvatarPreview();if(typeof window._callSyncCustomAvatarToRoom==="function")window._callSyncCustomAvatarToRoom(value);if(typeof window.renderCallParticipants==="function")window.renderCallParticipants();if(typeof window._refreshLocalCallCardIdentity==="function")window._refreshLocalCallCardIdentity();notice("Ícone da call atualizado.","ok");
+  }
+  function installPollUi(){
+    var existing=document.getElementById("ymm-poll-overlay");
+    if(existing&&existing.querySelector("#ymm-poll-question"))return;
+    if(existing)existing.remove();
+    var overlay=document.createElement("div");overlay.id="ymm-poll-overlay";overlay.className="ymm-poll-overlay";overlay.innerHTML='<section class="ymm-poll-box" role="dialog" aria-modal="true" aria-labelledby="ymm-poll-title"><div style="display:flex;align-items:center;gap:10px"><h2 id="ymm-poll-title" style="flex:1;margin:0 0 12px">Enquete da campanha</h2><button class="ymm-poll-btn" type="button" data-poll-close>Fechar</button></div><div id="ymm-poll-editor"><label>Pergunta<input id="ymm-poll-question" maxlength="160" placeholder="O que os personagens precisam decidir?"></label><label>Narração da situação<textarea id="ymm-poll-narration" maxlength="1500" placeholder="Contexto, tensão e detalhes da decisão"></textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="ymm-poll-btn" type="button" data-record="narration">● Gravar narração</button><button class="ymm-poll-btn" type="button" data-upload-audio="narration">Anexar áudio</button><input type="file" accept="audio/*" data-audio-file="narration" hidden><span data-audio-status="narration"></span></div><div id="ymm-poll-options"></div><button class="ymm-poll-btn" id="ymm-poll-add-option" type="button">+ Adicionar opção</button><div class="ymm-poll-actions"><button class="ymm-poll-btn" type="button" data-poll-close>Cancelar</button><button class="ymm-poll-btn primary" type="button" id="ymm-poll-publish">Publicar para todos</button></div></div><div id="ymm-poll-results" hidden></div></section>';
+    document.body.appendChild(overlay);overlay.addEventListener("click",function(event){if(event.target===overlay||event.target.closest("[data-poll-close]"))overlay.classList.remove("open")});
+    overlay.addEventListener("click",function(event){var record=event.target.closest("[data-record]"),upload=event.target.closest('[data-upload-audio="narration"]');if(record)toggleRecording(record.getAttribute("data-record"),record);if(upload){var file=overlay.querySelector('[data-audio-file="narration"]');if(file)file.click()}});
+    overlay.addEventListener("change",function(event){var file=event.target;if(!file.matches("[data-audio-file]")||!file.files[0])return;readAudio(file.files[0],file.getAttribute("data-audio-file"));file.value=""});
+    overlay.querySelector("#ymm-poll-add-option").onclick=function(){if(pollDraft.options.length>=4){notice("A enquete aceita até quatro opções.","warn");return}saveOptionInputs();pollDraft.options.push({title:"",description:"",audio:"",image:""});renderPollOptions()};
+    overlay.querySelector("#ymm-poll-publish").onclick=publishPoll;pollDraft.options=[{audio:"",image:""},{audio:"",image:""}];renderPollOptions();
+  }
+  function openPollEditor(){
+    if(!permitted()){notice("Somente o Mestre ou alguém com permissão da call pode criar enquetes.","err");return}
+    if(!broadcastContextActive()){notice("Abra a tabletop 2D/3D ou entre na call antes de criar a enquete.","warn");return}
+    installPollUi();pollDraft={narration:"",options:[{title:"",description:"",audio:"",image:""},{title:"",description:"",audio:"",image:""}]};document.getElementById("ymm-poll-question").value="";document.getElementById("ymm-poll-narration").value="";document.querySelector('[data-audio-status="narration"]').textContent="";document.getElementById("ymm-poll-results").hidden=true;document.getElementById("ymm-poll-editor").hidden=false;renderPollOptions();var overlay=document.getElementById("ymm-poll-overlay");overlay.classList.toggle("ymm-tabletop-dialog",tabletopIsOpen());overlay.classList.add("open");
+  }
+  function openPollDisplay(poll){
+    var display=document.getElementById("ymm-live-poll");if(!poll){if(display)display.remove();return}
+    if(!display){display=document.createElement("section");display.id="ymm-live-poll";display.className="ymm-live-poll";var target=presentationTarget();if(target)target.appendChild(display)}
+    var votes=poll.votes||{},totals=(poll.options||[]).map(function(_,index){return Object.keys(votes).filter(function(key){return votes[key]===index}).length});
+    display.innerHTML='<button type="button" class="ymm-poll-btn" style="float:right" aria-label="Fechar enquete" data-live-close>✕</button><h3>'+escapeHtml(poll.question)+'</h3><p>'+escapeHtml(poll.narration||"")+'</p>'+(poll.narrationAudio?'<audio controls src="'+escapeHtml(poll.narrationAudio)+'" style="width:100%;margin:5px 0"></audio>':"")+(poll.options||[]).map(function(option,index){return'<button type="button" class="ymm-live-poll-choice" data-vote="'+index+'" '+(!poll.active?"disabled":"")+'>'+(option.image?'<img src="'+escapeHtml(validMediaUrl(option.image))+'" alt="">':'<span aria-hidden="true">✦</span>')+'<span><strong>'+escapeHtml(option.title)+'</strong><small>'+escapeHtml(option.description||"")+'</small><small>'+totals[index]+' voto(s)</small></span></button>'}).join("")+'<small style="color:#aab3bc">'+(poll.active?"Escolha uma opção — sua escolha fica visível para a mesa.":"Enquete encerrada. Resultados finais.")+'</small>'+(poll.active&&permitted()?'<button type="button" class="ymm-poll-btn" data-end-poll>Encerrar enquete</button>':"");
+    display.querySelector("[data-live-close]").onclick=function(){display.remove()};
+    display.querySelectorAll("[data-vote]").forEach(function(button){button.onclick=function(){castVote(poll,Number(button.getAttribute("data-vote")))}});
+    var endButton=display.querySelector("[data-end-poll]");if(endButton)endButton.onclick=function(){if(!permitted()||!dbReady())return notice("Sem permissão para encerrar esta enquete.","err");poll.active=false;window._set(ref("calls/"+window._curCallRoom()+"/poll"),poll).catch(function(error){console.error("[Poll] Falha ao encerrar enquete:",error);notice("Não foi possível encerrar a enquete.","err")})};syncPresentationWidgets();
+  }
+  function saveOptionInputs(){document.querySelectorAll("#ymm-poll-options .ymm-poll-option").forEach(function(card,index){if(!pollDraft.options[index])return;pollDraft.options[index].title=card.querySelector('[data-option-title="'+index+'"]').value;pollDraft.options[index].description=card.querySelector('[data-option-desc="'+index+'"]').value;var image=card.querySelector('[data-option-image="'+index+'"]').value;if(image)pollDraft.options[index].image=image})}
+  function renderPollOptions(){
+    var host=document.getElementById("ymm-poll-options");if(!host)return;
+    host.innerHTML=pollDraft.options.map(function(option,index){return'<div class="ymm-poll-option"><div style="display:flex;gap:8px;align-items:center"><strong style="flex:1">Opção '+(index+1)+'</strong>'+(index>1?'<button class="ymm-poll-btn" type="button" data-remove-option="'+index+'">Remover</button>':"")+'</div><input maxlength="90" data-option-title="'+index+'" placeholder="Título da escolha" value="'+escapeHtml(option.title)+'"><textarea maxlength="500" data-option-desc="'+index+'" placeholder="Descrição e consequências da escolha">'+escapeHtml(option.description)+'</textarea><label>GIF ou imagem<input data-option-image="'+index+'" placeholder="URL da imagem/GIF (opcional)" value="'+escapeHtml(option.image)+'"></label><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ymm-poll-btn" type="button" data-record="option-'+index+'">● Gravar consequência</button><button class="ymm-poll-btn" type="button" data-upload-audio="option-'+index+'">Anexar áudio</button><input type="file" accept="audio/*" data-audio-file="option-'+index+'" hidden><button class="ymm-poll-btn" type="button" data-upload-image="'+index+'">Escolher imagem/GIF</button><input type="file" accept="image/*" data-image-file="'+index+'" hidden><span data-audio-status="option-'+index+'">'+(option.audio?"Áudio pronto":"")+'</span></div></div>'}).join("");
+    host.querySelectorAll("[data-remove-option]").forEach(function(button){button.onclick=function(){saveOptionInputs();pollDraft.options.splice(Number(button.getAttribute("data-remove-option")),1);renderPollOptions()}});
+    host.querySelectorAll("[data-upload-audio]").forEach(function(button){button.onclick=function(){var input=host.querySelector('[data-audio-file="'+button.getAttribute("data-upload-audio")+'"]');input&&input.click()}});
+    host.querySelectorAll("[data-upload-image]").forEach(function(button){button.onclick=function(){var input=host.querySelector('[data-image-file="'+button.getAttribute("data-upload-image")+'"]');input&&input.click()}});
+    host.querySelectorAll("[data-audio-file]").forEach(function(input){input.onchange=function(){if(this.files[0])readAudio(this.files[0],this.getAttribute("data-audio-file"));this.value=""}});
+    host.querySelectorAll("[data-image-file]").forEach(function(input){input.onchange=function(){var file=this.files[0],index=Number(this.getAttribute("data-image-file"));if(!file)return;if(file.size>600000){notice("A imagem/GIF deve ter até 600 KB.","warn");return}var reader=new FileReader();reader.onload=function(){pollDraft.options[index].image=String(reader.result||"");var url=host.querySelector('[data-option-image="'+index+'"]');if(url)url.value=pollDraft.options[index].image};reader.onerror=function(error){console.error("[Poll] Falha ao carregar imagem:",error);notice("Nao foi possivel ler a imagem.","err")};reader.readAsDataURL(file);this.value=""}});
+    host.querySelectorAll(".ymm-poll-option").forEach(function(card,index){var field=card.querySelector('[data-option-image="'+index+'"]'),label=field&&field.closest("label");if(!label)return;var button=document.createElement("button");button.type="button";button.className="ymm-poll-btn";button.textContent="Buscar GIF no GIPHY";button.onclick=function(){openGifPicker("",function(url){pollDraft.options[index].image=url;field.value=url})};label.appendChild(button)});
+  }
+  function readAudio(file,key){
+    if(!file.type||file.type.indexOf("audio/")!==0){notice("Escolha um arquivo de áudio válido.","warn");return}
+    if(file.size>400000){notice("Cada áudio deve ter no máximo 400 KB para sincronizar com a call.","warn");return}
+    var reader=new FileReader();reader.onload=function(){setDraftAudio(key,String(reader.result||""))};reader.onerror=function(error){console.error("[Poll] Falha ao carregar áudio:",error);notice("Nao foi possivel ler o áudio.","err")};reader.readAsDataURL(file);
+  }
+  function setDraftAudio(key,value){
+    if(key==="narration")pollDraft.narration=value;else{var index=Number(key.split("-")[1]);if(pollDraft.options[index])pollDraft.options[index].audio=value}
+    var status=document.querySelector('[data-audio-status="'+key+'"]');if(status)status.textContent=value?"Áudio pronto":"";
+  }
+  function toggleRecording(key,button){
+    if(recording){if(recording.key!==key){notice("Finalize a gravação atual antes de iniciar outra.","warn");return}recording.recorder.stop();return}
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){notice("Gravação de áudio não está disponível neste navegador.","err");return}
+    button.textContent="Aguardando microfone…";navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      var mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(function(type){return window.MediaRecorder.isTypeSupported(type)})||"",recorder;
+      try{recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(error){stream.getTracks().forEach(function(track){track.stop()});throw error}
+        var state={key:key,recorder:recorder,stream:stream,chunks:[],started:Date.now(),finished:false};recording=state;button.textContent="■ Parar gravação";button.setAttribute("aria-pressed","true");
+      recorder.ondataavailable=function(event){if(event.data&&event.data.size)state.chunks.push(event.data)};
+      recorder.onerror=function(event){console.error("[Poll] Erro durante a gravação:",event.error||event);finishRecording(state,null)};
+      recorder.onstop=function(){var blob=new Blob(state.chunks,{type:recorder.mimeType||"audio/webm"});finishRecording(state,blob)};
+      recorder.start();state.timeout=setTimeout(function(){if(recorder.state==="recording")recorder.stop()},30000);
+    }).catch(function(error){console.error("[Poll] Falha ao acessar microfone:",error);button.textContent="● Gravar áudio";notice(error&&error.name==="NotAllowedError"?"Permita o acesso ao microfone para gravar a narração.":"Não foi possível iniciar a gravação.","err")});
+  }
+  function finishRecording(state,blob){
+    if(state.finished)return;state.finished=true;
+    clearTimeout(state.timeout);state.stream.getTracks().forEach(function(track){track.stop()});recording=null;
+    var button=document.querySelector('[data-record="'+state.key+'"]');if(button){button.textContent="● Gravar áudio";button.setAttribute("aria-pressed","false")}
+    if(!blob||!blob.size)return;if(blob.size>400000){notice("A gravação excedeu 400 KB. Grave um trecho mais curto.","warn");return}
+    var reader=new FileReader();reader.onload=function(){setDraftAudio(state.key,String(reader.result||""))};reader.onerror=function(error){console.error("[Poll] Falha ao converter gravação:",error);notice("Nao foi possivel preparar o áudio gravado.","err")};reader.readAsDataURL(blob);
+  }
+  function publishPoll(){
+    var question=document.getElementById("ymm-poll-question").value.trim(),narration=document.getElementById("ymm-poll-narration").value.trim(),cards=Array.prototype.slice.call(document.querySelectorAll("#ymm-poll-options .ymm-poll-option"));
+    var options=cards.map(function(card,index){var title=card.querySelector('[data-option-title="'+index+'"]').value.trim(),description=card.querySelector('[data-option-desc="'+index+'"]').value.trim(),image=validMediaUrl(card.querySelector('[data-option-image="'+index+'"]').value||pollDraft.options[index].image||"");return{title:title,description:description,image:image,audio:pollDraft.options[index].audio||""}});
+    if(!question){notice("Escreva a pergunta da enquete.","warn");return}
+    if(options.length<2||options.some(function(option){return!option.title||!option.description})){notice("Cada opção precisa de um título e da descrição/consequência.","warn");return}
+    if(!broadcastContextActive()||!permitted()){notice("Apenas o Mestre ou alguém autorizado pode publicar a enquete.","err");return}
+    if(!dbReady()){notice("A conexão de dados da call ainda não está disponível.","err");return}
+    var poll={id:"poll_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),active:true,question:question,narration:narration,narrationAudio:pollDraft.narration||"",options:options,createdAt:Date.now(),createdBy:identity(),votes:{}};
+    window._set(ref("calls/"+window._curCallRoom()+"/poll"),poll).then(function(){document.getElementById("ymm-poll-overlay").classList.remove("open");notice("Enquete publicada para a call.","ok")}).catch(function(error){console.error("[Poll] Falha ao publicar enquete:",error);notice("A enquete não foi enviada. Verifique a permissão de escrita no Firebase.","err")});
+  }
+  function castVote(poll,index){
+    if(!poll.active||!poll.options[index]||!dbReady())return;
+    var key=identity().replace(/[.#$/\[\]]/g,"_"),voteRef=ref("calls/"+window._curCallRoom()+"/poll/votes/"+key);
+    window._set(voteRef,index).catch(function(error){console.error("[Poll] Falha ao registrar voto:",error);notice("Seu voto não foi sincronizado. Verifique a conexão/permissões.","err")});
+  }
+  function openStageEditor(){
+    if(!permitted()){notice("Somente o Mestre ou alguém com permissão pode exibir vídeos.","err");return}
+    if(!broadcastContextActive()){notice("Abra a tabletop 2D/3D ou entre na call antes de exibir um vídeo.","warn");return}
+    installPollUi();var overlay=document.getElementById("ymm-poll-overlay"),box=overlay.querySelector(".ymm-poll-box");
+    box.innerHTML='<div style="display:flex;align-items:center"><h2 style="flex:1">Galeria de vídeos da call</h2><button class="ymm-poll-btn" data-poll-close>Fechar</button></div><p>Pesquise no YouTube e salve os links nesta galeria da campanha. O vídeo escolhido aparece para todas as pessoas conectadas à call.</p><div style="display:flex;gap:7px"><input id="ymm-stage-search-query" placeholder="Pesquisar vídeos no YouTube"><button class="ymm-poll-btn" id="ymm-stage-search">Pesquisar</button></div><label>Link do vídeo<input id="ymm-stage-youtube-url" placeholder="https://www.youtube.com/watch?v=…"></label><label>Nome na galeria<input id="ymm-stage-youtube-title" maxlength="100" placeholder="Título opcional"></label><div class="ymm-poll-actions"><button class="ymm-poll-btn" id="ymm-stage-save">Salvar na galeria</button><button class="ymm-poll-btn" id="ymm-stage-stop">Parar para todos</button></div><h3 style="margin:16px 0 4px">Vídeos salvos</h3><input id="ymm-stage-filter" placeholder="Filtrar esta galeria"><div id="ymm-stage-gallery" class="ymm-stage-library"></div>';
+    box.querySelector("[data-poll-close]").onclick=function(){overlay.classList.remove("open")};
+    box.querySelector("#ymm-stage-search").onclick=function(){var query=box.querySelector("#ymm-stage-search-query").value.trim();if(query)window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(query),"_blank","noopener");else notice("Digite o nome do vídeo para pesquisar.","warn")};
+    box.querySelector("#ymm-stage-save").onclick=function(){saveYoutubeToGallery(box.querySelector("#ymm-stage-youtube-url").value,box.querySelector("#ymm-stage-youtube-title").value)};
+    box.querySelector("#ymm-stage-stop").onclick=function(){broadcastStage(null)};
+    box.querySelector("#ymm-stage-filter").oninput=renderStageGallery;renderStageGallery();
+    overlay.classList.toggle("ymm-tabletop-dialog",tabletopIsOpen());overlay.classList.add("open");
+  }
+  function saveYoutubeToGallery(url,title){
+    var videoId=extractYoutubeId(url),room=window._curCallRoom&&window._curCallRoom();
+    if(!videoId){notice("Cole um link válido de vídeo do YouTube.","warn");return}
+    if(!permitted()||!room||!dbReady()){notice("Sem permissão ou conexão com a sala para salvar o vídeo.","err");return}
+    var key="yt_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
+    var item={videoId:videoId,title:String(title||"").trim().slice(0,100)||"Vídeo do YouTube",createdAt:Date.now(),createdBy:identity()};
+    window._set(ref("calls/"+room+"/youtubeGallery/"+key),item).then(function(){var link=document.getElementById("ymm-stage-youtube-url"),name=document.getElementById("ymm-stage-youtube-title");if(link)link.value="";if(name)name.value="";notice("Vídeo salvo na galeria compartilhada da call.","ok")}).catch(function(error){console.error("[Call stage] Falha ao salvar vídeo na galeria:",error);notice("Não foi possível salvar. Verifique as regras de acesso ao Firebase.","err")});
+  }
+  function renderStageGallery(){
+    var host=document.getElementById("ymm-stage-gallery");if(!host)return;
+    var query=((document.getElementById("ymm-stage-filter")||{}).value||"").trim().toLowerCase();
+    var items=Object.keys(galleryItems).map(function(key){return Object.assign({key:key},galleryItems[key])}).filter(function(item){return item&&/^[A-Za-z0-9_-]{11}$/.test(item.videoId||"")&&String(item.title||"").toLowerCase().indexOf(query)>=0}).sort(function(a,b){return(b.createdAt||0)-(a.createdAt||0)});
+    if(!items.length){host.innerHTML='<p style="color:#aab3bc">A galeria está vazia. Pesquise e salve um vídeo acima.</p>';return}
+    host.innerHTML=items.map(function(item){return'<article class="ymm-stage-card"><img src="https://i.ytimg.com/vi/'+item.videoId+'/mqdefault.jpg" alt=""><strong>'+escapeHtml(item.title)+'</strong><button class="ymm-poll-btn primary" type="button" data-stage-play="'+escapeHtml(item.key)+'">Exibir para todos</button>'+(permitted()?'<button class="ymm-poll-btn" type="button" data-stage-delete="'+escapeHtml(item.key)+'">Remover</button>':"")+'</article>'}).join("");
+    host.querySelectorAll("[data-stage-play]").forEach(function(button){button.onclick=function(){var item=galleryItems[button.getAttribute("data-stage-play")];if(item)broadcastStage(item.videoId,item.title)}});
+    host.querySelectorAll("[data-stage-delete]").forEach(function(button){button.onclick=function(){var key=button.getAttribute("data-stage-delete");if(!permitted()||!window._remove){notice("Sem permissão para remover este vídeo.","err");return}window._remove(ref("calls/"+window._curCallRoom()+"/youtubeGallery/"+key)).catch(function(error){console.error("[Call stage] Falha ao remover vídeo:",error);notice("Não foi possível remover este vídeo.","err")})}});
+  }
+  function extractYoutubeId(url){var value=String(url||"").trim(),match=value.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?.*v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/);return match?match[1]:null}
+  function broadcastStage(videoId,title){
+    if(!permitted()||!dbReady())return notice("Não foi possível verificar permissão ou conexão.","err");
+    window._set(ref("calls/"+window._curCallRoom()+"/stage"),videoId?{videoId:videoId,title:String(title||"Vídeo compartilhado").slice(0,100),updatedAt:Date.now(),by:identity()}:null).then(function(){document.getElementById("ymm-poll-overlay").classList.remove("open");notice(videoId?"Vídeo enviado para todos na call.":"Vídeo encerrado para todos.","ok")}).catch(function(error){console.error("[Call stage] Falha ao sincronizar vídeo:",error);notice("O vídeo não foi enviado. Verifique a permissão de escrita no Firebase.","err")});
+  }
+  function showStage(stage){
+    var container=document.getElementById("ymm-stage-video");if(!stage||!stage.videoId){if(container){container.style.display="none";var oldFrame=container.querySelector("iframe");if(oldFrame)oldFrame.src=""}return}
+    if(!container){container=document.createElement("div");container.id="ymm-stage-video";container.className="ymm-stage-video";container.innerHTML='<div class="ymm-stage-title"></div><button type="button" aria-label="Fechar vídeo nesta tela">Minimizar</button><iframe title="Vídeo do YouTube compartilhado na call" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';var target=presentationTarget();if(target)target.appendChild(container);container.querySelector("button").onclick=function(){container.style.display="none"}}
+    var iframe=container.querySelector("iframe"),src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(stage.videoId)+"?autoplay=1&playsinline=1&rel=0";
+    if(iframe.src!==src)iframe.src=src;container.querySelector(".ymm-stage-title").textContent=stage.title||"Vídeo compartilhado";container.style.display="block";syncPresentationWidgets();
+  }
+  function playRemoteAudio(source){
+    if(typeof source!=="string"||!/^data:audio\//i.test(source)||source.length>600000)return;var audio=new Audio(source);audio.volume=1;audio.play().catch(function(error){console.warn("[Poll] O navegador bloqueou a reprodução automática:",error);notice("O áudio da decisão chegou; toque na página para liberar a reprodução.","warn")});
+  }
+  function watchRoom(){
+    var state=window.callState||{},room=typeof window._curCallRoom==="function"?window._curCallRoom():"";
+    if((!state.active&&!tabletopIsOpen())||!room||!dbReady()){if(activeRoom)stopRoom();return}
+    if(activeRoom===room)return;stopRoom();activeRoom=room;lastPollId="";playedVotes={};
+    try{
+      pollRef=ref("calls/"+room+"/poll");stageRef=ref("calls/"+room+"/stage");galleryRef=ref("calls/"+room+"/youtubeGallery");
+      window._onValue(pollRef,function(snapshot){var poll=snapshot.val();if(!poll){openPollDisplay(null);return}var newPoll=poll.id!==lastPollId;if(newPoll){lastPollId=poll.id;playedVotes={};playRemoteAudio(poll.narrationAudio)}var votes=poll.votes||{};Object.keys(votes).forEach(function(voter){var marker=poll.id+":"+votes[voter];if(!newPoll&&playedVotes[voter]!==marker){var option=poll.options&&poll.options[votes[voter]];if(option&&option.audio)playRemoteAudio(option.audio)}playedVotes[voter]=marker});openPollDisplay(poll)});
+      window._onValue(stageRef,function(snapshot){showStage(snapshot.val())});
+      window._onValue(galleryRef,function(snapshot){var value=snapshot.val();galleryItems=value&&typeof value==="object"?value:{};renderStageGallery()});
+    }catch(error){console.error("[Call tools] Falha ao acompanhar a sala:",error);notice("Não foi possível carregar as ferramentas sincronizadas da call.","err");stopRoom()}
+  }
+  function stopRoom(){
+    if(pollRef&&window._off)try{window._off(pollRef)}catch(error){console.warn("[Call tools] Falha ao encerrar listener de enquete:",error)}
+    if(stageRef&&window._off)try{window._off(stageRef)}catch(error){console.warn("[Call tools] Falha ao encerrar listener de vídeo:",error)}
+    if(galleryRef&&window._off)try{window._off(galleryRef)}catch(error){console.warn("[Call tools] Falha ao encerrar listener da galeria:",error)}
+    pollRef=null;stageRef=null;galleryRef=null;galleryItems={};activeRoom="";openPollDisplay(null);showStage(null);
+  }
+  var artifactThemes=[
+    ["Cartógrafo Abissal","revela rotas ocultas, passagens e rastros recentes; uma vez por cena, refaça uma orientação perdida sem custo."],
+    ["Jardim de Cinzas","armazena um antídoto preparado e reconhece venenos; seu aroma denuncia contaminação próxima."],
+    ["Sino de Limiar","vibra diante de portais, armadilhas e presenças invisíveis; um toque marca a passagem por alguns minutos."],
+    ["Oficina Nômade","transforma sucata em reparo de emergência; permite consertar uma ferramenta sem bancada."],
+    ["Arquivo de Ecos","registra uma frase, som ou código e reproduz fielmente uma vez; útil para comparar vozes e pistas."],
+    ["Vigia de Maré","antecipa mudanças climáticas e movimentos de água; ajuda a escolher travessias seguras."],
+    ["Pacto de Brasa","produz calor controlado sem fumaça; também cauteriza, seca ou acende materiais úmidos."],
+    ["Câmara de Vidro","guarda uma amostra sem deterioração e evidencia alterações; nunca confunde o conteúdo etiquetado."],
+    ["Trilha de Mercúrio","deixa sinais visíveis apenas ao portador; facilita voltar, reunir aliados ou demarcar zonas."],
+    ["Relicário do Fôlego","preserva uma respiração de reserva; concede tempo extra em fumaça, água ou gases rarefeitos."],
+    ["Manto de Ruído","abafa um som curto ou mascara passos; não torna o usuário invisível nem silencia conversas."],
+    ["Bússola de Promessas","aponta para a última pessoa que aceitou um acordo com o grupo, enquanto estiver no mesmo plano."],
+    ["Prisma de Vigília","realça pistas, inscrições e diferenças de temperatura; alternar filtros não altera o objeto observado."],
+    ["Semente de Retorno","marca um local seguro e ajuda a reencontrá-lo; só mantém uma marca por vez."]
+  ];
+  var artifactForms=[
+    ["Bússola dobrável","cotidiano","Ajuda em exploração e orientação; não depende de sinal ou bateria."],
+    ["Estojo de campo","cotidiano","Organiza três amostras e impede que se misturem durante a viagem."],
+    ["Lanterna de fenda","cotidiano","Projeta um feixe estreito e regulável, bom para busca sem ofuscar aliados."],
+    ["Broche de sinal","cotidiano","Emite um pulso luminoso combinado, reconhecível por aliados próximos."],
+    ["Luvas de precisão","cotidiano","Melhoram a manipulação delicada e protegem contra resíduos comuns."],
+    ["Fio de retorno","cotidiano","Marca um caminho tátil que pode ser seguido no escuro ou sob estresse."],
+    ["Lente articulada","cotidiano","Amplia detalhes distantes e pode filtrar reflexos fortes."],
+    ["Kit de sutura","cotidiano","Permite estabilizar um ferimento e registrar o que foi tratado."],
+    ["Disco de arremesso","combate","Ataque leve de curto alcance; retorna se a rota estiver desobstruída."],
+    ["Bastão telescópico","combate","Defesa e alavanca; oferece alcance curto sem ocupar muito espaço."]
+  ];
+  function makeArtifactCatalog(){
+    var result=[];artifactThemes.forEach(function(theme,themeIndex){artifactForms.forEach(function(form,formIndex){var id="ymm_art_"+themeIndex+"_"+formIndex;result.push({id:id,nome:form[0]+" — "+theme[0],preco:"R$ "+((themeIndex+1)*(formIndex+2)*125).toLocaleString("pt-BR"),dano:formIndex>=8?"1d6":"—",alcance:formIndex>=8?"Curto":"—",tipo:form[1],efeito:theme[1]+" "+form[2],emoji:["🧭","🧪","🔔","🛠️","📜","🌊","🔥","🔬","🪶","🫁","🧥","🧿","🔮","🌱"][(themeIndex+formIndex)%14]})})});return result;
+  }
+  function installCatalog(){
+    var root=document.querySelector("#equip-tab-custom .card");if(!root||document.getElementById("ymm-item-catalog"))return;
+    var block=document.createElement("section");block.id="ymm-item-catalog";block.className="ymm-item-catalog";block.innerHTML='<strong>Artefatos de campanha — 140 itens</strong><p style="font-size:.76rem;color:#c5ccd3">Um catálogo de utilidades narrativas e ferramentas táticas. Filtre e adicione só o que fizer sentido ao inventário da ficha.</p><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" id="ymm-open-item-catalog">Explorar catálogo</button></div>';
+    var list=document.getElementById("custom-items-list-equip");root.insertBefore(block,list||null);
+    block.querySelector("#ymm-open-item-catalog").onclick=openItemCatalog;
+  }
+  function openItemCatalog(){
+    var catalog=makeArtifactCatalog(),players=window.data&&data.players||[];
+    var overlay=document.getElementById("ymm-item-overlay");if(!overlay){overlay=document.createElement("div");overlay.id="ymm-item-overlay";overlay.className="ymm-poll-overlay";overlay.innerHTML='<section class="ymm-poll-box" role="dialog" aria-modal="true"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1">Catálogo de artefatos</h2><button class="ymm-poll-btn" data-close>Fechar</button></div><label>Personagem<select id="ymm-item-player"></select></label><input id="ymm-item-search" placeholder="Pesquisar item ou efeito"><div id="ymm-item-list" style="max-height:55vh;overflow:auto"></div><div class="ymm-poll-actions"><button class="ymm-poll-btn" id="ymm-item-import">Importar catálogo para itens customizados</button><button class="ymm-poll-btn primary" id="ymm-item-assign">Adicionar selecionados à ficha</button></div></section>';document.body.appendChild(overlay)}
+    var playerSelect=overlay.querySelector("#ymm-item-player");playerSelect.innerHTML=players.map(function(player){return'<option value="'+escapeHtml(player.id)+'">'+escapeHtml(player.nome)+" — "+escapeHtml(player.player)+"</option>"}).join("");
+    function render(filter){var query=(filter||"").toLowerCase(),host=overlay.querySelector("#ymm-item-list");host.innerHTML=catalog.filter(function(item){return(item.nome+" "+item.efeito+" "+item.tipo).toLowerCase().indexOf(query)>=0}).map(function(item){return'<label style="display:flex;gap:9px;align-items:flex-start;padding:9px;border-bottom:1px solid #34383e"><input type="checkbox" value="'+item.id+'" style="width:auto;margin:3px"><span><strong>'+item.emoji+" "+escapeHtml(item.nome)+'</strong><br><small style="color:#c4cbd2">'+escapeHtml(item.efeito)+'</small></span></label>'}).join("")||'<p>Nenhum resultado.</p>'}
+    overlay.querySelector("#ymm-item-search").oninput=function(){render(this.value)};render("");
+    overlay.querySelector("[data-close]").onclick=function(){overlay.classList.remove("open")};
+    overlay.querySelector("#ymm-item-import").onclick=function(){var user=window.currentUser||{};if(user.role!=="mestre"&&user.role!=="ambos"&&!(typeof window._currentUserIsMestreOfActiveCamp==="function"&&window._currentUserIsMestreOfActiveCamp()))return notice("Somente o Mestre pode importar itens para o catálogo da campanha.","err");if(!window.data||!Array.isArray(data.customItems))return notice("O catálogo de itens não está disponível.","err");var ids=new Set(data.customItems.map(function(item){return item.id}));catalog.forEach(function(item){if(!ids.has(item.id))data.customItems.push(item)});if(typeof window.save==="function")window.save();if(typeof window.renderCustomItems==="function")window.renderCustomItems();notice("Os 140 itens estão disponíveis no catálogo customizado.","ok")};
+    overlay.querySelector("#ymm-item-assign").onclick=function(){var player=(window.data.players||[]).find(function(item){return item.id===playerSelect.value}),ids=Array.prototype.slice.call(overlay.querySelectorAll('#ymm-item-list input[type="checkbox"]:checked')).map(function(input){return input.value});if(!player){notice("Selecione uma ficha de personagem.","warn");return}var user=window.currentUser||{},campaign=(window.data.campanhas||[]).find(function(item){return item.id===player.campanha}),canEdit=typeof window._fichaEhMinha==="function"&&window._fichaEhMinha(player)||campaign&&typeof window.isMestreDa==="function"&&window.isMestreDa(campaign)||user.authorizedFor&&user.authorizedFor.indexOf(player.id)>=0||!campaign&&(user.role==="mestre"||user.role==="ambos");if(!canEdit){notice("Você não tem permissão para alterar o inventário desta ficha.","err");return}if(!ids.length){notice("Marque pelo menos um item.","warn");return}player.opInventario=Array.isArray(player.opInventario)?player.opInventario:[];var existing=new Set(player.opInventario.map(function(item){return item.nome})),added=0;catalog.filter(function(item){return ids.indexOf(item.id)>=0}).forEach(function(item){if(existing.has(item.nome))return;var formIndex=Number(item.id.split("_").pop());player.opInventario.push({nome:item.nome,categoria:formIndex>=8?"arma":formIndex===7?"medico":"yma",peso:[.25,.4,.7,.15,.3,.2,.35,.4,1,.8][formIndex]||.3,dano:item.dano==="—"?"":item.dano,preco:item.preco,alcance:item.alcance,desc:item.efeito,qty:1,equipado:false,imagem:""});added++});if(typeof window.save==="function")window.save();if(typeof window.renderFichaView==="function"&&document.getElementById("ficha-select")&&document.getElementById("ficha-select").value===player.id)window.renderFichaView();notice(added+" item(ns) adicionados ao inventário de "+player.nome+".","ok");overlay.classList.remove("open")};
+    overlay.classList.add("open");
+  }
+  function installMediaAndIcons(){
+    var itemModal=document.getElementById("modal-custom-item"),habModal=document.getElementById("modal-nova-hab");
+    function installProfileGifChooser(){
+      var host=document.querySelector("#modal-my-profile .profile-avatar-wrap");if(!host||document.getElementById("ymm-profile-gif-chooser"))return;
+      var tools=document.createElement("div");tools.id="ymm-profile-gif-chooser";tools.className="ymm-profile-gif-tools";tools.innerHTML='<input id="ymm-profile-gif-search" class="call-music-inp" placeholder="Pesquisar GIF no GIPHY"><button type="button" class="call-music-btn" id="ymm-profile-gif-open">Pesquisar</button><input id="ymm-profile-gif-url" class="call-music-inp" placeholder="Cole o link direto do GIF" style="grid-column:1/-1"><img id="ymm-profile-gif-preview" class="ymm-item-preview" alt="Prévia do GIF" hidden style="grid-column:1/-1"><button type="button" class="call-music-btn" id="ymm-profile-gif-use" style="grid-column:1/-1">Usar GIF no perfil</button>';
+      host.appendChild(tools);
+      var url=tools.querySelector("#ymm-profile-gif-url"),preview=tools.querySelector("#ymm-profile-gif-preview");
+      tools.querySelector("#ymm-profile-gif-open").onclick=function(){var query=tools.querySelector("#ymm-profile-gif-search").value.trim();openGifPicker(query,function(safe){url.value=safe;url.dispatchEvent(new Event("input",{bubbles:true}))})};
+      url.oninput=function(){var safe=validMediaUrl(url.value);preview.src=safe||"";preview.hidden=!safe};
+      tools.querySelector("#ymm-profile-gif-use").onclick=function(){var safe=validMediaUrl(url.value);if(!safe){notice("Cole uma URL http(s) válida para o GIF.","warn");return}if(!window.currentUser||typeof window._updateProfileAvatarReady!=="function"){notice("Entre na conta antes de trocar o avatar.","warn");return}window._updateProfileAvatarReady(safe)};
+    }
+    installProfileGifChooser();
+    function installFichaAvatarGifButtons(){
+      document.querySelectorAll('input[id^="fv-av-inp-"]').forEach(function(input){var wrapper=input.parentElement;if(!wrapper||wrapper.querySelector("[data-ficha-gif]"))return;var playerId=input.id.slice("fv-av-inp-".length),button=document.createElement("button");button.type="button";button.setAttribute("data-ficha-gif",playerId);button.title="Buscar GIF no GIPHY";button.textContent="GIF";button.style.cssText="position:absolute;bottom:-4px;right:24px;width:25px;height:22px;border-radius:12px;background:#145b6d;color:#fff;border:1px solid #50c9e8;cursor:pointer;font-size:10px;padding:0";button.onclick=function(event){event.preventDefault();event.stopPropagation();openGifPicker("",function(url){var player=(window.data&&window.data.players||[]).find(function(item){return item.id===playerId});if(!player){notice("A ficha não está mais disponível.","err");return}player.avatar=url;if(typeof window.save==="function")window.save();if(typeof window.renderFichaView==="function")window.renderFichaView()})};wrapper.appendChild(button)});
+    }
+    installFichaAvatarGifButtons();
+    function imageFields(parent,prefix,label){
+      if(!parent||document.getElementById(prefix+"-media"))return;
+      var block=document.createElement("div");block.id=prefix+"-media";block.className="form-group";block.innerHTML='<label class="lbl">'+label+' — GIF ou imagem</label><div class="ymm-media-url-row"><input type="url" id="'+prefix+'-url" placeholder="https://.../imagem.gif"><button type="button" class="call-music-btn" data-gif-search>Buscar GIF</button></div><div style="display:flex;gap:8px;align-items:center"><input type="file" accept="image/*" id="'+prefix+'-file"><img id="'+prefix+'-preview" class="ymm-item-preview" alt="Prévia" hidden></div>';
+      var anchor=parent.querySelector(".form-group:last-of-type");if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(block,anchor.nextSibling);else parent.appendChild(block);
+      var file=block.querySelector("input[type=file]"),url=block.querySelector("input[type=url]"),preview=block.querySelector("img");
+      function show(value){var safe=validMediaUrl(value);if(safe){preview.src=safe;preview.hidden=false}else{preview.removeAttribute("src");preview.hidden=true}}
+      url.oninput=function(){block.dataset.image="";show(url.value)};block.querySelector("[data-gif-search]").onclick=function(){openGifPicker("",function(safe){url.value=safe;block.dataset.image="";show(safe)})};file.onchange=function(){var selected=file.files&&file.files[0];if(!selected)return;if(selected.size>4194304){notice("A imagem/GIF deve ter até 4 MB.","warn");file.value="";return}var reader=new FileReader();reader.onload=function(){block.dataset.image=String(reader.result||"");show(block.dataset.image)};reader.onerror=function(error){console.error("[Media] Falha ao ler imagem:",error);notice("Nao foi possivel ler a imagem.","err")};reader.readAsDataURL(selected)};
+    }
+    imageFields(itemModal,"ci","Ícone do item");imageFields(habModal,"hab","Ícone do poder");
+    var closeModal=window.closeModal;if(typeof closeModal==="function"&&!closeModal._ymmMediaWrapped){var wrappedClose=function(id){closeModal.apply(this,arguments);var prefix=id==="modal-custom-item"?"ci":id==="modal-nova-hab"?"hab":"";if(prefix){var key=document.getElementById(prefix+"-id"),url=document.getElementById(prefix+"-url"),media=document.getElementById(prefix+"-media"),preview=document.getElementById(prefix+"-preview");if(key)key.value="";if(url)url.value="";if(media)media.dataset.image="";if(preview){preview.hidden=true;preview.removeAttribute("src")}}};wrappedClose._ymmMediaWrapped=true;window.closeModal=wrappedClose}
+    var saveItem=window.saveCustomItem;if(typeof saveItem==="function"&&!saveItem._ymmWrapped){var wrappedItem=function(){var url=document.getElementById("ci-url"),block=document.getElementById("ci-media"),editId=document.getElementById("ci-id").value,image=validMediaUrl(block&&block.dataset.image||url&&url.value||""),count=(window.data.customItems||[]).length;saveItem.apply(this,arguments);var items=window.data.customItems||[],item=editId?items.find(function(entry){return entry.id===editId}):items.length>count?items[items.length-1]:null;if(item&&block){item.image=image;if(typeof window.save==="function")window.save();if(typeof window.renderCustomItems==="function")window.renderCustomItems()}};wrappedItem._ymmWrapped=true;window.saveCustomItem=wrappedItem}
+    var saveAbility=window.saveHabilidade;if(typeof saveAbility==="function"&&!saveAbility._ymmWrapped){var wrappedAbility=function(){var url=document.getElementById("hab-url"),block=document.getElementById("hab-media"),editId=document.getElementById("hab-id").value,image=validMediaUrl(block&&block.dataset.image||url&&url.value||""),count=(window.data.customHabilidades||[]).length;saveAbility.apply(this,arguments);var abilities=window.data.customHabilidades||[],ability=editId?abilities.find(function(entry){return entry.id===editId}):abilities.length>count?abilities[abilities.length-1]:null;if(ability&&block){ability.image=image;if(typeof window.save==="function")window.save();if(typeof window.renderHabilidades==="function")window.renderHabilidades()}};wrappedAbility._ymmWrapped=true;window.saveHabilidade=wrappedAbility}
+    var editItem=window.editCustomItem;if(typeof editItem==="function"&&!editItem._ymmMediaWrapped){var wrappedEditItem=function(id){editItem.apply(this,arguments);var item=(window.data.customItems||[]).find(function(entry){return entry.id===id}),url=document.getElementById("ci-url"),block=document.getElementById("ci-media"),preview=document.getElementById("ci-preview");if(item&&block){block.dataset.image=item.image&&item.image.indexOf("data:image")===0?item.image:"";if(url)url.value=item.image&&item.image.indexOf("data:image")!==0?item.image:"";if(preview&&item.image){preview.src=validMediaUrl(item.image);preview.hidden=!preview.src}}};wrappedEditItem._ymmMediaWrapped=true;window.editCustomItem=wrappedEditItem}
+    var editAbility=window.editHabilidade;if(typeof editAbility==="function"&&!editAbility._ymmMediaWrapped){var wrappedEditAbility=function(id){editAbility.apply(this,arguments);var ability=(window.data.customHabilidades||[]).find(function(entry){return entry.id===id}),url=document.getElementById("hab-url"),block=document.getElementById("hab-media"),preview=document.getElementById("hab-preview");if(ability&&block){block.dataset.image=ability.image&&ability.image.indexOf("data:image")===0?ability.image:"";if(url)url.value=ability.image&&ability.image.indexOf("data:image")!==0?ability.image:"";if(preview&&ability.image){preview.src=validMediaUrl(ability.image);preview.hidden=!preview.src}}};wrappedEditAbility._ymmMediaWrapped=true;window.editHabilidade=wrappedEditAbility}
+    var renderer=window.renderCustomItems;if(typeof renderer==="function"&&!renderer._ymmWrapped){var wrappedRenderer=function(){renderer.apply(this,arguments);var rows=document.querySelectorAll("#custom-items-list tbody tr,#custom-items-list-equip tbody tr"),items=window.data&&data.customItems||[];Array.prototype.forEach.call(rows,function(row,index){var item=items[index];if(!item||!item.image)return;var cell=row.querySelector("td");if(!cell||cell.querySelector("img.ymm-item-preview"))return;var image=document.createElement("img");image.className="ymm-item-preview";image.alt="Ícone de "+(item.nome||"item");image.src=validMediaUrl(item.image);cell.insertBefore(image,cell.firstChild)});installCatalog()};wrappedRenderer._ymmWrapped=true;window.renderCustomItems=wrappedRenderer}
+    var abilityRenderer=window.renderHabilidades;if(typeof abilityRenderer==="function"&&!abilityRenderer._ymmWrapped){var wrappedAbilities=function(){abilityRenderer.apply(this,arguments);var cards=document.querySelectorAll("#hab-list .hab-card"),abilities=window.data&&data.customHabilidades||[];Array.prototype.forEach.call(cards,function(card){var title=card.querySelector(".hab-nome"),header=card.querySelector(".hab-card-header");if(!title||!header||header.querySelector("img.ymm-item-preview"))return;var ability=abilities.find(function(item){return item.nome===title.textContent.trim()&&item.image});if(!ability)return;var image=document.createElement("img");image.className="ymm-item-preview";image.alt="Ícone de "+ability.nome;image.src=validMediaUrl(ability.image);header.insertBefore(image,header.firstChild)});};wrappedAbilities._ymmWrapped=true;window.renderHabilidades=wrappedAbilities}
+  }
+  function installTabletopBroadcastControls(){
+    if(!permitted())return;
+    var bars=[{id:"2d",selector:"#tt2d-overlay .tt2d-bar",className:"tt2d-btn"},{id:"3d",selector:"#tabletop3d-overlay .tt3d-topbar",className:"tt3d-icon-btn"}];
+    bars.forEach(function(entry){
+      var bar=document.querySelector(entry.selector);if(!bar)return;
+      [{kind:"poll",label:"Enquete",title:"Criar enquete para a tabletop",handler:openPollEditor},{kind:"video",label:"Vídeo",title:"Abrir galeria e compartilhar vídeo na tabletop",handler:openStageEditor}].forEach(function(action){
+        var id="ymm-tt"+entry.id+"-"+action.kind;if(document.getElementById(id))return;
+        var button=document.createElement("button");button.id=id;button.type="button";button.className=entry.className;button.title=action.title;button.textContent=action.label;button.onclick=action.handler;
+        var close=bar.querySelector(entry.id==="2d"?"#tt2d-close":".tt3d-close");bar.insertBefore(button,close||null);
+      });
+    });
+  }
+  function tick(){if(!document.body)return;installCallSettings();installMediaAndIcons();installCatalog();installTabletopBroadcastControls();observeTabletopLayers();watchRoom();syncPresentationWidgets()}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){tick();setInterval(tick,1200)},{once:true});else{tick();setInterval(tick,1200)}
+  window.addEventListener("beforeunload",stopRoom);
 })();
 </script>
 </body>
