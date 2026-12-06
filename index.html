@@ -7963,6 +7963,11 @@ window.toggleAmbientAudioLoop=function(){
 @keyframes ymmDieThrow{0%{transform:rotateX(-18deg) rotateY(32deg) translateY(55px) rotateZ(-12deg) scale(.35)}25%{transform:rotateX(220deg) rotateY(190deg) translateY(-34px) scale(1.08)}55%{transform:rotateX(420deg) rotateY(410deg) translateY(18px) scale(.88)}78%{transform:rotateX(690deg) rotateY(650deg) translateY(-8px) scale(1)}100%{transform:rotateX(720deg) rotateY(720deg) translateY(0) scale(1)}}
 .ymm-result{margin-top:12px;text-align:center;font:700 2.4rem Rajdhani,sans-serif}
 .ymm-dice-types{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ymm-die-canvas{width:240px;height:210px;max-width:100%;filter:drop-shadow(0 16px 18px rgba(0,0,0,.65))}
+.ymm-call-game-dock{display:flex;gap:4px;align-items:center}
+.ymm-call-game-dock .call-ctrl-btn{filter:grayscale(1);font-size:16px!important}
+.ymm-compact-bars #tt2d-add-token{font-size:0!important}
+.ymm-compact-bars #tt2d-add-token::before{content:"＋";font-size:16px!important;line-height:34px}
 .ymm-dice-types button,.ymm-tool-side button,.ymm-tool-main button{border:1px solid #3a3a3a;border-radius:8px;background:#171717;color:#eee;padding:8px;cursor:pointer}
 .ymm-dice-types button:hover,.ymm-tool-side button:hover,.ymm-tool-main button:hover{background:#282828}
 .ymm-target-list{display:grid;gap:6px}
@@ -7975,7 +7980,7 @@ window.toggleAmbientAudioLoop=function(){
 .ymm-phobia-chip{border:1px solid #303030;border-radius:8px;background:#191919;color:#ddd;padding:7px;text-align:left;font-size:.58rem;cursor:pointer}
 .ymm-phobia-chip.sel{background:#f2f2f2;color:#111;border-color:#fff}
 .ymm-compact-bars .tt2d-bar,.ymm-compact-bars .tt3d-topbar{gap:4px!important}
-.ymm-compact-bars .tt2d-bar button,.ymm-compact-bars .tt3d-topbar button{min-width:34px!important;width:34px!important;height:34px!important;padding:0!important;font-size:0!important;border-radius:7px!important}
+.ymm-compact-bars .tt2d-bar button,.ymm-compact-bars .tt3d-topbar button{min-width:34px!important;width:34px!important;height:34px!important;padding:0!important;font-size:16px!important;line-height:34px!important;border-radius:7px!important;filter:grayscale(1)}
 .ymm-compact-bars .tt2d-bar button::first-letter,.ymm-compact-bars .tt3d-topbar button::first-letter{font-size:14px}
 .ymm-compact-bars .tt2d-bar select,.ymm-compact-bars .tt3d-topbar select{max-width:150px!important;height:34px!important;font-size:.58rem!important}
 @media(max-width:640px){.ymm-tool-body{grid-template-columns:1fr}.ymm-tool-side{border-top:1px solid #292929}.ymm-icon-grid{grid-template-columns:repeat(2,1fr)}.ymm-dice-types{grid-template-columns:repeat(3,1fr)}}
@@ -7998,20 +8003,96 @@ function targetsMarkup(){
 
 function openDiceTool(){
  var el=makeOverlay("ymm-dice-tool","MESA DE DADOS",'');
- el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><div class="ymm-die3d" id="ymm-die3d"><div class="face f1">1</div><div class="face f2">2</div><div class="face f3">3</div><div class="face f4">4</div><div class="face f5">5</div><div class="face f6">6</div></div></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-types"><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="25">d25</button><button data-d="100">d100</button></div></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
+ el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" width="240" height="210" aria-label="Prévia do dado"></canvas></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-types"><button data-d="2">d2</button><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="14">d14</button><button data-d="16">d16</button><button data-d="18">d18</button><button data-d="20">d20</button><button data-d="25">d25</button><button data-d="100">d100</button></div></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
  el.querySelector("[data-close]").onclick=function(){el.classList.remove("open")};el.onclick=function(e){if(e.target===el)el.classList.remove("open")};
  el.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){rollProfessionalDie(Number(b.dataset.d))}});
  el.querySelectorAll("#ymm-dice-targets button").forEach(function(b){b.onclick=function(){el.querySelectorAll("#ymm-dice-targets button").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel")}});
  el.classList.add("open");
+ drawProfessionalDie(document.getElementById("ymm-die-canvas"),6,6,-0.35,false);
+}
+function projectDiePoint(point,angle){
+ var ca=Math.cos(angle),sa=Math.sin(angle),cb=Math.cos(-0.32),sb=Math.sin(-0.32);
+ var x=point[0]*ca-point[2]*sa,z=point[0]*sa+point[2]*ca;
+ var y=point[1]*cb-z*sb,z2=point[1]*sb+z*cb;
+ var perspective=1/(1+(z2/280));
+ return{x:120+x*perspective,y:105+y*perspective,z:z2};
+}
+function drawProfessionalDie(canvas,sides,value,angle,rolling){
+ if(!canvas)return;
+ var ctx=canvas.getContext("2d");ctx.clearRect(0,0,240,210);
+ ctx.save();ctx.translate(0,rolling?Math.sin(angle*2)*2:0);
+ ctx.fillStyle="rgba(0,0,0,.65);";ctx.beginPath();ctx.ellipse(120,183,72,10,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#f4f4f4";ctx.strokeStyle="#151515";ctx.lineWidth=1.5;
+ function pointList(points,edges){
+  var projected=points.map(function(p){return projectDiePoint(p,angle)});
+  if(edges)edges.forEach(function(edge){var a=projected[edge[0]],b=projected[edge[1]];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()});
+  return projected;
+ }
+ function outline(points){
+  ctx.beginPath();
+  points.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});
+  ctx.closePath();ctx.fill();ctx.stroke();
+ }
+ if(sides===2){
+  ctx.save();ctx.translate(120,105);ctx.rotate(angle*.32);ctx.beginPath();ctx.ellipse(0,0,82,58,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.ellipse(-12,0,54,58,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+ }else if(sides===6){
+  var c=48,v=[[-c,-c,-c],[c,-c,-c],[c,c,-c],[-c,c,-c],[-c,-c,c],[c,-c,c],[c,c,c],[-c,c,c]];
+  var e=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  var p=pointList(v,e);
+ }else if(sides===4){
+  var s=78,v=[[0,-s,0],[-s*.78,s*.6,-s*.55],[s*.78,s*.6,-s*.55],[0,s*.6,s*.78]];
+  pointList(v,[[0,1],[0,2],[0,3],[1,2],[2,3],[3,1]]);
+ }else if(sides===8){
+  var v=[[0,-82,0],[0,82,0],[-78,0,0],[78,0,0],[0,0,-78],[0,0,78]];
+  pointList(v,[[0,2],[0,3],[0,4],[0,5],[1,2],[1,3],[1,4],[1,5],[2,4],[4,3],[3,5],[5,2]]);
+ }else if(sides===10){
+  var ring=[];for(var i=0;i<10;i++){var a=i*Math.PI*2/10+angle*.12;ring.push([Math.cos(a)*76,Math.sin(a)*76,0])}
+  var poles=[[0,-92,0],[0,92,0]];
+  pointList(poles.concat(ring),ring.map(function(_,i){return[2+i,2+(i+1)%10]}).concat(ring.map(function(_,i){return[0,2+i]}).concat(ring.map(function(_,i){return[1,2+i]}))));
+ }else if(sides===12){
+  var ring=[];for(var i=0;i<12;i++){var a=i*Math.PI*2/12+angle*.08;ring.push([Math.cos(a)*68,Math.sin(a)*68,14])}
+  var ring2=[];for(var i=0;i<12;i++){var a=i*Math.PI*2/12+angle*.08+Math.PI/12;ring2.push([Math.cos(a)*68,Math.sin(a)*68,-14])}
+  pointList(ring.concat(ring2),ring.map(function(_,i){return[i,(i+1)%12]}).concat(ring2.map(function(_,i){return[12+i,12+(i+1)%12]})).concat(ring.map(function(_,i){return[i,12+i]})));
+ }else if(sides===20){
+  var ringTop=[],ringBottom=[];for(var i=0;i<10;i++){var a=i*Math.PI*2/10+angle*.08;ringTop.push([Math.cos(a)*72,Math.sin(a)*72,18]);ringBottom.push([Math.cos(a+Math.PI/10)*72,Math.sin(a+Math.PI/10)*72,-18])}
+  var points=ringTop.concat(ringBottom,[[0,-88,0],[0,88,0]]);
+  var edges=[];for(var i=0;i<10;i++){edges.push([i,(i+1)%10],[i,10+i],[i,(i+1)%10+10],[10+i,10+(i+1)%10],[i,20],[10+i,21])}
+  pointList(points,edges);
+ }else{
+  var count=Math.max(14,Math.min(100,sides)),ring=[];
+  for(var i=0;i<count;i++){var a=i*Math.PI*2/count+angle*.09;ring.push([Math.cos(a)*70,Math.sin(a)*70, i%2?14:-14])}
+  var points=[[0,-90,0],[0,90,0]].concat(ring),edges=[];
+  for(var i=0;i<count;i++)edges.push([2+i,2+(i+1)%count],[0,2+i],[1,2+i]);
+  pointList(points,edges);
+ }
+ ctx.fillStyle="#111";ctx.strokeStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.font="700 42px Rajdhani, sans-serif";ctx.fillText(String(value),120,105);
+ ctx.font="700 11px 'Share Tech Mono', monospace";ctx.fillText("D"+sides,120,145);
+ ctx.restore();
+}
+function finishProfessionalDie(canvas,sides,value,angle){
+ drawProfessionalDie(canvas,sides,value,angle,false);
+ var target=document.querySelector("#ymm-dice-targets button.sel"),name=target&&target.textContent.trim()||"Todos";
+ var roll={expr:"1d"+sides,total:value,result:value,sender:(window.currentUser&&currentUser.username)||"Mestre",target:name,time:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit","minute":"2-digit"}),isCrit:value===sides,isFail:sides===20&&value===1};
+ if(typeof pushRoll==="function")pushRoll(roll);
+ if(typeof liveSession==="object"&&liveSession&&typeof pushChatMsg==="function")pushChatMsg({type:"dice",text:"🎲 **"+esc(name)+"** rolou 1d"+sides+" → **"+value+"**"});
 }
 function rollProfessionalDie(sides){
- var die=document.getElementById("ymm-die3d"),out=document.getElementById("ymm-dice-result");
- if(!die)return;
- die.classList.remove("rolling");void die.offsetWidth;die.classList.add("rolling");
- var value=Math.floor(Math.random()*sides)+1;
- var tick=140,started=Date.now();
- var timer=setInterval(function(){if(out)out.textContent=Math.floor(Math.random()*sides)+1;if(Date.now()-started>1150){clearInterval(timer);if(out)out.textContent=value}},tick);
- setTimeout(function(){die.classList.remove("rolling");var target=document.querySelector("#ymm-dice-targets button.sel"),name=target&&target.textContent.trim()||"Todos";var roll={expr:"1d"+sides,total:value,result:value,sender:(window.currentUser&&currentUser.username)||"Mestre",target:name,time:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),isCrit:value===sides,isFail:sides===20&&value===1};if(typeof pushRoll==="function")pushRoll(roll);if(typeof liveSession==="object"&&liveSession&&typeof pushChatMsg==="function")pushChatMsg({type:"dice",text:"🎲 **"+esc(name)+"** rolou 1d"+sides+" → **"+value+"**"})},1450);
+ var canvas=document.getElementById("ymm-die-canvas"),out=document.getElementById("ymm-dice-result");
+ if(!canvas)return;
+ var value=Math.floor(Math.random()*sides)+1,frameCount=sides,frame=0,angle=-0.2;
+ out&&(out.textContent="—");
+ function nextFrame(){
+  frame++;
+  var shown=frame>=frameCount?value:Math.floor(Math.random()*sides)+1;
+  angle+=0.72+(frameCount>20?.08:0);
+  drawProfessionalDie(canvas,sides,shown,angle,true);
+  if(out)out.textContent=shown;
+  if(frame<frameCount) setTimeout(nextFrame,Math.max(10,Math.min(55,1300/frameCount)));
+  else finishProfessionalDie(canvas,sides,value,angle);
+ }
+ nextFrame();
 }
 
 function openJackpot(){
@@ -8090,6 +8171,28 @@ function installCompactTools(){
  var bars=[document.querySelector("#tt2d-overlay .tt2d-bar"),document.querySelector("#tabletop3d-overlay .tt3d-topbar")];
  bars.forEach(function(bar){
   if(!bar)return;
+  var iconById={
+   "tt2d-nav-3d":"◫","tt2d-nav-exit":"⏏","tt2d-add-token":"＋","tt2d-media-open":"◈","tt2d-map-select":"▧","tt2d-edit-selected":"✎","tt2d-reset":"◎","tt2d-grid":"▦","tt2d-fog":"≋","tt2d-tools-moreDesenhar":"〰","tt2d-tools-moreMedir":"↔","tt2d-pro-move":"✣","tt2d-pro-undo":"↶","tt2d-pro-redo":"↷","tt2d-pro-clear":"⌫","tt2d-undo":"↶","tt2d-redo":"↷","tt2d-tools-moreClima":"☼","tt2d-tools-moreMarcar":"◎","tt2d-3d":"◫","tt2d-close":"×",
+   "tt3d-btn-newscene":"＋","tt3d-btn-renamescene":"✎","tt3d-btn-delscene":"⌫","tt2d-open-btn":"▦","tt3d-undo-btn":"↶","tt3d-redo-btn":"↷"
+  };
+  Array.prototype.forEach.call(bar.querySelectorAll("button"),function(button){
+   var title=button.title||button.getAttribute("aria-label")||button.textContent.trim();
+   var icon=iconById[button.id];
+   if(!icon){
+    if(/nova cena/i.test(title))icon="＋";
+    else if(/novo token|criar token/i.test(title))icon="＋";
+    else if(/renomear cena/i.test(title))icon="✎";
+    else if(/excluir cena/i.test(title))icon="⌫";
+    else if(/mesa 2d/i.test(title))icon="▦";
+    else if(/desfazer/i.test(title))icon="↶";
+    else if(/refazer/i.test(title))icon="↷";
+    else if(/como fazer|ajuda/i.test(title))icon="?";
+    else if(/fechar/i.test(title))icon="×";
+    else if(/mídia|midia/i.test(title)&&button.classList.contains("ymm-tt-media-open"))icon="◈";
+   }
+   if(icon&&button.textContent.trim()!==icon){button.textContent=icon}
+   if(title&&!button._ymmNativeTooltip){button.title=title;button.setAttribute("aria-label",title);button._ymmNativeTooltip=true}
+  });
   if(!bar.querySelector("#ymm-tool-dice")){
    var dice=document.createElement("button");dice.id="ymm-tool-dice";dice.type="button";dice.textContent="◆";dice.title="Rolar dados";dice.setAttribute("aria-label","Rolar dados");dice.onclick=openDiceTool;bar.appendChild(dice);
    var roulette=document.createElement("button");roulette.type="button";roulette.textContent="◉";roulette.title="Abrir roleta jackpot";roulette.setAttribute("aria-label","Abrir roleta jackpot");roulette.onclick=openJackpot;bar.appendChild(roulette);
@@ -8100,7 +8203,23 @@ function installCompactTools(){
  });
 }
 function installCallGameTools(){
- var menu=document.querySelector(".call-more-menu");if(!menu)return;
+ var menu=document.getElementById("call-more-menu");if(!menu)return;
+ var dock=document.getElementById("ymm-call-game-dock");
+ if(!dock){
+  dock=document.createElement("div");dock.id="ymm-call-game-dock";dock.className="ymm-call-game-dock";
+  var more=document.getElementById("ctrl-more");if(more&&more.parentNode)more.parentNode.parentNode.insertBefore(dock,more.parentNode);else document.querySelector(".call-controls")?.appendChild(dock);
+ }
+ var dockItems=[
+  ["dice","◆","Dados profissionais",function(){openDiceTool()}],
+  ["jackpot","◉","Roleta jackpot",function(){openJackpot()}],
+  ["luck","✦","Rolagem de sorte",function(){if(typeof openTabelaDestino==="function")openTabelaDestino("sorte")}],
+  ["bad","☠","Rolagem de azar",function(){if(typeof rollTabelaAzar==="function")rollTabelaAzar()}],
+  ["phobia","⚠","Sorteio de fobia",function(){openPhobiaTool()}]
+ ];
+ dockItems.forEach(function(x){
+  var id="ymm-call-dock-"+x[0],button=document.getElementById(id);
+  if(!button){button=document.createElement("button");button.id=id;button.type="button";button.className="call-ctrl-btn";button.textContent=x[1];button.title=x[2];button.setAttribute("aria-label",x[2]);button.onclick=x[3];dock.appendChild(button)}
+ });
  ["ymm-call-dice","ymm-call-jackpot","ymm-call-luck","ymm-call-bad","ymm-call-phobia"].forEach(function(id){if(document.getElementById(id))document.getElementById(id).remove()});
  var items=[
   ["ymm-call-dice","◆","Dados profissionais","openDiceTool"],
