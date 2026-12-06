@@ -7947,7 +7947,7 @@ window.toggleAmbientAudioLoop=function(){
 .ymm-icon-btn .ymm-desc{font-size:.48rem;color:#aaa;line-height:1.25;text-align:center}
 .ymm-icon-btn:hover::after,.ymm-tool-tip{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 7px);transform:translateX(-50%);width:max-content;max-width:220px;padding:6px 8px;border:1px solid #444;border-radius:6px;background:#080808;color:#ddd;font-size:.5rem;box-shadow:0 8px 24px #000;opacity:0;pointer-events:none;transition:.12s;z-index:5}
 .ymm-icon-btn:hover::after{opacity:1}
-.ymm-dice-stage{height:210px;display:grid;place-items:center;perspective:900px;overflow:hidden;background:radial-gradient(circle,#292929 0,#151515 42%,#080808 76%);border:1px solid #303030}
+.ymm-dice-stage{height:260px;display:grid;place-items:center;perspective:900px;overflow:hidden;background:radial-gradient(ellipse at 50% 58%,#292929 0,#151515 48%,#080808 84%);border:1px solid #303030;position:relative}
 .ymm-die3d{position:relative;width:92px;height:92px;transform-style:preserve-3d;transform:rotateX(-18deg) rotateY(32deg)}
 .ymm-die3d .face{position:absolute;inset:0;border:2px solid #aaa;border-radius:14px;background:linear-gradient(145deg,#fff,#cfcfcf);color:#111;display:grid;place-items:center;font:700 2.1rem Rajdhani,sans-serif;box-shadow:inset 0 0 18px #777}
 .ymm-die3d .f1{transform:translateZ(46px)}.ymm-die3d .f2{transform:rotateY(90deg) translateZ(46px)}.ymm-die3d .f3{transform:rotateY(180deg) translateZ(46px)}.ymm-die3d .f4{transform:rotateY(-90deg) translateZ(46px)}.ymm-die3d .f5{transform:rotateX(90deg) translateZ(46px)}.ymm-die3d .f6{transform:rotateX(-90deg) translateZ(46px)}
@@ -7960,9 +7960,9 @@ window.toggleAmbientAudioLoop=function(){
 .ymm-dice-select select{width:100%;height:36px;border:1px solid #444;border-radius:7px;background:#151515;color:#fff;padding:0 8px}
 .ymm-dice-select #ymm-dice-roll{height:36px;min-width:100px;border:1px solid #ddd;border-radius:7px;background:#eee;color:#111;font-weight:800;letter-spacing:.08em;cursor:pointer}
 .ymm-dice-select #ymm-dice-roll:disabled,.ymm-dice-types button:disabled{opacity:.5;cursor:wait}
-.ymm-die-canvas{width:240px;height:210px;max-width:100%;filter:drop-shadow(0 16px 18px rgba(0,0,0,.75));transform-style:preserve-3d;backface-visibility:visible}
-.ymm-die-canvas.rolling{animation:ymmDiceThrow var(--ymm-dice-duration,1.8s) cubic-bezier(.12,.68,.18,1) both}
-@keyframes ymmDiceThrow{0%{transform:translateY(-56px) rotateX(0deg) rotateY(0deg) rotateZ(-20deg) scale(.55);filter:drop-shadow(0 34px 12px rgba(0,0,0,.28))}12%{transform:translateY(4px) rotateX(180deg) rotateY(120deg) rotateZ(80deg) scale(1.05)}26%{transform:translateY(-24px) rotateX(360deg) rotateY(260deg) rotateZ(190deg) scale(.94)}43%{transform:translateY(3px) rotateX(600deg) rotateY(470deg) rotateZ(320deg) scale(1.04)}61%{transform:translateY(-14px) rotateX(850deg) rotateY(690deg) rotateZ(470deg) scale(.98)}78%{transform:translateY(2px) rotateX(1040deg) rotateY(880deg) rotateZ(620deg) scale(1)}91%{transform:translateY(-4px) rotateX(1180deg) rotateY(1040deg) rotateZ(740deg) scale(1)}100%{transform:translateY(0) rotateX(1260deg) rotateY(1150deg) rotateZ(820deg) scale(1);filter:drop-shadow(0 16px 18px rgba(0,0,0,.72))}}
+.ymm-die-canvas{display:block;width:100%;height:100%;max-width:100%;outline:0}
+.ymm-dice-load-error{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#ddd;font-size:.72rem;line-height:1.5;background:#080808e8}
+.ymm-dice-load-error[hidden]{display:none}
 .ymm-compact-bars #tt2d-add-token{font-size:0!important}
 .ymm-compact-bars #tt2d-add-token::before{content:"＋";font-size:16px!important;line-height:34px}
 .ymm-dice-types button,.ymm-tool-side button,.ymm-tool-main button{border:1px solid #3a3a3a;border-radius:8px;background:#171717;color:#eee;padding:8px;cursor:pointer}
@@ -8020,6 +8020,7 @@ window.toggleAmbientAudioLoop=function(){
 (function(){
 "use strict";
 var diceRolling=false,diceRollTimer=null,selectedPhobiaName="";
+var diceThree=null,diceAnimationFrame=0,diceLastFrameAt=0,diceRollState=null,diceResizeObserver=null,diceLoadPromise=null;
 var phobiasText="Acrofobia (alturas),Aerofobia (voar),Agorafobia (lugares abertos),Aicmofobia (objetos pontiagudos),Algofobia (dor),Androfobia (homens),Antofobia (flores),Apifobia (abelhas),Araqunofobia (aranhas),Astrafobia (raios),Atazagorafobia (humilhacao),Automafobia (fogo),Autofobia (solidão),Aviatofobia (aviao),Batraquofobia (anfibios),Bibliofobia (livros),Brontofobia (trovao),Cacofobia (fealdade),Catagelofobia (ridiculo),Cenofobia (novidades),Claustrofobia (espacos fechados),Cleptofobia (roubar),Coulrofobia (palhacos),Cromatofobia (cores),Cronofobia (tempo),Dacnofobia (picadas),Decidofobia (decisoes),Demofobia (multidoes),Dentofobia (dentistas),Domatofobia (casas),Dromofobia (atravessar ruas),Eisoptrofobia (espelhos),Entomofobia (insetos),Enofobia (vinho),Ergofobia (trabalho),Escatofobia (fezes),Espectrofobia (espelhos ou fantasmas),Falacrofobia (calvicie),Fotofobia (luz),Gamofobia (casamento),Ginecofobia (mulheres),Globofobia (baloes),Glossofobia (falar em publico),Haematofobia (sangue),Helmintofobia (parasitas),Hematofobia (sangue),Hidrofobia (agua),Hipopotomonstrosesquipedaliofobia (palavras grandes),Hylophobia (florestas),Iatrofobia (medicos),Icnoofobia (rastros),Laliofobia (fala),Lecanofobia (loucas),Leukofobia (brancura),Limnofobia (lagos),Lilapsofobia (tempestades),Linonofobia (cordas),Macrofobia (esperar),Melanofobia (preto),Mikrofobia (microorganismos),Misofobia (germes),Mnemofobia (memorias),Necrofobia (mortos),Neofobia (novidade),Nomofobia (ficar sem celular),Nosocomefobia (hospitais),Nuctofobia (noite),Oenofobia (vinho),Ombrofobia (chuva),Onicofobia (unhas),Ornitofobia (aves),Pediofobia (bonecas),Peladofobia (careca),Piscifobia (peixes),Plutofobia (dinheiro),Pnigofobia (engasgo),Podofobia (pes),Pirofobia (fogo),Pluviofobia (chuva),Rupofobia (sujeira),Siderodromofobia (trens),Sociofobia (contato social),Somnifobia (dormir),Tafofobia (ser enterrado vivo),Tanatofobia (morte),Tafefobia (cemiterios),Teleofobia (certezas),Teniotofobia (tenias),Teratofobia (monstros),Tocofobia (parto),Tonitrofobia (trovao),Toxifobia (toxicidade),Traumatofobia (feridas),Tripofobia (padroes irregulares),Triskaidecafobia (numero 13),Venustrafobia (amigos),Xantofobia (amarelo),Xenofobia (estranhos),Zelofobia (zelo),Zoonomiafobia (animais),Ablutofobia (banhos),Acarofobia (acaros),Aeroacrofobia (voar em altura),Amaxofobia (dirigir),Apendicofobia (apendicite),Bacteriofobia (bacterias),Batofobia (profundidade),Ciberfobia (computadores),Cinefobia (filmes),Cistosofobia (bexiga),Cocofobia (mamilos),Cometofobia (cometas),Corofobia (dancas),Dendrofobia (arvores),Dorafobia (loja),Dorafobia (roupas),Dysmorfofobia (aparencia),Emetofobia (vomito),Fobofobia (medo),Frigofobia (frio),Germanofobia (Alemanha),Geliofobia (rir),Gynofobia (mulheres),Lactofobia (leite),Liftofobia (elevadores),Logofobia (palavras),Lutrafobia (lontras),Malaxofobia (amor),Metalfobia (metal),Musicofobia (musica),Ouranofobia (ceu),Pafobia (tudo),Panofobia (tudo),Pentherafobia (sogra),Phengofobia (dia),Pyrofobia (fogo),Ranidofobia (sapos),Selenofobia (lua),Sinistrofobia (sinistro),Trichofobia (cabelos),Tyrofobia (queijo),Verminofobia (vermes),Vestofobia (roupas),Zemmifobia (granizo),Eritrofobia (corar),Gefirofobia (pontes),Hafefobia (toque),Cromofobia (cor),Hippopotomonstrosequipedaliofobia (palavras longas)";
 var phobias=phobiasText.split(",").map(function(v){var m=v.match(/^(.+?) \((.+)\)$/);return m?{name:m[1].trim(),fear:m[2].trim()}:{name:v.trim(),fear:"medo especifico"}}).filter(function(v,i,a){return v.name&&a.findIndex(function(x){return x.name===v.name})===i});
 
@@ -8034,103 +8035,310 @@ function targetsMarkup(){
 }
 
 function openDiceTool(){
+ disposeDiceScene();
  var el=makeOverlay("ymm-dice-tool","MESA DE DADOS",'');
- el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" width="240" height="210" aria-label="Prévia do dado"></canvas></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-select"><label>FACES DO DADO<select id="ymm-dice-sides" aria-label="Quantidade de faces"></select></label><button type="button" id="ymm-dice-roll">GIRAR DADO</button></div><div class="ymm-dice-types"><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="50">d50</button><button data-d="100">d100</button></div></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
- el.querySelector("[data-close]").onclick=function(){el.classList.remove("open")};el.onclick=function(e){if(e.target===el)el.classList.remove("open")};
+ el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" aria-label="Dado tridimensional"></canvas><div class="ymm-dice-load-error" id="ymm-dice-load-error" hidden></div></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-select"><label>FACES DO DADO<select id="ymm-dice-sides" aria-label="Quantidade de faces"></select></label><button type="button" id="ymm-dice-roll">GIRAR DADO</button></div><div class="ymm-dice-types"><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="50">d50</button><button data-d="100">d100</button></div></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
+ var closeButton=el.querySelector("[data-close]");
+ closeButton.onclick=function(){el.classList.remove("open");disposeDiceScene()};
+ el.onclick=function(e){if(e.target===el){el.classList.remove("open");disposeDiceScene()}};
  var sides=el.querySelector("#ymm-dice-sides");
  for(var dieSides=2;dieSides<=100;dieSides++){var option=document.createElement("option");option.value=String(dieSides);option.textContent="D"+dieSides;sides.appendChild(option)}
- sides.value="6";
- sides.onchange=function(){drawProfessionalDie(document.getElementById("ymm-die-canvas"),Number(this.value),1,-.35,false);el.querySelector("#ymm-dice-result").textContent="D"+this.value};
+ sides.value="20";
+ sides.onchange=function(){if(diceThree)buildDiceMesh(Number(this.value),1);el.querySelector("#ymm-dice-result").textContent="D"+this.value};
  el.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){sides.value=b.dataset.d;rollProfessionalDie(Number(b.dataset.d))}});
  el.querySelector("#ymm-dice-roll").onclick=function(){rollProfessionalDie(Number(sides.value))};
  el.querySelectorAll("#ymm-dice-targets button").forEach(function(b){b.onclick=function(){el.querySelectorAll("#ymm-dice-targets button").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel")}});
  el.classList.add("open");
- drawProfessionalDie(document.getElementById("ymm-die-canvas"),6,1,-0.35,false);
+ ensureDiceThree().then(function(){if(!el.classList.contains("open"))return;createDiceScene(document.getElementById("ymm-die-canvas"));buildDiceMesh(Number(sides.value),Number(sides.value));startDiceRender()}).catch(function(error){console.error("[Dados 3D] Não foi possível iniciar o renderizador:",error);showDiceLoadError("Não foi possível carregar o motor 3D. Verifique a conexão e tente abrir os dados novamente.")});
 }
-function drawProfessionalDie(canvas,sides,value,angle,rolling){
- if(!canvas)return;
- var ctx=canvas.getContext("2d"),cx=120,cy=102;
- ctx.clearRect(0,0,240,210);
- var bounce=rolling?Math.sin(angle*3.1)*5:0;
- ctx.fillStyle="rgba(0,0,0,.6)";ctx.beginPath();ctx.ellipse(cx,179,66,9,0,0,Math.PI*2);ctx.fill();
- ctx.save();ctx.translate(0,bounce);ctx.lineJoin="miter";ctx.lineWidth=sides>20?1:3;
- var colors=["#fafafa","#d6d6d6","#b7b7b7","#ededed","#c4c4c4","#999"];
- function polygon(points,fill,stroke){
-  ctx.beginPath();points.forEach(function(p,i){if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])});
-  ctx.closePath();ctx.fillStyle=fill;ctx.strokeStyle=stroke||"#171717";ctx.fill();ctx.stroke();
- }
- function label(y,size,color){
-  ctx.fillStyle=color||"#111";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.font="900 "+size+"px Rajdhani, sans-serif";ctx.fillText(String(value),cx,y);
- }
- if(sides===2){
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(angle*.45);
-  ctx.beginPath();ctx.ellipse(0,0,82,55,0,0,Math.PI*2);ctx.fillStyle="#e9e9e9";ctx.strokeStyle="#111";ctx.lineWidth=4;ctx.fill();ctx.stroke();
-  ctx.beginPath();ctx.ellipse(-22,0,42,55,0,0,Math.PI*2);ctx.strokeStyle="#555";ctx.lineWidth=3;ctx.stroke();
-  ctx.restore();label(cy,45);
+function ensureDiceThree(){
+ if(window.THREE&&window.THREE.WebGLRenderer)return Promise.resolve(window.THREE);
+ if(diceLoadPromise)return diceLoadPromise;
+ if(typeof window.__ymmLoad3D!=="function")return Promise.reject(new Error("O carregador Three.js não está disponível."));
+ diceLoadPromise=window.__ymmLoad3D().then(function(){if(!window.THREE||!window.THREE.WebGLRenderer)throw new Error("Three.js carregou sem WebGLRenderer.");return window.THREE}).catch(function(error){diceLoadPromise=null;throw error});
+ return diceLoadPromise;
+}
+function showDiceLoadError(message){
+ var errorBox=document.getElementById("ymm-dice-load-error");if(!errorBox)return;
+ errorBox.textContent=message;errorBox.hidden=false;
+}
+function disposeDiceModel(){
+ if(!diceThree)return;
+ if(diceThree.root){diceThree.scene.remove(diceThree.root);diceThree.root.traverse(function(object){if(object.geometry)object.geometry.dispose();var materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(function(material){if(!material)return;if(material.map)material.map.dispose();material.dispose()})})}
+ diceThree.root=null;diceThree.faceNormals=[];diceThree.faceValues={};
+}
+function disposeDiceScene(){
+ if(diceRollTimer){clearTimeout(diceRollTimer);diceRollTimer=null}
+ diceRolling=false;diceRollState=null;
+ if(diceAnimationFrame){cancelAnimationFrame(diceAnimationFrame);diceAnimationFrame=0}
+ if(diceResizeObserver){diceResizeObserver.disconnect();diceResizeObserver=null}
+ if(diceThree){disposeDiceModel();diceThree.renderer.dispose();diceThree=null}
+}
+function createDiceScene(canvas){
+ if(!canvas||!window.THREE)return;
+ var THREE=window.THREE,stage=canvas.parentElement,width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
+ var renderer=new THREE.WebGLRenderer({canvas:canvas,alpha:true,antialias:true});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(width,height,false);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ if("outputEncoding" in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;
+ var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,width/height,.1,100);
+ camera.position.set(0,1.15,3.8);camera.lookAt(0,.05,0);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x35313a,.85));
+ var keyLight=new THREE.DirectionalLight(0xffedcf,1.75);keyLight.position.set(-3.2,5,4);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.near=.1;keyLight.shadow.camera.far=14;keyLight.shadow.bias=-.00025;scene.add(keyLight);
+ var fillLight=new THREE.DirectionalLight(0x9bbdff,.4);fillLight.position.set(3,2,-3);scene.add(fillLight);
+ var floorY=-1.05,floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x060608,emissive:0x020203,roughness:.96,metalness:.02}));
+ floor.rotation.x=-Math.PI/2;floor.position.y=floorY;floor.receiveShadow=true;scene.add(floor);
+ diceThree={renderer:renderer,scene:scene,camera:camera,stage:stage,root:null,faceNormals:[],faceValues:{},floorY:floorY,resizeObserver:null};
+ if(typeof ResizeObserver==="function"){diceResizeObserver=new ResizeObserver(function(){resizeDiceRenderer()});diceResizeObserver.observe(stage)}
+ resizeDiceRenderer();
+}
+function resizeDiceRenderer(){
+ if(!diceThree)return;
+ var width=Math.max(1,diceThree.stage.clientWidth),height=Math.max(1,diceThree.stage.clientHeight);
+ diceThree.renderer.setSize(width,height,false);diceThree.camera.aspect=width/height;diceThree.camera.updateProjectionMatrix();
+}
+function getDiceVertices(sides){
+ var vertices=[],phi=(1+Math.sqrt(5))/2;
+ function add(x,y,z){vertices.push(new window.THREE.Vector3(x,y,z))}
+ if(sides===4){
+  add(1,1,1);add(-1,-1,1);add(-1,1,-1);add(1,-1,-1);
  }else if(sides===6){
-  polygon([[68,67],[120,44],[172,67],[120,91]],"#fff");
-  polygon([[68,67],[120,91],[120,157],[68,133]],"#bdbdbd");
-  polygon([[120,91],[172,67],[172,133],[120,157]],"#e5e5e5");
-  label(116,38);
+  for(var x of [-1,1])for(var y of [-1,1])for(var z of [-1,1])add(x,y,z);
+ }else if(sides===8){
+  add(1,0,0);add(-1,0,0);add(0,1,0);add(0,-1,0);add(0,0,1);add(0,0,-1);
+ }else if(sides===12){
+  for(var a of [-1,1])for(var b of [-1,1])for(var c of [-1,1])add(a,b,c);
+  for(var d of [-1,1])for(var e of [-1,1]){add(0,d/phi,e*phi);add(d/phi,e*phi,0);add(d*phi,0,e/phi)}
+ }else if(sides===20){
+  for(var f of [-1,1])for(var g of [-1,1]){add(0,f,g*phi);add(f,g*phi,0);add(f*phi,0,g)}
+ }else if(sides===3){
+  for(var h=0;h<3;h++){var theta=h*Math.PI*2/3;add(Math.cos(theta),-.48,Math.sin(theta));add(Math.cos(theta),.48,Math.sin(theta))}
+ }else if(sides%2===0&&sides>=10){
+  var ring=sides/2;
+  for(var i=0;i<ring;i++){var angle=i*Math.PI*2/ring;add(Math.cos(angle),0,Math.sin(angle))}
+  add(0,.92,0);add(0,-.92,0);
  }else{
-  var vertices,facetCount;
-  if(sides===4){vertices=3;facetCount=3}
-  else if(sides===8){vertices=6;facetCount=6}
-  else if(sides===10){vertices=5;facetCount=5}
-  else if(sides===12){vertices=5;facetCount=5}
-  else if(sides===20){vertices=6;facetCount=6}
-  else{vertices=sides;facetCount=sides}
-  var radius=sides===4?72:sides===8?76:sides===10?74:sides===12?77:sides===20?79:Math.min(82,56+vertices*2);
-  var points=[];
-  for(var i=0;i<vertices;i++){
-   var a=(Math.PI*2*i/vertices)-Math.PI/2+(sides===10?Math.PI/5:0);
-   points.push([cx+Math.cos(a)*radius,cy+Math.sin(a)*radius*.83]);
-  }
-  var center=[cx,cy],offset=(Math.floor(Math.abs(angle)*1.7)%facetCount);
-  for(var j=0;j<facetCount;j++){
-   var a1=points[j%vertices],a2=points[(j+1)%vertices];
-   polygon([center,a1,a2],colors[(j+offset)%colors.length]);
-  }
-  ctx.beginPath();points.forEach(function(p,i){if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])});
-  ctx.closePath();ctx.lineWidth=4;ctx.strokeStyle="#111";ctx.stroke();
-  label(cy, sides>=20?34:39);
+  var baseCount=Math.max(3,sides-1);
+  for(var j=0;j<baseCount;j++){var baseAngle=j*Math.PI*2/baseCount;add(Math.cos(baseAngle),-.42,Math.sin(baseAngle))}
+  add(0,.94,0);
  }
- ctx.fillStyle="#111";ctx.textAlign="center";ctx.textBaseline="middle";
- ctx.font="700 12px 'Share Tech Mono',monospace";ctx.fillText("D"+sides,cx,cy+49);
- ctx.restore();
+ var maxRadius=0;vertices.forEach(function(point){maxRadius=Math.max(maxRadius,point.length())});
+ var scale=.86/maxRadius;vertices.forEach(function(point){point.multiplyScalar(scale)});
+ return vertices;
 }
-function finishProfessionalDie(canvas,sides,value,angle){
+function getConvexDiceFaces(vertices){
+ var center=new window.THREE.Vector3();vertices.forEach(function(point){center.add(point)});center.multiplyScalar(1/vertices.length);
+ var faces=[],seen=Object.create(null),epsilon=1e-5;
+ for(var i=0;i<vertices.length-2;i++)for(var j=i+1;j<vertices.length-1;j++)for(var k=j+1;k<vertices.length;k++){
+  var normal=new window.THREE.Vector3().subVectors(vertices[j],vertices[i]).cross(new window.THREE.Vector3().subVectors(vertices[k],vertices[i]));
+  if(normal.lengthSq()<epsilon)continue;normal.normalize();
+  var plane=normal.dot(vertices[i]),positive=false,negative=false;
+  for(var n=0;n<vertices.length;n++){var distance=normal.dot(vertices[n])-plane;if(distance>epsilon)positive=true;else if(distance< -epsilon)negative=true;if(positive&&negative)break}
+  if(positive&&negative)continue;
+  if(normal.dot(new window.THREE.Vector3().subVectors(vertices[i],center))<0)normal.negate();
+  plane=normal.dot(vertices[i]);
+  var indices=[];
+  for(var p=0;p<vertices.length;p++)if(Math.abs(normal.dot(vertices[p])-plane)<epsilon)indices.push(p);
+  if(indices.length<3)continue;
+  var key=indices.slice().sort(function(a,b){return a-b}).join(",");
+  if(seen[key])continue;seen[key]=true;
+  var faceCenter=new window.THREE.Vector3();indices.forEach(function(index){faceCenter.add(vertices[index])});faceCenter.multiplyScalar(1/indices.length);
+  var axisU=new window.THREE.Vector3().subVectors(vertices[indices[0]],faceCenter).normalize(),axisV=new window.THREE.Vector3().crossVectors(normal,axisU).normalize();
+  indices.sort(function(a,b){
+   var va=new window.THREE.Vector3().subVectors(vertices[a],faceCenter),vb=new window.THREE.Vector3().subVectors(vertices[b],faceCenter);
+   return Math.atan2(va.dot(axisV),va.dot(axisU))-Math.atan2(vb.dot(axisV),vb.dot(axisU));
+  });
+  faces.push({indices:indices,normal:normal});
+ }
+ return faces;
+}
+function getGeodesicDice(sides){
+ var THREE=window.THREE,vertices=getDiceVertices(20),faces=getConvexDiceFaces(vertices).map(function(face){return face.indices}),midpointCache=Object.create(null);
+ function midpoint(a,b){
+  var key=[a,b].sort(function(x,y){return x-y}).join(":");
+  if(midpointCache[key]!==undefined)return midpointCache[key];
+  var point=vertices[a].clone().add(vertices[b]).multiplyScalar(.5).normalize().multiplyScalar(.86);
+  midpointCache[key]=vertices.length;vertices.push(point);return midpointCache[key];
+ }
+ if(sides>80){
+  var subdivided=[];
+  faces.forEach(function(face){
+   var a=face[0],b=face[1],c=face[2],ab=midpoint(a,b),bc=midpoint(b,c),ca=midpoint(c,a);
+   subdivided.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]);
+  });
+  faces=subdivided;
+ }
+ var edges=[],edgeSeen=Object.create(null);
+ faces.forEach(function(face){for(var i=0;i<face.length;i++){var a=face[i],b=face[(i+1)%face.length],key=[a,b].sort(function(x,y){return x-y}).join(":");if(!edgeSeen[key]){edgeSeen[key]=true;edges.push([a,b])}}});
+ var splitCount=(sides-faces.length)/2;
+ for(var split=0;split<splitCount;split++){
+  var edge=edges[Math.floor((split+.5)*edges.length/splitCount)],a=edge[0],b=edge[1],middle=vertices.length;
+  vertices.push(vertices[a].clone().add(vertices[b]).multiplyScalar(.5).normalize().multiplyScalar(.86));
+  var replacement=[];
+  faces.forEach(function(face){
+   var found=false;
+   for(var i=0;i<3;i++){
+    var first=face[i],second=face[(i+1)%3],opposite=face[(i+2)%3];
+    if((first===a&&second===b)||(first===b&&second===a)){replacement.push([first,middle,opposite],[middle,second,opposite]);found=true;break}
+   }
+   if(!found)replacement.push(face);
+  });
+  faces=replacement;
+ }
+ var center=new THREE.Vector3();vertices.forEach(function(point){center.add(point)});center.multiplyScalar(1/vertices.length);
+ return{vertices:vertices,faces:faces.map(function(indices){
+  var a=vertices[indices[0]],b=vertices[indices[1]],c=vertices[indices[2]],normal=new THREE.Vector3().subVectors(b,a).cross(new THREE.Vector3().subVectors(c,a)).normalize(),faceCenter=new THREE.Vector3().add(a).add(b).add(c).multiplyScalar(1/3);
+  if(normal.dot(new THREE.Vector3().subVectors(faceCenter,center))<0){indices=indices.slice().reverse();normal.negate()}
+  return{indices:indices,normal:normal};
+ })};
+}
+function makeDiceFaceAtlas(sides,faceValues,columns,rows){
+ var canvas=document.createElement("canvas"),size=1024,cellW=size/columns,cellH=cellW;
+ canvas.width=size;canvas.height=Math.ceil(cellH*rows);
+ var context=canvas.getContext("2d");
+ for(var i=0;i<faceValues.length;i++){
+  var x=(i%columns)*cellW,y=Math.floor(i/columns)*cellH;
+  var label=faceValues[i];if(label==null)continue;
+  context.textAlign="center";context.textBaseline="middle";context.lineJoin="round";
+  var fontScale=sides>=100?.25:sides>=50?.3:.42;
+  context.font="900 "+Math.floor(Math.min(cellW*fontScale,cellH*fontScale,76))+"px Georgia,serif";
+  context.lineWidth=Math.max(2,cellW*.025);context.strokeStyle="rgba(255,255,255,.92)";context.strokeText(String(label),x+cellW/2,y+cellH*.47,cellW*.78);
+  context.fillStyle="#171614";context.shadowColor="rgba(0,0,0,.26)";context.shadowBlur=Math.max(1,cellW*.012);context.shadowOffsetY=Math.max(1,cellW*.008);context.fillText(String(label),x+cellW/2,y+cellH*.47,cellW*.78);
+  context.shadowColor="transparent";context.shadowBlur=0;context.shadowOffsetY=0;
+  context.fillStyle="rgba(28,27,25,.76)";context.font="700 "+Math.floor(Math.min(cellW*.1,16))+"px Arial,sans-serif";context.fillText("D"+sides,x+cellW/2,y+cellH*.82,cellW*.72);
+ }
+ var texture=new window.THREE.CanvasTexture(canvas);texture.needsUpdate=true;if(window.THREE.sRGBEncoding)texture.encoding=window.THREE.sRGBEncoding;texture.anisotropy=Math.min(8,diceThree.renderer.capabilities.getMaxAnisotropy());return texture;
+}
+function buildDiceMesh(sides,previewValue){
+ if(!diceThree)return;
+ disposeDiceModel();
+ var THREE=window.THREE,root=new THREE.Group(),faceNormals=[],faceValues={},model=sides>=22&&sides%2===0?getGeodesicDice(sides):null,vertices=model?model.vertices:getDiceVertices(sides);
+ if(sides===2){
+  var coin=new THREE.Mesh(new THREE.CylinderGeometry(.76,.76,.16,64,1,false),new THREE.MeshStandardMaterial({color:0xc2bdb2,metalness:.72,roughness:.28}));
+  coin.castShadow=true;coin.receiveShadow=true;root.add(coin);
+  [1,2].forEach(function(value,index){
+   var labelCanvas=document.createElement("canvas");labelCanvas.width=labelCanvas.height=256;var labelContext=labelCanvas.getContext("2d");
+   labelContext.fillStyle="#c6c1b6";labelContext.fillRect(0,0,256,256);labelContext.strokeStyle="#5c5547";labelContext.lineWidth=10;labelContext.beginPath();labelContext.arc(128,128,112,0,Math.PI*2);labelContext.stroke();labelContext.fillStyle="#211d19";labelContext.font="bold 150px Georgia";labelContext.textAlign="center";labelContext.textBaseline="middle";labelContext.fillText(String(value),128,128);
+   var texture=new THREE.CanvasTexture(labelCanvas),face=new THREE.Mesh(new THREE.CircleGeometry(.65,64),new THREE.MeshStandardMaterial({map:texture,metalness:.42,roughness:.32,side:THREE.DoubleSide}));
+   face.rotation.x=index===0?-Math.PI/2:Math.PI/2;face.position.y=index===0?.082:-.082;root.add(face);faceNormals.push(new THREE.Vector3(0,index===0?1:-1,0));faceValues[value]=index;
+  });
+ }else{
+  var faces=model?model.faces:getConvexDiceFaces(vertices);
+  if(sides===3){
+   var sideFaces=faces.map(function(face,index){return{face:face,index:index}}).filter(function(item){return item.face.indices.length===4});
+   var values=faces.map(function(_,index){return index});
+   sideFaces.forEach(function(item,index){values[item.index]=index+1});
+   faces.forEach(function(face,index){if(face.indices.length===3)values[index]=null});
+  }else var values=faces.map(function(_,index){return index+1});
+  if(sides!==3&&faces.length!==sides){throw new Error("A geometria do d"+sides+" gerou "+faces.length+" faces, não "+sides+".")}
+  var columns=Math.ceil(Math.sqrt(faces.length)),rows=Math.ceil(faces.length/columns),texture=makeDiceFaceAtlas(sides,values,columns,rows);
+  var positions=[],overlayPositions=[],uvs=[],edgeMap=Object.create(null);
+  faces.forEach(function(face,faceIndex){
+   var polygon=face.indices.map(function(index){return vertices[index]}),center=new THREE.Vector3();polygon.forEach(function(point){center.add(point)});center.multiplyScalar(1/polygon.length);
+   var axisU=new THREE.Vector3().subVectors(polygon[0],center).normalize(),axisV=new THREE.Vector3().crossVectors(face.normal,axisU).normalize(),coords=polygon.map(function(point){var delta=new THREE.Vector3().subVectors(point,center);return{x:delta.dot(axisU),y:delta.dot(axisV)}}),minX=Math.min.apply(null,coords.map(function(point){return point.x})),maxX=Math.max.apply(null,coords.map(function(point){return point.x})),minY=Math.min.apply(null,coords.map(function(point){return point.y})),maxY=Math.max.apply(null,coords.map(function(point){return point.y}));
+   var cellX=faceIndex%columns,cellY=Math.floor(faceIndex/columns),u0=(cellX+.08)/columns,u1=(cellX+.92)/columns,v0=1-(cellY+.92)/rows,v1=1-(cellY+.08)/rows;
+   function uv(point){var nx=maxX===minX?.5:(point.x-minX)/(maxX-minX),ny=maxY===minY?.5:(point.y-minY)/(maxY-minY);return[u0+(u1-u0)*nx,v0+(v1-v0)*ny]}
+   var centerUv=uv({x:0,y:0}),offset=face.normal.clone().multiplyScalar(.006);
+   for(var tri=0;tri<polygon.length;tri++){
+    var first=polygon[tri],second=polygon[(tri+1)%polygon.length];
+    positions.push(center.x,center.y,center.z,first.x,first.y,first.z,second.x,second.y,second.z);
+    overlayPositions.push(center.x+offset.x,center.y+offset.y,center.z+offset.z,first.x+offset.x,first.y+offset.y,first.z+offset.z,second.x+offset.x,second.y+offset.y,second.z+offset.z);
+    var firstUv=uv(coords[tri]),secondUv=uv(coords[(tri+1)%polygon.length]);
+    uvs.push(centerUv[0],centerUv[1],firstUv[0],firstUv[1],secondUv[0],secondUv[1]);
+    var edgeKey=[face.indices[tri],face.indices[(tri+1)%polygon.length]].sort(function(a,b){return a-b}).join(":");
+    if(!edgeMap[edgeKey])edgeMap[edgeKey]=[first,second];
+   }
+   var value=values[faceIndex];if(value!=null){faceNormals.push(face.normal.clone());faceValues[value]=faceNormals.length-1}
+  });
+  var geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.computeVertexNormals();
+  var body=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0xe8e2d6,roughness:.34,metalness:.08,flatShading:true,side:THREE.DoubleSide}));body.castShadow=true;body.receiveShadow=true;root.add(body);
+  var labelGeometry=new THREE.BufferGeometry();labelGeometry.setAttribute("position",new THREE.Float32BufferAttribute(overlayPositions,3));labelGeometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));labelGeometry.computeVertexNormals();
+  var labels=new THREE.Mesh(labelGeometry,new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,side:THREE.DoubleSide,toneMapped:false}));labels.renderOrder=1;root.add(labels);
+  var edgePositions=[];Object.keys(edgeMap).forEach(function(key){var edge=edgeMap[key];edgePositions.push(edge[0].x,edge[0].y,edge[0].z,edge[1].x,edge[1].y,edge[1].z)});
+  var edgeGeometry=new THREE.BufferGeometry();edgeGeometry.setAttribute("position",new THREE.Float32BufferAttribute(edgePositions,3));
+  var edgeLines=new THREE.LineSegments(edgeGeometry,new THREE.LineBasicMaterial({color:0x332e27,transparent:true,opacity:.75}));edgeLines.renderOrder=2;root.add(edgeLines);
+ }
+ diceThree.scene.add(root);
+ var initialFace=faceValues[previewValue]===undefined?0:faceValues[previewValue],normal=faceNormals[initialFace]||new THREE.Vector3(0,1,0),targetQuaternion=new THREE.Quaternion().setFromUnitVectors(normal,new THREE.Vector3(0,1,0));
+ root.quaternion.copy(targetQuaternion);
+ if(sides===2&&previewValue===2)root.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI);
+ root.position.set(0,0,0);
+ var box=new THREE.Box3().setFromObject(root),minY=box.min.y;root.position.set(0,diceThree.floorY-minY+.018,0);
+ diceThree.root=root;diceThree.faceNormals=faceNormals;diceThree.faceValues=faceValues;
+}
+function startDiceRender(){
+ if(!diceThree||diceAnimationFrame)return;
+ diceLastFrameAt=performance.now();
+ function frame(now){
+  diceAnimationFrame=0;if(!diceThree)return;
+  var dt=Math.min(.04,Math.max(0,(now-diceLastFrameAt)/1000));diceLastFrameAt=now;
+  if(diceRollState)updateDiceRoll(now,dt);
+  diceThree.renderer.render(diceThree.scene,diceThree.camera);
+  diceAnimationFrame=requestAnimationFrame(frame);
+ }
+ diceAnimationFrame=requestAnimationFrame(frame);
+}
+function updateDiceRoll(now,dt){
+ var roll=diceRollState;if(!roll||!diceThree||!diceThree.root)return;
+ var progress=Math.min(1,(now-roll.start)/roll.duration),root=diceThree.root;
+ if(progress<.72){
+  var damping=1-progress*.78;root.rotateX(roll.spin.x*dt*damping);root.rotateY(roll.spin.y*dt*damping);root.rotateZ(roll.spin.z*dt*damping);
+  root.position.y=roll.startY+Math.abs(Math.sin(progress*Math.PI*5.2))*.72*(1-progress*.72);
+ }else{
+  if(!roll.settleFrom)roll.settleFrom=root.quaternion.clone();
+  var settle=Math.min(1,(progress-.72)/.28),ease=settle*settle*(3-2*settle);
+  root.quaternion.slerpQuaternions(roll.settleFrom,roll.targetQuaternion,ease);
+  root.position.y=roll.startY+(roll.restY-roll.startY)*ease;
+ }
+ if(progress>=1){
+  root.quaternion.copy(roll.targetQuaternion);root.position.y=roll.restY;diceRollState=null;diceRolling=false;
+  var canvas=document.getElementById("ymm-die-canvas"),value=roll.value,sides=roll.sides;
+  if(canvas)finishProfessionalDie(canvas,sides,value,0);
+  document.querySelectorAll("#ymm-dice-tool [data-d],#ymm-dice-roll,#ymm-dice-sides").forEach(function(button){button.disabled=false});
+ }
+}
+function finishProfessionalDie(canvas,sides,value){
  var target=document.querySelector("#ymm-dice-targets button.sel"),name=target&&target.textContent.trim()||"Todos";
  var roll={expr:"1d"+sides,total:value,result:value,sender:(window.currentUser&&currentUser.username)||"Mestre",target:name,time:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit","minute":"2-digit"}),isCrit:value===sides,isFail:sides===20&&value===1};
  if(typeof pushRoll==="function")pushRoll(roll);
  if(typeof liveSession==="object"&&liveSession&&typeof pushChatMsg==="function")pushChatMsg({type:"dice",text:"🎲 **"+esc(name)+"** rolou 1d"+sides+" → **"+value+"**"});
 }
 function rollProfessionalDie(sides){
- var canvas=document.getElementById("ymm-die-canvas"),out=document.getElementById("ymm-dice-result");
- if(!canvas||diceRolling)return;
+ var out=document.getElementById("ymm-dice-result");
+ if(!document.getElementById("ymm-die-canvas")||diceRolling)return;
  if(!Number.isInteger(sides)||sides<2||sides>100){showToast("Escolha um dado entre d2 e d100.","warn");return}
- var value=Math.floor(Math.random()*sides)+1,frameCount=sides,frame=0,angle=-0.2;
- var duration=Math.max(1500,sides*20),interval=Math.max(20,Math.round(duration/frameCount));
+ diceRolling=true;
+ ensureDiceThree().then(function(){
+  if(!diceThree){createDiceScene(document.getElementById("ymm-die-canvas"));buildDiceMesh(sides,1)}
+  if(!diceThree||!diceThree.root){diceRolling=false;return}
+  if(Number(document.getElementById("ymm-dice-sides").value)!==sides){document.getElementById("ymm-dice-sides").value=String(sides);buildDiceMesh(sides,1)}
+  beginProfessionalDieRoll(sides);
+ }).catch(function(error){diceRolling=false;console.error("[Dados 3D] Falha ao iniciar a rolagem:",error);showDiceLoadError("O dado 3D não carregou. Verifique a conexão e abra a ferramenta novamente.")});
+}
+function beginProfessionalDieRoll(sides){
+ var out=document.getElementById("ymm-dice-result"),value=Math.floor(Math.random()*sides)+1,frameCount=sides,frame=0;
+ var duration=Math.max(1900,Math.min(3800,sides*25)),interval=duration/frameCount;
  var frames=Array.from({length:frameCount},function(_,i){return i+1});
  for(var i=frames.length-1;i>0;i--){var swap=Math.floor(Math.random()*(i+1)),temp=frames[i];frames[i]=frames[swap];frames[swap]=temp}
  var finalIndex=frames.indexOf(value),last=frames[frames.length-1];frames[frames.length-1]=value;frames[finalIndex]=last;
- diceRolling=true;canvas.classList.remove("rolling");canvas.style.setProperty("--ymm-dice-duration",(duration/1000)+"s");
- void canvas.offsetWidth;canvas.classList.add("rolling");
+ buildDiceMesh(sides,value);
+ var THREE=window.THREE,faceIndex=diceThree.faceValues[value],faceNormal=diceThree.faceNormals[faceIndex]||new THREE.Vector3(0,1,0);
+ var targetQuaternion=new THREE.Quaternion().setFromUnitVectors(faceNormal,new THREE.Vector3(0,1,0));
+ targetQuaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.random()*Math.PI*2));
+ var root=diceThree.root;root.quaternion.copy(targetQuaternion);root.position.set(0,0,0);
+ var rotatedBox=new THREE.Box3().setFromObject(root),restY=diceThree.floorY-rotatedBox.min.y+.018;
+ root.quaternion.setFromEuler(new THREE.Euler(Math.random()*Math.PI*2,Math.random()*Math.PI*2,Math.random()*Math.PI*2));
+ root.position.y=1.48;
+ diceRollState={start:performance.now(),duration:duration,startY:root.position.y,restY:restY,targetQuaternion:targetQuaternion,spin:{x:8+Math.random()*6,y:9+Math.random()*6,z:7+Math.random()*6},value:value,sides:sides,settleFrom:null};
+ startDiceRender();
  document.querySelectorAll("#ymm-dice-tool [data-d],#ymm-dice-roll,#ymm-dice-sides").forEach(function(button){button.disabled=true});
  out&&(out.textContent="—");
  function nextFrame(){
+  if(!diceRolling)return;
   frame++;
   var shown=frames[frame-1];
-  angle+=0.72+(frameCount>20?.08:0);
-  drawProfessionalDie(canvas,sides,shown,angle,frame<frameCount);
   if(out)out.textContent=shown;
-  if(frame<frameCount) diceRollTimer=setTimeout(nextFrame,interval);
-  else{
-   diceRolling=false;canvas.classList.remove("rolling");
-   document.querySelectorAll("#ymm-dice-tool [data-d],#ymm-dice-roll,#ymm-dice-sides").forEach(function(button){button.disabled=false});
-   finishProfessionalDie(canvas,sides,value,angle);
-  }
+  if(frame<frameCount)diceRollTimer=setTimeout(nextFrame,interval);
  }
  nextFrame();
 }
@@ -8377,5 +8585,93 @@ setInterval(function(){installCompactTools();injectFichaPhobia();installCallGame
 installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForCall();
 })();
 </script>
+<style id="ymm-call-pixel-icons">
+#call-controls .call-ctrl-btn,#call-controls .call-end-btn{
+  position:relative;
+  display:flex;
+  flex:0 0 52px;
+  width:52px!important;
+  height:52px!important;
+  align-items:center;
+  justify-content:center;
+  overflow:visible;
+  border:3px solid #53565d!important;
+  border-radius:0!important;
+  background-color:#292a2d!important;
+  box-shadow:inset 3px 3px #ffffff13,3px 3px 0 #08080b!important;
+  color:transparent!important;
+  font-size:0!important;
+  line-height:0!important;
+  image-rendering:pixelated;
+}
+#call-controls .call-ctrl-btn::before,#call-controls .call-end-btn::before{
+  content:"";
+  display:block;
+  width:36px;
+  height:36px;
+  background-image:var(--ymm-call-pixel-icon);
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:contain;
+  image-rendering:pixelated;
+  filter:drop-shadow(2px 2px 0 #08080b);
+}
+#call-controls .call-ctrl-btn.active:not(#ctrl-mic){border-color:#819b77!important;background-color:#1b3020!important}
+#call-controls .call-ctrl-btn.off{border-color:#a34a4e!important;background-color:#452125!important}
+#call-controls .call-ctrl-btn.off::after{
+  content:"";
+  position:absolute;
+  z-index:1;
+  inset:10px;
+  background:#ed454b;
+  clip-path:polygon(76% 0,96% 0,24% 100%,4% 100%);
+  filter:drop-shadow(1px 1px #111);
+}
+#call-controls .call-end-btn{
+  border-color:#ff5658!important;
+  background-color:#df242c!important;
+}
+#call-controls .call-ctrl-pill{
+  min-height:52px;
+  border:3px solid #53565d;
+  border-radius:0!important;
+  background:#292a2d;
+  box-shadow:inset 3px 3px #ffffff13,3px 3px 0 #08080b;
+}
+#call-controls .call-ctrl-pill.active{
+  border-color:#83a979;
+  background:#17331e;
+}
+#call-controls .call-ctrl-pill.off{
+  border-color:#a34a4e;
+  background:#452125;
+}
+#call-controls .call-ctrl-pill .call-ctrl-btn{
+  flex-basis:46px;
+  width:46px!important;
+  height:46px!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#call-controls .call-ctrl-chevron{
+  width:20px;
+  height:46px;
+  border-left:2px solid #101116;
+  border-radius:0!important;
+  color:#b6c5ae;
+  font-size:.72rem;
+}
+#call-controls .call-ctrl-chevron:hover{color:#fff;background:#ffffff0b}
+#call-controls #ctrl-mic{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101213' d='M12 2h8v2h3v14h-2v3h-3v3h5v3h-6v3h-4v-3H7v-3h6v-3h-3v-3H8V4h4z'/%3E%3Cpath fill='%23e4e6dc' d='M13 5h6v12h-6z'/%3E%3Cpath fill='%239ca69c' d='M12 7h2v2h-2zm5 0h2v2h-2zm-5 4h2v2h-2zm5 0h2v2h-2z'/%3E%3Cpath fill='%23d1d9cb' d='M10 19h2v2h-2zm10 0h2v2h-2zm-4 5h2v3h-2zm-7 5h14v2H9z'/%3E%3C/svg%3E")}
+#call-controls #ctrl-cam{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101215' d='M3 8h4V5h18v3h4v18H3z'/%3E%3Cpath fill='%23aab3b4' d='M6 9h20v14H6z'/%3E%3Cpath fill='%23777f86' d='M7 7h17v2H7zm0 17h18v1H7z'/%3E%3Cpath fill='%2323272d' d='M12 11h8v2h3v8h-3v2h-8v-2H9v-8h3z'/%3E%3Cpath fill='%235b6572' d='M13 13h6v2h2v4h-2v2h-6v-2h-2v-4h2z'/%3E%3Cpath fill='%23171a20' d='M14 14h4v2h2v3h-2v2h-4v-2h-2v-3h2z'/%3E%3Cpath fill='%23e54842' d='M5 10h3v3H5zM24 20h2v2h-2z'/%3E%3C/svg%3E")}
+#call-controls #ctrl-deafen{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101316' d='M5 16v-4h2V8h3V5h4V3h5v2h4v3h3v4h2v11h-2v3h-5v-2h-2v-8h2v-5h-2V9h-8v2H9v5h2v8H9v2H4v-3H3v-7z'/%3E%3Cpath fill='%23d5d9d4' d='M7 15h3v9H7zm15 0h3v9h-3z'/%3E%3Cpath fill='%238e9999' d='M8 11h2v4H8zm14 0h2v4h-2zM12 6h8v2h-8z'/%3E%3Cpath fill='%23f0f0e9' d='M8 17h1v5H8zm15 0h1v5h-1z'/%3E%3C/svg%3E")}
+#call-controls #ctrl-screen{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101214' d='M7 2h14l7 7v21H7z'/%3E%3Cpath fill='%23e2dcc7' d='M9 4h11v7h6v17H9z'/%3E%3Cpath fill='%23b5ad98' d='M20 4v7h6z'/%3E%3Cpath fill='%23635f57' d='M12 14h11v2H12zm0 4h12v2H12zm0 4h12v2H12zm0 4h6v2h-6z'/%3E%3C/svg%3E")}
+#call-controls #ctrl-tabletop{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101316' d='M3 6h26v20H3z'/%3E%3Cpath fill='%23f0e6ce' d='M6 4h20v3h3v17h-3v3H6v-3H3V7h3z'/%3E%3Cpath fill='%230e76bd' d='M7 8h18v15H7z'/%3E%3Cpath fill='%2331bd59' d='M9 9h6v3h-2v3h-3v3H7v-5h2zm8 1h3v3h4v3h-4v3h-3v-3h-3v-3h3zm-5 9h4v3h-4z'/%3E%3Cpath fill='%239be274' d='M10 10h3v2h-3zm8 7h3v2h-3z'/%3E%3C/svg%3E")}
+#call-controls #ctrl-more{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23c7dedb' d='M4 13h6v6H4zm11 0h6v6h-6zm11 0h6v6h-6z'/%3E%3Cpath fill='%236b9292' d='M5 18h6v2H5zm11 0h6v2h-6zm11 0h6v2h-6z'/%3E%3C/svg%3E")}
+#call-controls .call-activity-open{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101318' d='M7 8h18l4 4v9l-4 5h-5l-3-4h-2l-3 4H7l-4-5v-9z'/%3E%3Cpath fill='%234b4e5b' d='M8 10h16l3 3v7l-3 4h-4l-3-4h-4l-3 4H8l-3-4v-7z'/%3E%3Cpath fill='%2313161b' d='M8 14h3v-3h3v3h3v3h-3v3h-3v-3H8z'/%3E%3Cpath fill='%2348d35b' d='M21 12h3v3h-3z'/%3E%3Cpath fill='%2335aafa' d='M24 16h3v3h-3z'/%3E%3Cpath fill='%23f4cf47' d='M20 20h3v3h-3z'/%3E%3Cpath fill='%23e84a45' d='M17 11h3v3h-3z'/%3E%3C/svg%3E")}
+#call-controls .call-ctrl-btn:not(#ctrl-mic):not(#ctrl-cam):not(#ctrl-deafen):not(#ctrl-screen):not(#ctrl-tabletop):not(#ctrl-more){--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23d8e6e2' d='M6 5h20v22H6z'/%3E%3Cpath fill='%23101417' d='M4 3h24v2H4zm0 24h24v2H4z'/%3E%3Cpath fill='%2362cae8' d='M9 9h4v4H9zm10 0h4v4h-4z'/%3E%3C/svg%3E")}
+#call-controls .call-end-btn{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101214' d='M12 3h8v2h4v3h3v5h-4v-2h-3v2h-2v5h2v2h3v-2h4v6h-3v3h-4v2h-8v-2H8v-3H5v-6h4v2h3v-2h2v-5h-2v-2H9v2H5V9h3V6h4z'/%3E%3Cpath fill='%23f2e9d7' d='M12 6h8v2h4v4h-4v-2h-2v3h-4v-3h-2v-2H9V8h3zm-3 14h3v-2h4v2h2v3h2v2h4v1h-4v2h-8v-2H8v-3H5v-3h4z'/%3E%3Cpath fill='%23dd3b40' d='M23 18h4v4h-4zm-4 4h4v4h-4zm-5 4h5v3h-5z'/%3E%3C/svg%3E")}
+</style>
 </body>
 </html>
