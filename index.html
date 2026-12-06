@@ -3259,6 +3259,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <canvas id="qdt-die-canvas" aria-label="Animação tridimensional do dado"></canvas>
       <output id="qdt-roll-result">ESCOLHA UM DADO</output>
     </div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(2)" title="1d2">d2</div>
     <div class="qdt-die" onclick="rollProfessionalCornerDie(4)" title="1d4">d4</div>
     <div class="qdt-die" onclick="rollProfessionalCornerDie(6)" title="1d6">d6</div>
     <div class="qdt-die" onclick="rollProfessionalCornerDie(8)" title="1d8">d8</div>
@@ -8345,7 +8346,7 @@ function openDiceTool(){
  if(diceRolling){showToast("Aguarde a rolagem atual terminar.","warn");return Promise.resolve(null)}
  disposeDiceScene();
  var el=makeOverlay("ymm-dice-tool","MESA DE DADOS",'');
- el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" aria-label="Dado tridimensional"></canvas><div class="ymm-dice-load-error" id="ymm-dice-load-error" hidden></div></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-select"><label>FACES DO DADO<select id="ymm-dice-sides" aria-label="Quantidade de faces"></select></label><button type="button" id="ymm-dice-roll">GIRAR DADO</button></div><div class="ymm-dice-types"><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="50">d50</button><button data-d="100">d100</button></div><button type="button" class="ymm-dice-sound" id="ymm-dice-sound"></button></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
+ el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" aria-label="Dado tridimensional"></canvas><div class="ymm-dice-load-error" id="ymm-dice-load-error" hidden></div></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-select"><label>FACES DO DADO<select id="ymm-dice-sides" aria-label="Quantidade de faces"></select></label><button type="button" id="ymm-dice-roll">GIRAR DADO</button></div><div class="ymm-dice-types"><button data-d="2">d2</button><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="50">d50</button><button data-d="100">d100</button></div><button type="button" class="ymm-dice-sound" id="ymm-dice-sound"></button></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
  var closeButton=el.querySelector("[data-close]");
  closeButton.onclick=function(){el.classList.remove("open");disposeDiceScene()};
  el.onclick=function(e){if(e.target===el){el.classList.remove("open");disposeDiceScene()}};
@@ -8953,10 +8954,42 @@ window.rollProfessionalCornerDie=function(sides){
  if(typeof window._runWhenAuthReady==="function")return window._runWhenAuthReady(roll);
  return roll();
 };
+function rollTimestamp(roll){
+ var value=roll&&((roll.ts!==undefined&&roll.ts!==null&&roll.ts!=="")?roll.ts:(roll.timestamp||roll.createdAt||roll.at));
+ if(value&&typeof value==="object"&&Number.isFinite(Number(value.seconds)))value=Number(value.seconds)*1000;
+ if(value!==undefined&&value!==null&&value!==""){
+  var numeric=Number(value),parsed=Number.isFinite(numeric)?(numeric<1000000000000?numeric*1000:numeric):new Date(value).getTime();
+  if(Number.isFinite(parsed)&&parsed>0)return parsed;
+ }
+ if(roll&&roll.date){
+  var dateMatch=String(roll.date).match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if(dateMatch){
+   var date=new Date(Number(dateMatch[3]),Number(dateMatch[2])-1,Number(dateMatch[1]));
+   var timeMatch=String(roll.time||"").match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+   if(timeMatch)date.setHours(Number(timeMatch[1]),Number(timeMatch[2]),Number(timeMatch[3]||0));
+   return date.getTime();
+  }
+  var dateValue=new Date(roll.date).getTime();if(Number.isFinite(dateValue))return dateValue;
+ }
+ if(roll&&roll.id){
+  var idPrefix=String(roll.id).slice(0,8),idTimestamp=/^[0-9a-z]{8}$/i.test(idPrefix)?parseInt(idPrefix,36):NaN;
+  if(Number.isFinite(idTimestamp)&&idTimestamp>=Date.UTC(2000,0,1)&&idTimestamp<=Date.now()+86400000)return idTimestamp;
+ }
+ return 0;
+}
 function formatRollTime(roll){
- if(roll.time)return roll.time;
- if(roll.ts)return new Date(roll.ts).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
- return "--:--";
+ var timestamp=rollTimestamp(roll),date=timestamp?new Date(timestamp):null;
+ if(date)return date.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"})+" às "+date.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ return roll&&roll.time?"DATA NÃO REGISTRADA · "+roll.time:"DATA NÃO REGISTRADA";
+}
+function mergeCallRollHistory(room,remoteRolls,localRolls){
+ var merged=Object.create(null);
+ (remoteRolls||[]).forEach(function(roll){if(roll&&roll.id)merged[String(roll.id)]=roll});
+ (localRolls||[]).forEach(function(roll){
+  if(!roll||String(roll.roomId||"")!==String(room)||!roll.id)return;
+  var id=String(roll.id);merged[id]=Object.assign({},merged[id]||{},roll);
+ });
+ return Object.keys(merged).map(function(id){return merged[id]}).sort(function(a,b){return rollTimestamp(b)-rollTimestamp(a)}).slice(0,100);
 }
 function renderDiceRollHistory(){
  var list=document.querySelector("#ymm-roll-history-overlay .ymm-roll-history-list");if(!list)return;
@@ -9081,7 +9114,7 @@ function syncRollHistoryForCall(){
  window._onValue(rollHistoryRef,function(snapshot){
   if(room!==rollHistoryRoom)return;
   var payload=snapshot&&snapshot.val()||{},rolls=Object.keys(payload).map(function(id){var roll=payload[id];return roll&&typeof roll==="object"?Object.assign({},roll,{id:id}):null}).filter(Boolean);
-  rolls.sort(function(a,b){return(Number(b.ts)||0)-(Number(a.ts)||0)});
+  rolls=mergeCallRollHistory(room,rolls,liveSession&&liveSession.rolls);
   if(rolls.length){
    var latest=rolls[0];
    if(lastRollBadgeId&&latest.id!==lastRollBadgeId&&typeof window._ymmShowCallRollBadge==="function")window._ymmShowCallRollBadge(latest);
@@ -9726,7 +9759,13 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       if(!state.open||!(event.ctrlKey||event.metaKey))return;
       if(editable(event.target)){event.stopImmediatePropagation();return}
       var key=event.key.toLowerCase(),redo=key==="y"||key==="z"&&event.shiftKey;
-      if(key!=="z"&&key!=="y"||state.mode!=="select")return;
+      if(key!=="z"&&key!=="y")return;
+      if(state.mode==="draw"){
+        var drawStack=redo?state.drawRedo:state.drawUndo,drawButton=document.getElementById(redo?"tt2d-pro-redo":"tt2d-pro-undo");
+        if(!drawStack||!drawStack.length||!drawButton||drawButton.disabled)return;
+        event.preventDefault();event.stopImmediatePropagation();drawButton.click();return;
+      }
+      if(state.mode!=="select")return;
       var stack=redo?state._ymmRedoStack:state._ymmUndoStack;if(!stack||!stack.length)return;
       event.preventDefault();event.stopImmediatePropagation();undo(redo);
     },true);
