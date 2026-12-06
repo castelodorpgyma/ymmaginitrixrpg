@@ -4376,15 +4376,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #call-character-options .cch-option-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.62rem;color:#e5e9f8}
 #call-character-options input[type=color]{width:34px;height:27px;padding:2px;border:1px solid rgba(255,255,255,.28);background:#101322;cursor:pointer}
 #call-character-options select{max-width:130px;padding:5px 7px;background:#101322;color:#edf2ff;border:1px solid rgba(126,224,255,.25)}
-#call-controls .call-game-tool{width:auto;min-width:38px;padding:0 9px;font-size:.66rem;color:#ffe66d;border-color:rgba(255,230,109,.4);background:rgba(255,230,109,.08)}
-#call-controls .call-game-tool:hover{background:rgba(255,230,109,.17);box-shadow:0 0 14px rgba(255,230,109,.14)}
 @media(max-width:600px){
   #view-equipamentos .equip-table{font-size:.68rem}
   #view-equipamentos .equip-table th,#view-equipamentos .equip-table td{padding:8px 7px}
   #view-sessao #live-display{min-height:190px}
   #call-character-hud{left:8px;bottom:84px;width:min(240px,calc(100vw - 16px));padding:7px 8px;gap:8px}
   #call-character-hud .cch-avatar{width:40px;height:40px;flex-basis:40px}
-  #call-controls .call-game-tool{min-width:34px;padding:0 6px}
 }
 </style>
 <script id="ymm-game-call-tools">
@@ -4476,13 +4473,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     document.getElementById("call-frame-color").value=/^#[0-9a-f]{6}$/i.test(frame.color||"")?frame.color:"#38e1ff";
     document.getElementById("call-frame-style").value=["neon","gold","arcade"].indexOf(frame.style)>=0?frame.style:"neon";
     document.getElementById("call-character-hud-toggle").checked=!!read(hudKey(),true);
-    if(!controls.querySelector(".call-game-tool")){
-      var roulette=document.createElement("button");roulette.type="button";roulette.className="call-ctrl-btn call-game-tool";roulette.title="Abrir roleta da mesa";roulette.setAttribute("aria-label","Abrir roleta");roulette.textContent="🎰";
-      roulette.addEventListener("click",function(){if(typeof openModal==="function")openModal("modal-roleta")});
-      var badLuck=document.createElement("button");badLuck.type="button";badLuck.className="call-ctrl-btn call-game-tool";badLuck.title="Rolar tabela de azar";badLuck.setAttribute("aria-label","Rolar azar");badLuck.textContent="☠";
-      badLuck.addEventListener("click",function(){if(typeof rollTabelaAzar==="function")rollTabelaAzar();else if(typeof openTabelaDestino==="function")openTabelaDestino("azar")});
-      var more=controls.querySelector(".call-more-wrap");controls.insertBefore(roulette,more||controls.querySelector(".call-end-btn"));controls.insertBefore(badLuck,more||controls.querySelector(".call-end-btn"));
-    }
+    controls.querySelectorAll(".call-game-tool").forEach(function(button){button.remove()});
     renderHud();
     window.setInterval(function(){if(typeof callState!=="undefined"&&callState&&callState.active)renderHud()},3000);
     var participants=document.getElementById("call-participants-area");
@@ -7964,6 +7955,11 @@ window.toggleAmbientAudioLoop=function(){
 @keyframes ymmDieThrow{0%{transform:rotateX(-18deg) rotateY(32deg) translateY(55px) rotateZ(-12deg) scale(.35)}25%{transform:rotateX(220deg) rotateY(190deg) translateY(-34px) scale(1.08)}55%{transform:rotateX(420deg) rotateY(410deg) translateY(18px) scale(.88)}78%{transform:rotateX(690deg) rotateY(650deg) translateY(-8px) scale(1)}100%{transform:rotateX(720deg) rotateY(720deg) translateY(0) scale(1)}}
 .ymm-result{margin-top:12px;text-align:center;font:700 2.4rem Rajdhani,sans-serif}
 .ymm-dice-types{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ymm-dice-select{display:flex;align-items:end;gap:8px;margin-top:10px}
+.ymm-dice-select label{display:grid;gap:4px;flex:1;font-size:.55rem;color:#aaa;letter-spacing:.08em}
+.ymm-dice-select select{width:100%;height:36px;border:1px solid #444;border-radius:7px;background:#151515;color:#fff;padding:0 8px}
+.ymm-dice-select #ymm-dice-roll{height:36px;min-width:100px;border:1px solid #ddd;border-radius:7px;background:#eee;color:#111;font-weight:800;letter-spacing:.08em;cursor:pointer}
+.ymm-dice-select #ymm-dice-roll:disabled,.ymm-dice-types button:disabled{opacity:.5;cursor:wait}
 .ymm-die-canvas{width:240px;height:210px;max-width:100%;filter:drop-shadow(0 16px 18px rgba(0,0,0,.75));transform-style:preserve-3d;backface-visibility:visible}
 .ymm-die-canvas.rolling{animation:ymmDiceThrow var(--ymm-dice-duration,1.8s) cubic-bezier(.12,.68,.18,1) both}
 @keyframes ymmDiceThrow{0%{transform:translateY(-56px) rotateX(0deg) rotateY(0deg) rotateZ(-20deg) scale(.55);filter:drop-shadow(0 34px 12px rgba(0,0,0,.28))}12%{transform:translateY(4px) rotateX(180deg) rotateY(120deg) rotateZ(80deg) scale(1.05)}26%{transform:translateY(-24px) rotateX(360deg) rotateY(260deg) rotateZ(190deg) scale(.94)}43%{transform:translateY(3px) rotateX(600deg) rotateY(470deg) rotateZ(320deg) scale(1.04)}61%{transform:translateY(-14px) rotateX(850deg) rotateY(690deg) rotateZ(470deg) scale(.98)}78%{transform:translateY(2px) rotateX(1040deg) rotateY(880deg) rotateZ(620deg) scale(1)}91%{transform:translateY(-4px) rotateX(1180deg) rotateY(1040deg) rotateZ(740deg) scale(1)}100%{transform:translateY(0) rotateX(1260deg) rotateY(1150deg) rotateZ(820deg) scale(1);filter:drop-shadow(0 16px 18px rgba(0,0,0,.72))}}
@@ -7988,11 +7984,33 @@ window.toggleAmbientAudioLoop=function(){
 .ymm-phobia-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:260px;overflow:auto;margin-top:8px}
 .ymm-phobia-chip{border:1px solid #303030;border-radius:8px;background:#191919;color:#ddd;padding:7px;text-align:left;font-size:.58rem;cursor:pointer}
 .ymm-phobia-chip.sel{background:#f2f2f2;color:#111;border-color:#fff}
+#modal-roleta .modal{border:2px solid #6f2626!important;border-radius:10px!important;background:linear-gradient(145deg,#160d0e,#08090c)!important;box-shadow:0 0 0 4px #221315,0 24px 80px #000!important}
+#modal-roleta .roleta-header{background:linear-gradient(90deg,#310d11,#171014 55%,#300d12);border-bottom:2px solid #a93c35}
+#modal-roleta .roleta-header h2{color:#ffe7a4;text-shadow:2px 2px #551016,0 0 12px rgba(255,73,54,.36);letter-spacing:.1em}
+#modal-roleta .roleta-right{background-color:#0c0b0d;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:6px 6px;border:1px solid rgba(255,220,154,.16);padding:14px;border-radius:8px}
+#modal-roleta #roleta-canvas{border:4px solid #1a1011;outline:2px solid #d6a64b;box-shadow:0 0 0 4px #51191c,0 0 30px rgba(227,51,43,.26);image-rendering:pixelated}
+#modal-roleta .roleta-pointer{filter:drop-shadow(2px 2px 0 #25090b) drop-shadow(0 0 8px #f4c15e)}
+#modal-roleta .roleta-spin-btn{border:2px solid #f3c76e!important;border-radius:4px!important;background:linear-gradient(180deg,#c43728,#76161c)!important;color:#fff5d5!important;box-shadow:4px 4px 0 #260b0e,0 0 18px rgba(242,71,47,.2);letter-spacing:.09em}
+#ymm-roleta-rewards{width:100%;margin:10px 0;padding:9px;border:1px solid rgba(235,190,103,.35);background:rgba(32,14,16,.88);color:#f2e7d3;text-align:left;font-size:.58rem}
+#ymm-roleta-rewards .ymm-reward-row{display:flex;align-items:center;gap:6px;margin-top:6px}
+#ymm-roleta-rewards input[type="text"]{min-width:0;flex:1;padding:6px;border:1px solid #534044;background:#100d0f;color:#fff}
+#ymm-roleta-rewards input[type="file"]{max-width:100%;font-size:.52rem}
+#ymm-roleta-rewards img{display:block;max-width:120px;max-height:80px;object-fit:contain;margin-top:6px}
 .ymm-compact-bars .tt2d-bar,.ymm-compact-bars .tt3d-topbar{gap:4px!important}
 .ymm-compact-bars .tt2d-bar button,.ymm-compact-bars .tt3d-topbar button{min-width:34px!important;width:34px!important;height:34px!important;padding:0!important;font-size:16px!important;line-height:34px!important;border-radius:7px!important}
 .ymm-compact-bars .tt2d-bar button::first-letter,.ymm-compact-bars .tt3d-topbar button::first-letter{font-size:14px}
 .ymm-compact-bars .tt2d-bar select,.ymm-compact-bars .tt3d-topbar select{max-width:150px!important;height:34px!important;font-size:.58rem!important}
 .ymm-compact-bars #ymm-tt2d-poll,.ymm-compact-bars #ymm-tt2d-video,.ymm-compact-bars #ymm-tt3d-poll,.ymm-compact-bars #ymm-tt3d-video{width:auto!important;min-width:0!important;max-width:none!important;height:34px!important;padding:0 8px!important;font-size:.62rem!important;line-height:1.1!important;white-space:nowrap!important;filter:none!important}
+.ymm-tabletop-game-tools{position:relative;display:inline-flex;flex:0 0 34px;align-items:center;justify-content:center}
+.ymm-compact-bars .tt2d-bar .ymm-tabletop-game-trigger,.ymm-compact-bars .tt3d-topbar .ymm-tabletop-game-trigger{width:34px!important;height:34px!important;padding:0!important;border:1px solid #fff!important;background:#111!important;color:#fff!important;font-size:17px!important;line-height:32px!important}
+.ymm-tabletop-game-popover{position:fixed;z-index:102500;display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:min(380px,calc(100vw - 16px));padding:6px;border:1px solid #fff;background:#080808;color:#fff;box-shadow:0 8px 26px #000b}
+.ymm-tabletop-game-tools.open .ymm-tabletop-game-popover{display:grid}
+.ymm-compact-bars .tt2d-bar .ymm-tabletop-game-popover button,.ymm-compact-bars .tt3d-topbar .ymm-tabletop-game-popover button{display:flex;width:auto!important;min-width:0!important;height:auto!important;min-height:42px;padding:6px!important;align-items:center;gap:7px;border:1px solid #fff!important;border-radius:4px!important;background:#111!important;color:#fff!important;text-align:left;white-space:normal;line-height:1.15}
+.ymm-tabletop-game-popover button:hover{background:#262626!important}
+.ymm-tabletop-game-popover button>span:first-child{flex:0 0 20px;text-align:center;font-size:15px}
+.ymm-tabletop-game-popover button strong,.ymm-tabletop-game-popover button small{display:block}
+.ymm-tabletop-game-popover button strong{font-size:.68rem}
+.ymm-tabletop-game-popover button small{margin-top:2px;color:#ccc;font-size:.55rem}
 #call-more-menu.open{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;width:min(360px,calc(100vw - 16px));max-height:72vh;overflow-y:auto;box-sizing:border-box}
 #call-more-menu .call-more-menu-item{min-width:0;align-items:flex-start;gap:5px;padding:7px 6px;font-size:.72rem;line-height:1.16;white-space:normal;overflow-wrap:anywhere}
 #call-more-menu .call-more-menu-item .cmi-ic{flex:0 0 18px;width:18px;font-size:.88rem}
@@ -8001,6 +8019,7 @@ window.toggleAmbientAudioLoop=function(){
 <script id="ymm-professional-game-tools">
 (function(){
 "use strict";
+var diceRolling=false,diceRollTimer=null,selectedPhobiaName="";
 var phobiasText="Acrofobia (alturas),Aerofobia (voar),Agorafobia (lugares abertos),Aicmofobia (objetos pontiagudos),Algofobia (dor),Androfobia (homens),Antofobia (flores),Apifobia (abelhas),Araqunofobia (aranhas),Astrafobia (raios),Atazagorafobia (humilhacao),Automafobia (fogo),Autofobia (solidão),Aviatofobia (aviao),Batraquofobia (anfibios),Bibliofobia (livros),Brontofobia (trovao),Cacofobia (fealdade),Catagelofobia (ridiculo),Cenofobia (novidades),Claustrofobia (espacos fechados),Cleptofobia (roubar),Coulrofobia (palhacos),Cromatofobia (cores),Cronofobia (tempo),Dacnofobia (picadas),Decidofobia (decisoes),Demofobia (multidoes),Dentofobia (dentistas),Domatofobia (casas),Dromofobia (atravessar ruas),Eisoptrofobia (espelhos),Entomofobia (insetos),Enofobia (vinho),Ergofobia (trabalho),Escatofobia (fezes),Espectrofobia (espelhos ou fantasmas),Falacrofobia (calvicie),Fotofobia (luz),Gamofobia (casamento),Ginecofobia (mulheres),Globofobia (baloes),Glossofobia (falar em publico),Haematofobia (sangue),Helmintofobia (parasitas),Hematofobia (sangue),Hidrofobia (agua),Hipopotomonstrosesquipedaliofobia (palavras grandes),Hylophobia (florestas),Iatrofobia (medicos),Icnoofobia (rastros),Laliofobia (fala),Lecanofobia (loucas),Leukofobia (brancura),Limnofobia (lagos),Lilapsofobia (tempestades),Linonofobia (cordas),Macrofobia (esperar),Melanofobia (preto),Mikrofobia (microorganismos),Misofobia (germes),Mnemofobia (memorias),Necrofobia (mortos),Neofobia (novidade),Nomofobia (ficar sem celular),Nosocomefobia (hospitais),Nuctofobia (noite),Oenofobia (vinho),Ombrofobia (chuva),Onicofobia (unhas),Ornitofobia (aves),Pediofobia (bonecas),Peladofobia (careca),Piscifobia (peixes),Plutofobia (dinheiro),Pnigofobia (engasgo),Podofobia (pes),Pirofobia (fogo),Pluviofobia (chuva),Rupofobia (sujeira),Siderodromofobia (trens),Sociofobia (contato social),Somnifobia (dormir),Tafofobia (ser enterrado vivo),Tanatofobia (morte),Tafefobia (cemiterios),Teleofobia (certezas),Teniotofobia (tenias),Teratofobia (monstros),Tocofobia (parto),Tonitrofobia (trovao),Toxifobia (toxicidade),Traumatofobia (feridas),Tripofobia (padroes irregulares),Triskaidecafobia (numero 13),Venustrafobia (amigos),Xantofobia (amarelo),Xenofobia (estranhos),Zelofobia (zelo),Zoonomiafobia (animais),Ablutofobia (banhos),Acarofobia (acaros),Aeroacrofobia (voar em altura),Amaxofobia (dirigir),Apendicofobia (apendicite),Bacteriofobia (bacterias),Batofobia (profundidade),Ciberfobia (computadores),Cinefobia (filmes),Cistosofobia (bexiga),Cocofobia (mamilos),Cometofobia (cometas),Corofobia (dancas),Dendrofobia (arvores),Dorafobia (loja),Dorafobia (roupas),Dysmorfofobia (aparencia),Emetofobia (vomito),Fobofobia (medo),Frigofobia (frio),Germanofobia (Alemanha),Geliofobia (rir),Gynofobia (mulheres),Lactofobia (leite),Liftofobia (elevadores),Logofobia (palavras),Lutrafobia (lontras),Malaxofobia (amor),Metalfobia (metal),Musicofobia (musica),Ouranofobia (ceu),Pafobia (tudo),Panofobia (tudo),Pentherafobia (sogra),Phengofobia (dia),Pyrofobia (fogo),Ranidofobia (sapos),Selenofobia (lua),Sinistrofobia (sinistro),Trichofobia (cabelos),Tyrofobia (queijo),Verminofobia (vermes),Vestofobia (roupas),Zemmifobia (granizo),Eritrofobia (corar),Gefirofobia (pontes),Hafefobia (toque),Cromofobia (cor),Hippopotomonstrosequipedaliofobia (palavras longas)";
 var phobias=phobiasText.split(",").map(function(v){var m=v.match(/^(.+?) \((.+)\)$/);return m?{name:m[1].trim(),fear:m[2].trim()}:{name:v.trim(),fear:"medo especifico"}}).filter(function(v,i,a){return v.name&&a.findIndex(function(x){return x.name===v.name})===i});
 
@@ -8016,12 +8035,17 @@ function targetsMarkup(){
 
 function openDiceTool(){
  var el=makeOverlay("ymm-dice-tool","MESA DE DADOS",'');
- el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" width="240" height="210" aria-label="Prévia do dado"></canvas></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-types"><button data-d="2">d2</button><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="14">d14</button><button data-d="16">d16</button><button data-d="18">d18</button><button data-d="20">d20</button><button data-d="25">d25</button><button data-d="100">d100</button></div></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
+ el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" width="240" height="210" aria-label="Prévia do dado"></canvas></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-select"><label>FACES DO DADO<select id="ymm-dice-sides" aria-label="Quantidade de faces"></select></label><button type="button" id="ymm-dice-roll">GIRAR DADO</button></div><div class="ymm-dice-types"><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="50">d50</button><button data-d="100">d100</button></div></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
  el.querySelector("[data-close]").onclick=function(){el.classList.remove("open")};el.onclick=function(e){if(e.target===el)el.classList.remove("open")};
- el.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){rollProfessionalDie(Number(b.dataset.d))}});
+ var sides=el.querySelector("#ymm-dice-sides");
+ for(var dieSides=2;dieSides<=100;dieSides++){var option=document.createElement("option");option.value=String(dieSides);option.textContent="D"+dieSides;sides.appendChild(option)}
+ sides.value="6";
+ sides.onchange=function(){drawProfessionalDie(document.getElementById("ymm-die-canvas"),Number(this.value),1,-.35,false);el.querySelector("#ymm-dice-result").textContent="D"+this.value};
+ el.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){sides.value=b.dataset.d;rollProfessionalDie(Number(b.dataset.d))}});
+ el.querySelector("#ymm-dice-roll").onclick=function(){rollProfessionalDie(Number(sides.value))};
  el.querySelectorAll("#ymm-dice-targets button").forEach(function(b){b.onclick=function(){el.querySelectorAll("#ymm-dice-targets button").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel")}});
  el.classList.add("open");
- drawProfessionalDie(document.getElementById("ymm-die-canvas"),6,6,-0.35,false);
+ drawProfessionalDie(document.getElementById("ymm-die-canvas"),6,1,-0.35,false);
 }
 function drawProfessionalDie(canvas,sides,value,angle,rolling){
  if(!canvas)return;
@@ -8029,7 +8053,7 @@ function drawProfessionalDie(canvas,sides,value,angle,rolling){
  ctx.clearRect(0,0,240,210);
  var bounce=rolling?Math.sin(angle*3.1)*5:0;
  ctx.fillStyle="rgba(0,0,0,.6)";ctx.beginPath();ctx.ellipse(cx,179,66,9,0,0,Math.PI*2);ctx.fill();
- ctx.save();ctx.translate(0,bounce);ctx.lineJoin="miter";ctx.lineWidth=3;
+ ctx.save();ctx.translate(0,bounce);ctx.lineJoin="miter";ctx.lineWidth=sides>20?1:3;
  var colors=["#fafafa","#d6d6d6","#b7b7b7","#ededed","#c4c4c4","#999"];
  function polygon(points,fill,stroke){
   ctx.beginPath();points.forEach(function(p,i){if(i)ctx.lineTo(p[0],p[1]);else ctx.moveTo(p[0],p[1])});
@@ -8056,7 +8080,7 @@ function drawProfessionalDie(canvas,sides,value,angle,rolling){
   else if(sides===10){vertices=5;facetCount=5}
   else if(sides===12){vertices=5;facetCount=5}
   else if(sides===20){vertices=6;facetCount=6}
-  else{vertices=Math.max(5,Math.min(12,Math.round(Math.sqrt(sides))));facetCount=vertices}
+  else{vertices=sides;facetCount=sides}
   var radius=sides===4?72:sides===8?76:sides===10?74:sides===12?77:sides===20?79:Math.min(82,56+vertices*2);
   var points=[];
   for(var i=0;i<vertices;i++){
@@ -8077,7 +8101,6 @@ function drawProfessionalDie(canvas,sides,value,angle,rolling){
  ctx.restore();
 }
 function finishProfessionalDie(canvas,sides,value,angle){
- drawProfessionalDie(canvas,sides,value,angle,false);
  var target=document.querySelector("#ymm-dice-targets button.sel"),name=target&&target.textContent.trim()||"Todos";
  var roll={expr:"1d"+sides,total:value,result:value,sender:(window.currentUser&&currentUser.username)||"Mestre",target:name,time:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit","minute":"2-digit"}),isCrit:value===sides,isFail:sides===20&&value===1};
  if(typeof pushRoll==="function")pushRoll(roll);
@@ -8086,6 +8109,7 @@ function finishProfessionalDie(canvas,sides,value,angle){
 function rollProfessionalDie(sides){
  var canvas=document.getElementById("ymm-die-canvas"),out=document.getElementById("ymm-dice-result");
  if(!canvas||diceRolling)return;
+ if(!Number.isInteger(sides)||sides<2||sides>100){showToast("Escolha um dado entre d2 e d100.","warn");return}
  var value=Math.floor(Math.random()*sides)+1,frameCount=sides,frame=0,angle=-0.2;
  var duration=Math.max(1500,sides*20),interval=Math.max(20,Math.round(duration/frameCount));
  var frames=Array.from({length:frameCount},function(_,i){return i+1});
@@ -8093,65 +8117,97 @@ function rollProfessionalDie(sides){
  var finalIndex=frames.indexOf(value),last=frames[frames.length-1];frames[frames.length-1]=value;frames[finalIndex]=last;
  diceRolling=true;canvas.classList.remove("rolling");canvas.style.setProperty("--ymm-dice-duration",(duration/1000)+"s");
  void canvas.offsetWidth;canvas.classList.add("rolling");
- document.querySelectorAll("#ymm-dice-tool [data-d]").forEach(function(button){button.disabled=true});
+ document.querySelectorAll("#ymm-dice-tool [data-d],#ymm-dice-roll,#ymm-dice-sides").forEach(function(button){button.disabled=true});
  out&&(out.textContent="—");
  function nextFrame(){
   frame++;
   var shown=frames[frame-1];
   angle+=0.72+(frameCount>20?.08:0);
-  drawProfessionalDie(canvas,sides,shown,angle,true);
+  drawProfessionalDie(canvas,sides,shown,angle,frame<frameCount);
   if(out)out.textContent=shown;
   if(frame<frameCount) diceRollTimer=setTimeout(nextFrame,interval);
   else{
    diceRolling=false;canvas.classList.remove("rolling");
-   document.querySelectorAll("#ymm-dice-tool [data-d]").forEach(function(button){button.disabled=false});
+   document.querySelectorAll("#ymm-dice-tool [data-d],#ymm-dice-roll,#ymm-dice-sides").forEach(function(button){button.disabled=false});
    finishProfessionalDie(canvas,sides,value,angle);
   }
  }
  nextFrame();
 }
 
-function openJackpot(){
- var el=document.getElementById("ymm-jackpot-tool");if(!el){el=document.createElement("div");el.id="ymm-jackpot-tool";el.className="ymm-tool-overlay";el.innerHTML='<section class="ymm-tool-card" style="width:min(820px,96vw)"><header class="ymm-tool-head"><strong>ROLETA JACKPOT</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main" style="text-align:center"><div class="ymm-jackpot" id="ymm-jackpot"></div><button id="ymm-jackpot-spin" style="margin-top:14px;padding:10px 28px;border-radius:9px">GIRAR</button></main><aside class="ymm-tool-side"><strong>Opções</strong><textarea id="ymm-jackpot-options" style="width:100%;height:130px;margin-top:8px;background:#151515;color:#fff;border:1px solid #333;border-radius:8px"></textarea><strong style="display:block;margin-top:10px">Destino</strong><div class="ymm-target-list" id="ymm-jackpot-targets" style="margin-top:8px">'+targetsMarkup()+'</div><label style="display:block;margin-top:12px;font-size:.58rem">Áudio da vitória<input id="ymm-jackpot-audio" type="file" accept="audio/*" style="width:100%;margin-top:5px"></label><label style="display:block;margin-top:8px;font-size:.58rem">GIF da vitória (GIPHY ou URL)</label><div style="display:flex;gap:5px;margin-top:5px"><input id="ymm-jackpot-gif" placeholder="https://..." style="min-width:0;flex:1"><button type="button" id="ymm-jackpot-giphy">GIPHY</button></div><div id="ymm-jackpot-gif-preview"></div></aside></div></section>';document.body.appendChild(el);el.querySelector("[data-close]").onclick=function(){el.classList.remove("open")};el.onclick=function(e){if(e.target===el)el.classList.remove("open")};el.querySelectorAll("#ymm-jackpot-targets button").forEach(function(b){b.onclick=function(){el.querySelectorAll("#ymm-jackpot-targets button").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel")}})}
- var ta=el.querySelector("#ymm-jackpot-options");if(!ta.value)ta.value="Tesouro\nAliado\nItem raro\nEvento positivo\nDescanso\nGlória";
- ta.oninput=renderJackpot;el.querySelector("#ymm-jackpot-gif").oninput=function(){var u=this.value.trim(),box=el.querySelector("#ymm-jackpot-gif-preview");box.innerHTML=/^https?:\/\//.test(u)?'<img src="'+esc(u)+'" style="width:100%;border-radius:8px;margin-top:8px" alt="Prêmio da roleta">':""};
- el.querySelector("#ymm-jackpot-giphy").onclick=function(){
-  var term=prompt("Buscar GIF no GIPHY:","celebration jackpot success");
-  if(!term)return;
-  if(typeof window._ymmFetchGiphyResults==="function"){
-   window._ymmFetchGiphyResults("gif",term).then(function(data){
-    var items=data&&data.data||[],item=items.find(function(v){return v&&v.images&&v.images.original&&v.images.original.url});
-    if(!item)return showToast("Nenhum GIF encontrado.","warn");
-    var url=item.images.original.url;
-    el.querySelector("#ymm-jackpot-gif").value=url;
-    el.querySelector("#ymm-jackpot-gif-preview").innerHTML='<img src="'+esc(url)+'" style="width:100%;border-radius:8px;margin-top:8px" alt="Prêmio da roleta">';
-   }).catch(function(error){showToast(error&&error.message||"Não foi possível buscar no GIPHY.","err")});
-  }else showToast("Configure a chave GIPHY no aplicativo antes de usar esta busca.","warn");
- };
- el.querySelector("#ymm-jackpot-spin").onclick=spinJackpot;renderJackpot();el.classList.add("open");
+function validRewardMedia(value){
+ var url=String(value||"").trim();
+ if(/^data:image\/(?:gif|png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(url)&&url.length<450000)return url;
+ try{var parsed=new URL(url,location.href);return parsed.protocol==="https:"||parsed.protocol==="http:"?parsed.href:""}catch(error){return ""}
 }
-function jackpotOptions(){var ta=document.getElementById("ymm-jackpot-options");return((ta&&ta.value)||"").split(/\n+/).map(function(v){return v.trim()}).filter(Boolean).slice(0,9)}
-function renderJackpot(active){var host=document.getElementById("ymm-jackpot"),opts=jackpotOptions();if(!host)return;var values=opts.length?opts:new Array(9).fill("—");host.innerHTML=values.concat(new Array(Math.max(0,9-values.length)).fill("—")).slice(0,9).map(function(v,i){return'<div class="ymm-jackpot-cell'+(active===i?" hot":"")+'">'+esc(v)+'</div>'}).join("")}
-function spinJackpot(){
- var opts=jackpotOptions();if(opts.length<2)return showToast("Adicione pelo menos duas opções.","warn");
- var host=document.getElementById("ymm-jackpot"),spin=document.getElementById("ymm-jackpot-spin"),idx=Math.floor(Math.random()*opts.length),steps=18+idx,c=0;
- spin.disabled=true;
- function tick(){c++;var i=c%opts.length;renderJackpot(i);if(c<steps)setTimeout(tick,70+c*5);else{spin.disabled=false;renderJackpot(idx);showJackpotResult(opts[idx])}}
- tick();
+function installRoletaRewardControls(){
+ var modal=document.getElementById("modal-roleta"),spin=document.getElementById("roleta-spin-btn");
+ if(!modal||!spin)return null;
+ var box=document.getElementById("ymm-roleta-rewards");
+ if(box)return box;
+ box=document.createElement("section");box.id="ymm-roleta-rewards";
+ box.innerHTML='<label><input type="checkbox" id="ymm-roleta-positive"> Marcar este giro como resultado positivo</label><div style="margin-top:6px;color:#c7b9b3">Ao concluir um giro positivo, todos recebem o efeito escolhido.</div><label style="display:block;margin-top:8px">Áudio da vitória (máx. 300 KB)<input type="file" id="ymm-jackpot-audio" accept="audio/*" style="display:block;margin-top:4px"></label><audio id="ymm-roleta-audio-preview" controls hidden style="width:100%;height:26px;margin-top:5px"></audio><label style="display:block;margin-top:8px">GIF da vitória</label><div class="ymm-reward-row"><input type="text" id="ymm-jackpot-gif" placeholder="URL do GIF ou escolha no GIPHY"><button type="button" id="ymm-jackpot-giphy">GIPHY</button></div><div class="ymm-reward-row"><input type="file" id="ymm-roleta-gif-file" accept="image/gif,image/png,image/jpeg,image/webp"><span>Galeria</span></div><img id="ymm-jackpot-gif-preview" alt="Prévia do GIF" hidden>';
+ spin.parentNode.insertBefore(box,spin);
+ var audioInput=box.querySelector("#ymm-jackpot-audio"),audioPreview=box.querySelector("#ymm-roleta-audio-preview"),gifInput=box.querySelector("#ymm-jackpot-gif"),gifFile=box.querySelector("#ymm-roleta-gif-file"),gifPreview=box.querySelector("#ymm-jackpot-gif-preview");
+ audioInput.onchange=function(){
+  var file=this.files&&this.files[0];if(!file)return;
+  if(file.size>300000){this.value="";box.dataset.audio="";audioPreview.hidden=true;showToast("O áudio da vitória deve ter até 300 KB para sincronizar.","warn");return}
+  var reader=new FileReader();reader.onload=function(){box.dataset.audio=String(reader.result||"");audioPreview.src=box.dataset.audio;audioPreview.hidden=false};reader.onerror=function(error){console.error("[Roleta] Não foi possível ler o áudio:",error);showToast("Não foi possível carregar o arquivo de áudio.","err")};reader.readAsDataURL(file);
+ };
+ function previewGif(source){var safe=validRewardMedia(source);box.dataset.gif=safe;if(safe){gifPreview.src=safe;gifPreview.hidden=false}else{gifPreview.removeAttribute("src");gifPreview.hidden=true}}
+ gifInput.oninput=function(){previewGif(this.value)};
+ gifFile.onchange=function(){
+  var file=this.files&&this.files[0];if(!file)return;
+  if(file.size>300000){this.value="";showToast("O GIF da galeria deve ter até 300 KB; para arquivos maiores, use o GIPHY.","warn");return}
+  var reader=new FileReader();reader.onload=function(){gifInput.value="";previewGif(String(reader.result||""))};reader.onerror=function(error){console.error("[Roleta] Não foi possível ler o GIF:",error);showToast("Não foi possível carregar o GIF.","err")};reader.readAsDataURL(file);
+ };
+ box.querySelector("#ymm-jackpot-giphy").onclick=function(){
+  var term=prompt("Buscar GIF no GIPHY:","vitória prêmio surpresa");if(!term)return;
+  if(typeof window._ymmFetchGiphyResults!=="function"){showToast("A busca do GIPHY não está disponível.","err");return}
+  window._ymmFetchGiphyResults("gif",term).then(function(data){
+   var items=data&&data.data||[],item=items.find(function(entry){return entry&&entry.images&&entry.images.original&&entry.images.original.url});
+   if(!item){showToast("Nenhum GIF compatível foi encontrado.","warn");return}
+   gifInput.value=item.images.original.url;previewGif(gifInput.value);
+  }).catch(function(error){console.error("[Roleta] Busca GIPHY falhou:",error);showToast("Não foi possível buscar GIFs no GIPHY.","err")});
+ };
+ return box;
+}
+function openJackpot(){
+ installRoletaRewardControls();installRoletaRewardHook();
+ if(typeof window.openRoletaModal==="function")window.openRoletaModal();
+ else if(typeof window.openModal==="function")window.openModal("modal-roleta");
+ else{var modal=document.getElementById("modal-roleta");if(modal)modal.classList.add("open")}
+}
+function installRoletaRewardHook(){
+ var original=window.spinRoleta;
+ if(typeof original!=="function"||original._ymmRewardWrapped)return;
+ var wrapped=function(){
+  var state=window.roletaState,wasIdle=!!(state&&!state.spinning),reward=!!document.getElementById("ymm-roleta-positive")?.checked;
+  var result=original.apply(this,arguments);
+  if(wasIdle&&state&&state.spinning&&reward){
+   var watcher=setInterval(function(){
+    if(!window.roletaState||window.roletaState.spinning)return;
+    clearInterval(watcher);
+    var value=window.roletaState.opts&&window.roletaState.opts[window.roletaState.winIdx];
+    if(value)showJackpotResult(value);
+   },100);
+  }
+  return result;
+ };
+ wrapped._ymmRewardWrapped=true;window.spinRoleta=wrapped;
 }
 function showJackpotResult(value){
- var target=document.querySelector("#ymm-jackpot-targets button.sel"),name=target&&target.textContent.trim()||"Todos";
+ var target=document.querySelector("#roleta-target-btns .roleta-target-btn.sel"),name=target&&target.textContent.trim()||"Todos";
+ var box=document.getElementById("ymm-roleta-rewards"),gif=box&&validRewardMedia(box.dataset.gif),audio=box&&String(box.dataset.audio||"");
+ var payload={value:value,target:name,gif:gif||"",audio:/^data:audio\/[a-z0-9.+-]+;base64,/i.test(audio)&&audio.length<=450000?audio:"",at:Date.now(),by:(window.currentUser&&currentUser.username)||"Mestre"};
  showToast("Jackpot: "+value,"ok");
- var el=document.getElementById("ymm-jackpot"),audio=document.getElementById("ymm-jackpot-audio"),gif=document.getElementById("ymm-jackpot-gif");
- var payload={value:value,target:name,gif:(gif&&gif.value)||"",at:Date.now(),by:(window.currentUser&&currentUser.username)||"Mestre"};
  try{
   if(window.db&&window._ref&&window._set&&typeof window._curCallRoom==="function"){
    window._set(window._ref(window.db,"calls/"+window._curCallRoom()+"/jackpot"),payload).catch(function(error){console.warn("[Jackpot] Falha ao sincronizar:",error)});
   }
  }catch(error){console.warn("[Jackpot] Não foi possível sincronizar na call:",error)}
- if(gif&&/^https?:\/\//.test(gif.value)){var img=document.createElement("img");img.src=gif.value;img.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:102600;width:min(420px,70vw);max-height:70vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 80px #000";document.body.appendChild(img);setTimeout(function(){img.remove()},5000)}
- if(audio&&audio.files&&audio.files[0]){var a=new Audio(URL.createObjectURL(audio.files[0]));a.volume=.8;a.play().catch(function(){})}
- if(typeof pushChatMsg==="function")pushChatMsg({type:"roleta",text:"◆ JACKPOT — **"+esc(value)+"**"+(name!=="Todos"?" para **"+esc(name)+"**":"")});
+ if(gif){var img=document.createElement("img");img.src=gif;img.alt="GIF da vitória";img.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:102600;width:min(420px,70vw);max-height:70vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 80px #000";document.body.appendChild(img);setTimeout(function(){img.remove()},5000)}
+ if(payload.audio){var player=new Audio(payload.audio);player.volume=.8;player.play().catch(function(error){console.warn("[Roleta] O navegador bloqueou o áudio de vitória:",error)})}
 }
 
 function openPhobiaTool(targetPlayerId){
@@ -8187,6 +8243,49 @@ function injectFichaPhobia(){
  var list=section.querySelector(".ymm-ficha-phobia-list");var values=Array.isArray(player.phobias)?player.phobias:[];
  list.innerHTML=values.length?values.map(function(p){return'<span class="ymm-phobia-chip" style="display:inline-block;margin:4px">'+esc(p.name)+' · '+esc(p.fear)+'</span>'}).join(""):'<span style="font-size:.58rem;color:#999">Nenhuma fobia registrada.</span>';
 }
+function installTabletopGameMenu(bar){
+ if(!bar||bar.querySelector(".ymm-tabletop-game-tools"))return;
+ var wrapper=document.createElement("div");wrapper.className="ymm-tabletop-game-tools";
+ var trigger=document.createElement("button");trigger.type="button";trigger.className="ymm-tabletop-game-trigger";trigger.textContent="🎲";trigger.title="Ferramentas de jogo";trigger.setAttribute("aria-label","Abrir ferramentas de jogo");trigger.setAttribute("aria-expanded","false");
+ var menu=document.createElement("div");menu.className="ymm-tabletop-game-popover";menu.setAttribute("role","menu");
+ var items=[
+  ["◆","Dados profissionais","Role dados de d2 a d100 com animação.","dice"],
+  ["◉","Roleta","Abra a roleta e configure efeitos de vitória.","wheel"],
+  ["✦","Sorte","Abra a rolagem da tabela de sorte.","luck"],
+  ["☠","Azar","Role na tabela de azar.","bad"],
+  ["⚠","Fobias","Selecione ou sorteie uma fobia para personagem.","phobia"]
+ ];
+ items.forEach(function(item){
+  var button=document.createElement("button");button.type="button";button.setAttribute("role","menuitem");button.title=item[2];
+  button.innerHTML="<span>"+item[0]+"</span><span><strong>"+item[1]+"</strong><small>"+item[2]+"</small></span>";
+  button.onclick=function(){
+   wrapper.classList.remove("open");trigger.setAttribute("aria-expanded","false");
+   if(item[3]==="dice")openProfessionalDice();
+   else if(item[3]==="wheel")openJackpot();
+   else if(item[3]==="luck"){if(typeof openTabelaDestino==="function")openTabelaDestino("sorte")}
+   else if(item[3]==="bad"){if(typeof rollTabelaAzar==="function")rollTabelaAzar()}
+   else openPhobiaTool();
+  };
+  menu.appendChild(button);
+ });
+ trigger.onclick=function(event){
+  event.stopPropagation();
+  var opening=!wrapper.classList.contains("open");
+  document.querySelectorAll(".ymm-tabletop-game-tools.open").forEach(function(other){other.classList.remove("open");var otherTrigger=other.querySelector(".ymm-tabletop-game-trigger");if(otherTrigger)otherTrigger.setAttribute("aria-expanded","false")});
+  if(opening){
+   wrapper.classList.add("open");trigger.setAttribute("aria-expanded","true");
+   var rect=trigger.getBoundingClientRect(),menuRect=menu.getBoundingClientRect(),left=Math.max(8,Math.min(rect.right-menuRect.width,window.innerWidth-menuRect.width-8)),top=rect.bottom+6;
+   if(top+menuRect.height>window.innerHeight-8)top=Math.max(8,rect.top-menuRect.height-6);
+   menu.style.left=left+"px";menu.style.top=top+"px";
+  }
+ };
+ wrapper.appendChild(trigger);wrapper.appendChild(menu);bar.appendChild(wrapper);
+ if(!document._ymmTabletopGameMenuCloser){
+  document._ymmTabletopGameMenuCloser=true;
+  document.addEventListener("pointerdown",function(event){if(event.target.closest&&event.target.closest(".ymm-tabletop-game-tools"))return;document.querySelectorAll(".ymm-tabletop-game-tools.open").forEach(function(other){other.classList.remove("open");var otherTrigger=other.querySelector(".ymm-tabletop-game-trigger");if(otherTrigger)otherTrigger.setAttribute("aria-expanded","false")})});
+  document.addEventListener("keydown",function(event){if(event.key==="Escape")document.querySelectorAll(".ymm-tabletop-game-tools.open").forEach(function(other){other.classList.remove("open");var otherTrigger=other.querySelector(".ymm-tabletop-game-trigger");if(otherTrigger)otherTrigger.setAttribute("aria-expanded","false")})});
+ }
+}
 function installCompactTools(){
  document.body.classList.add("ymm-compact-bars");
  [["2d","N","Nova Cena"],["3d","M","Mesa 3D"]].forEach(function(x){});
@@ -8199,6 +8298,7 @@ function installCompactTools(){
   };
   Array.prototype.forEach.call(bar.querySelectorAll("button"),function(button){
    var title=button.title||button.getAttribute("aria-label")||button.textContent.trim();
+   if(/^(Dados profissionais|Roleta jackpot|Rolagem de sorte|Rolagem de azar|Sorteio de fobia|Rolar dados|Abrir roleta jackpot)$/i.test(title)){button.remove();return}
    var icon=iconById[button.id];
    if(!icon){
     if(/nova cena/i.test(title))icon="＋";
@@ -8216,12 +8316,18 @@ function installCompactTools(){
    if(title&&!button._ymmNativeTooltip){button.title=title;button.setAttribute("aria-label",title);button._ymmNativeTooltip=true}
   });
   bar.querySelectorAll("#ymm-tool-dice,[data-ymm-game-tool]").forEach(function(button){button.remove()});
+  installTabletopGameMenu(bar);
  });
 }
 function installCallGameTools(){
  var menu=document.getElementById("call-more-menu");if(!menu)return;
  var dock=document.getElementById("ymm-call-game-dock");if(dock)dock.remove();
  document.querySelectorAll('[id^="ymm-call-dock-"]').forEach(function(button){button.remove()});
+ var controls=document.getElementById("call-controls");
+ if(controls)controls.querySelectorAll("button.call-ctrl-btn").forEach(function(button){
+  var title=button.title||button.getAttribute("aria-label")||"",icon=button.textContent.trim();
+  if(button.classList.contains("call-game-tool")||/^ymm-call-dock-/.test(button.id)||/^(Dados profissionais|Roleta jackpot|Rolagem de sorte|Rolagem de azar|Sorteio de fobia|Rolar dados|Abrir roleta jackpot|Abrir roleta da mesa|Rolar tabela de azar)$/i.test(title)||/^(◆|◉|✦|☠|⚠)$/.test(icon))button.remove();
+ });
  ["ymm-call-dice","ymm-call-jackpot","ymm-call-luck","ymm-call-bad","ymm-call-phobia"].forEach(function(id){if(document.getElementById(id))document.getElementById(id).remove()});
  var items=[
  ["ymm-call-dice","◆","Dados profissionais","openProfessionalDice"],
@@ -8240,6 +8346,7 @@ window.openProfessionalDice=openDiceTool;
 window.openJackpot= openJackpot;
 window.openPhobiaTool=openPhobiaTool;
 window.rollProfessionalDie=rollProfessionalDie;
+installRoletaRewardHook();
 var jackpotListenRoom="",jackpotListenRef=null,jackpotSeenAt=0;
 function syncJackpotForCall(){
  if(!window.db||!window._ref||!window._onValue||typeof window._curCallRoom!=="function")return;
@@ -8252,31 +8359,20 @@ function syncJackpotForCall(){
   var payload=snapshot&&snapshot.val();
   if(!payload||!payload.value||payload.at&&payload.at<=jackpotSeenAt)return;
   jackpotSeenAt=payload.at||Date.now();
+  var localBy=(window.currentUser&&currentUser.username)||"Mestre";
+  if(payload.by===localBy)return;
   showToast("◆ Jackpot: "+payload.value+(payload.target&&payload.target!=="Todos"? " → "+payload.target:""),"ok");
-  if(payload.gif&&/^https?:\/\//.test(payload.gif)){
+  var gif=validRewardMedia(payload.gif);
+  if(gif){
    var img=document.createElement("img");
-   img.src=payload.gif;img.alt="Resultado do jackpot";img.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:102700;width:min(420px,70vw);max-height:70vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 80px #000";
+   img.src=gif;img.alt="Resultado do jackpot";img.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:102700;width:min(420px,70vw);max-height:70vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 80px #000";
    document.body.appendChild(img);setTimeout(function(){img.remove()},5000);
+  }
+  if(/^data:audio\/[a-z0-9.+-]+;base64,/i.test(payload.audio||"")&&payload.audio.length<=450000){
+   var audio=new Audio(payload.audio);audio.volume=.8;audio.play().catch(function(error){console.warn("[Jackpot] Reprodução de áudio remoto bloqueada:",error)});
   }
  });
 }
-window.drawRoleta=function(winIndex){
- var canvas=document.getElementById("roleta-canvas");if(!canvas||typeof roletaState==="undefined")return;
- var ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,r=Math.min(w,h)/2-8,opts=roletaState.opts||[];
- ctx.clearRect(0,0,w,h);
- ctx.save();ctx.translate(cx,cy);ctx.rotate(roletaState.angle||0);
- if(!opts.length){ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle="#151515";ctx.fill();ctx.strokeStyle="#777";ctx.lineWidth=3;ctx.stroke();ctx.restore();return}
- var slice=Math.PI*2/opts.length;
- for(var i=0;i<opts.length;i++){
-  var p=i*slice,v=(i+1)*slice,light=i%2===0?"#ececec":"#202020";
-  ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,p,v);ctx.closePath();ctx.fillStyle=light;ctx.fill();ctx.strokeStyle="#050505";ctx.lineWidth=2;ctx.stroke();
-  if(winIndex===i){ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,p,v);ctx.closePath();ctx.fillStyle="rgba(255,255,255,.58)";ctx.fill()}
-  ctx.save();ctx.rotate(p+slice/2);ctx.textAlign="right";ctx.fillStyle=i%2===0?"#111":"#fff";ctx.font="700 "+(opts.length>12?9:11)+"px Rajdhani";ctx.fillText(String(opts[i]).slice(0,18),r-12,4);ctx.restore();
- }
- ctx.restore();
- ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle="#777";ctx.lineWidth=3;ctx.stroke();
- ctx.beginPath();ctx.arc(cx,cy,24,0,Math.PI*2);ctx.fillStyle="#111";ctx.fill();ctx.strokeStyle="#ddd";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff";ctx.font="700 10px Rajdhani";ctx.textAlign="center";ctx.fillText("JACK",cx,cy+4);
-};
 setInterval(function(){installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForCall()},1200);
 installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForCall();
 })();
