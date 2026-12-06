@@ -8015,9 +8015,22 @@ function rollProfessionalDie(sides){
 }
 
 function openJackpot(){
- var el=document.getElementById("ymm-jackpot-tool");if(!el){el=document.createElement("div");el.id="ymm-jackpot-tool";el.className="ymm-tool-overlay";el.innerHTML='<section class="ymm-tool-card" style="width:min(820px,96vw)"><header class="ymm-tool-head"><strong>ROLETA JACKPOT</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main" style="text-align:center"><div class="ymm-jackpot" id="ymm-jackpot"></div><button id="ymm-jackpot-spin" style="margin-top:14px;padding:10px 28px;border-radius:9px">GIRAR</button></main><aside class="ymm-tool-side"><strong>Opções</strong><textarea id="ymm-jackpot-options" style="width:100%;height:130px;margin-top:8px;background:#151515;color:#fff;border:1px solid #333;border-radius:8px"></textarea><strong style="display:block;margin-top:10px">Destino</strong><div class="ymm-target-list" id="ymm-jackpot-targets" style="margin-top:8px">'+targetsMarkup()+'</div><label style="display:block;margin-top:12px;font-size:.58rem">Áudio da vitória<input id="ymm-jackpot-audio" type="file" accept="audio/*" style="width:100%;margin-top:5px"></label><label style="display:block;margin-top:8px;font-size:.58rem">GIF da vitória (GIPHY ou URL)<input id="ymm-jackpot-gif" placeholder="https://..." style="width:100%;margin-top:5px"></label><div id="ymm-jackpot-gif-preview"></div></aside></div></section>';document.body.appendChild(el);el.querySelector("[data-close]").onclick=function(){el.classList.remove("open")};el.onclick=function(e){if(e.target===el)el.classList.remove("open")};el.querySelectorAll("#ymm-jackpot-targets button").forEach(function(b){b.onclick=function(){el.querySelectorAll("#ymm-jackpot-targets button").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel")}})}
+ var el=document.getElementById("ymm-jackpot-tool");if(!el){el=document.createElement("div");el.id="ymm-jackpot-tool";el.className="ymm-tool-overlay";el.innerHTML='<section class="ymm-tool-card" style="width:min(820px,96vw)"><header class="ymm-tool-head"><strong>ROLETA JACKPOT</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main" style="text-align:center"><div class="ymm-jackpot" id="ymm-jackpot"></div><button id="ymm-jackpot-spin" style="margin-top:14px;padding:10px 28px;border-radius:9px">GIRAR</button></main><aside class="ymm-tool-side"><strong>Opções</strong><textarea id="ymm-jackpot-options" style="width:100%;height:130px;margin-top:8px;background:#151515;color:#fff;border:1px solid #333;border-radius:8px"></textarea><strong style="display:block;margin-top:10px">Destino</strong><div class="ymm-target-list" id="ymm-jackpot-targets" style="margin-top:8px">'+targetsMarkup()+'</div><label style="display:block;margin-top:12px;font-size:.58rem">Áudio da vitória<input id="ymm-jackpot-audio" type="file" accept="audio/*" style="width:100%;margin-top:5px"></label><label style="display:block;margin-top:8px;font-size:.58rem">GIF da vitória (GIPHY ou URL)</label><div style="display:flex;gap:5px;margin-top:5px"><input id="ymm-jackpot-gif" placeholder="https://..." style="min-width:0;flex:1"><button type="button" id="ymm-jackpot-giphy">GIPHY</button></div><div id="ymm-jackpot-gif-preview"></div></aside></div></section>';document.body.appendChild(el);el.querySelector("[data-close]").onclick=function(){el.classList.remove("open")};el.onclick=function(e){if(e.target===el)el.classList.remove("open")};el.querySelectorAll("#ymm-jackpot-targets button").forEach(function(b){b.onclick=function(){el.querySelectorAll("#ymm-jackpot-targets button").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel")}})}
  var ta=el.querySelector("#ymm-jackpot-options");if(!ta.value)ta.value="Tesouro\nAliado\nItem raro\nEvento positivo\nDescanso\nGlória";
  ta.oninput=renderJackpot;el.querySelector("#ymm-jackpot-gif").oninput=function(){var u=this.value.trim(),box=el.querySelector("#ymm-jackpot-gif-preview");box.innerHTML=/^https?:\/\//.test(u)?'<img src="'+esc(u)+'" style="width:100%;border-radius:8px;margin-top:8px" alt="Prêmio da roleta">':""};
+ el.querySelector("#ymm-jackpot-giphy").onclick=function(){
+  var term=prompt("Buscar GIF no GIPHY:","celebration jackpot success");
+  if(!term)return;
+  if(typeof window._ymmFetchGiphyResults==="function"){
+   window._ymmFetchGiphyResults("gif",term).then(function(data){
+    var items=data&&data.data||[],item=items.find(function(v){return v&&v.images&&v.images.original&&v.images.original.url});
+    if(!item)return showToast("Nenhum GIF encontrado.","warn");
+    var url=item.images.original.url;
+    el.querySelector("#ymm-jackpot-gif").value=url;
+    el.querySelector("#ymm-jackpot-gif-preview").innerHTML='<img src="'+esc(url)+'" style="width:100%;border-radius:8px;margin-top:8px" alt="Prêmio da roleta">';
+   }).catch(function(error){showToast(error&&error.message||"Não foi possível buscar no GIPHY.","err")});
+  }else showToast("Configure a chave GIPHY no aplicativo antes de usar esta busca.","warn");
+ };
  el.querySelector("#ymm-jackpot-spin").onclick=spinJackpot;renderJackpot();el.classList.add("open");
 }
 function jackpotOptions(){var ta=document.getElementById("ymm-jackpot-options");return((ta&&ta.value)||"").split(/\n+/).map(function(v){return v.trim()}).filter(Boolean).slice(0,9)}
@@ -8033,6 +8046,12 @@ function showJackpotResult(value){
  var target=document.querySelector("#ymm-jackpot-targets button.sel"),name=target&&target.textContent.trim()||"Todos";
  showToast("Jackpot: "+value,"ok");
  var el=document.getElementById("ymm-jackpot"),audio=document.getElementById("ymm-jackpot-audio"),gif=document.getElementById("ymm-jackpot-gif");
+ var payload={value:value,target:name,gif:(gif&&gif.value)||"",at:Date.now(),by:(window.currentUser&&currentUser.username)||"Mestre"};
+ try{
+  if(window.db&&window._ref&&window._set&&typeof window._curCallRoom==="function"){
+   window._set(window._ref(window.db,"calls/"+window._curCallRoom()+"/jackpot"),payload).catch(function(error){console.warn("[Jackpot] Falha ao sincronizar:",error)});
+  }
+ }catch(error){console.warn("[Jackpot] Não foi possível sincronizar na call:",error)}
  if(gif&&/^https?:\/\//.test(gif.value)){var img=document.createElement("img");img.src=gif.value;img.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:102600;width:min(420px,70vw);max-height:70vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 80px #000";document.body.appendChild(img);setTimeout(function(){img.remove()},5000)}
  if(audio&&audio.files&&audio.files[0]){var a=new Audio(URL.createObjectURL(audio.files[0]));a.volume=.8;a.play().catch(function(){})}
  if(typeof pushChatMsg==="function")pushChatMsg({type:"roleta",text:"◆ JACKPOT — **"+esc(value)+"**"+(name!=="Todos"?" para **"+esc(name)+"**":"")});
@@ -8100,6 +8119,26 @@ window.openProfessionalDice=openDiceTool;
 window.openJackpot= openJackpot;
 window.openPhobiaTool=openPhobiaTool;
 window.rollProfessionalDie=rollProfessionalDie;
+var jackpotListenRoom="",jackpotListenRef=null,jackpotSeenAt=0;
+function syncJackpotForCall(){
+ if(!window.db||!window._ref||!window._onValue||typeof window._curCallRoom!=="function")return;
+ var room=window._curCallRoom();
+ if(!room||room===jackpotListenRoom)return;
+ if(jackpotListenRef&&window._off){try{window._off(jackpotListenRef)}catch(error){}} 
+ jackpotListenRoom=room;
+ jackpotListenRef=window._ref(window.db,"calls/"+room+"/jackpot");
+ window._onValue(jackpotListenRef,function(snapshot){
+  var payload=snapshot&&snapshot.val();
+  if(!payload||!payload.value||payload.at&&payload.at<=jackpotSeenAt)return;
+  jackpotSeenAt=payload.at||Date.now();
+  showToast("◆ Jackpot: "+payload.value+(payload.target&&payload.target!=="Todos"? " → "+payload.target:""),"ok");
+  if(payload.gif&&/^https?:\/\//.test(payload.gif)){
+   var img=document.createElement("img");
+   img.src=payload.gif;img.alt="Resultado do jackpot";img.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:102700;width:min(420px,70vw);max-height:70vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 80px #000";
+   document.body.appendChild(img);setTimeout(function(){img.remove()},5000);
+  }
+ });
+}
 window.drawRoleta=function(winIndex){
  var canvas=document.getElementById("roleta-canvas");if(!canvas||typeof roletaState==="undefined")return;
  var ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,r=Math.min(w,h)/2-8,opts=roletaState.opts||[];
@@ -8117,8 +8156,8 @@ window.drawRoleta=function(winIndex){
  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.strokeStyle="#777";ctx.lineWidth=3;ctx.stroke();
  ctx.beginPath();ctx.arc(cx,cy,24,0,Math.PI*2);ctx.fillStyle="#111";ctx.fill();ctx.strokeStyle="#ddd";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff";ctx.font="700 10px Rajdhani";ctx.textAlign="center";ctx.fillText("JACK",cx,cy+4);
 };
-setInterval(function(){installCompactTools();injectFichaPhobia();installCallGameTools()},1200);
-installCompactTools();injectFichaPhobia();installCallGameTools();
+setInterval(function(){installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForCall()},1200);
+installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForCall();
 })();
 </script>
 </body>
