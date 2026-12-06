@@ -152,24 +152,24 @@
     body.ymm-site-custom.ymm-site-soft .card,body.ymm-site-custom.ymm-site-soft .modal,body.ymm-site-custom.ymm-site-soft .campaign-card,body.ymm-site-custom.ymm-site-soft .player-card{box-shadow:0 12px 32px #0005,0 0 22px color-mix(in srgb,var(--c-accent) 7%,transparent)!important}
     body.ymm-site-custom.ymm-site-aurora{--t-grad1:radial-gradient(ellipse 85% 55% at 12% 0%,color-mix(in srgb,var(--c-accent) 16%,transparent),transparent 62%);--t-grad2:radial-gradient(ellipse 70% 50% at 86% 100%,color-mix(in srgb,var(--c-accent) 9%,transparent),transparent 60%)}
     body.ymm-site-custom.ymm-site-calm{--t-grad1:radial-gradient(ellipse 70% 45% at 50% 0%,color-mix(in srgb,var(--c-accent) 7%,transparent),transparent 66%);--t-grad2:none}
-    body.ymm-site-kawaii{--kawaii-ink:#59465f;--kawaii-muted:#85758d;--kawaii-pink:#ee8db5;--kawaii-lilac:#b5a3e8;--kawaii-mint:#84cdb8;--kawaii-cream:#fff8fb;color:var(--kawaii-ink);background-color:var(--kawaii-cream)!important;background-image:radial-gradient(ellipse at 12% 0%,rgba(255,204,224,.55),transparent 44%),radial-gradient(ellipse at 88% 100%,rgba(218,208,255,.48),transparent 48%)!important;background-attachment:fixed}
-    body.ymm-site-kawaii #sidebar,body.ymm-site-kawaii #bottom-nav{background:linear-gradient(160deg,#fffafd,#f5effb)!important;border-color:#ead9ef!important;box-shadow:0 10px 32px rgba(111,78,123,.12)!important}
-    body.ymm-site-kawaii #user-bar,body.ymm-site-kawaii .card,body.ymm-site-kawaii .modal,body.ymm-site-kawaii .profile-modal,body.ymm-site-kawaii .campaign-card,body.ymm-site-kawaii .player-card,body.ymm-site-kawaii .mine-card,body.ymm-site-kawaii .call-panel{color:var(--kawaii-ink)!important;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(255,248,252,.96))!important;border:1px solid rgba(201,166,210,.48)!important;border-radius:18px!important;box-shadow:0 10px 28px rgba(108,76,122,.12),inset 0 1px rgba(255,255,255,.9)!important}
-    body.ymm-site-kawaii .card-title,body.ymm-site-kawaii .modal-hd,body.ymm-site-kawaii .topbar h1{color:#76577f!important;text-shadow:none!important}
+    body.ymm-site-kawaii{--kawaii-ink:#e0d8e6;--kawaii-muted:#b8aabd;--kawaii-pink:#cc829f;--kawaii-lilac:#a094c3;--kawaii-mint:#82b5a4;--kawaii-bg:#17131d;--kawaii-surface:#211b28;--kawaii-raised:#2a2331;color:var(--kawaii-ink);background-color:var(--kawaii-bg)!important;background-image:radial-gradient(ellipse at 12% 0%,rgba(171,105,137,.13),transparent 46%),radial-gradient(ellipse at 88% 100%,rgba(126,111,160,.12),transparent 48%)!important;background-attachment:fixed}
+    body.ymm-site-kawaii #sidebar,body.ymm-site-kawaii #bottom-nav{background:linear-gradient(160deg,#211b28,#19151f)!important;border-color:#403648!important;box-shadow:0 10px 28px rgba(8,5,12,.28)!important}
+    body.ymm-site-kawaii #user-bar,body.ymm-site-kawaii .card,body.ymm-site-kawaii .modal,body.ymm-site-kawaii .profile-modal,body.ymm-site-kawaii .campaign-card,body.ymm-site-kawaii .player-card,body.ymm-site-kawaii .mine-card,body.ymm-site-kawaii .call-panel{color:var(--kawaii-ink)!important;background:linear-gradient(145deg,#2a2331,#211b28)!important;border:1px solid #493d50!important;border-radius:18px!important;box-shadow:0 10px 26px rgba(7,4,11,.24),inset 0 1px rgba(255,255,255,.035)!important}
+    body.ymm-site-kawaii .card-title,body.ymm-site-kawaii .modal-hd,body.ymm-site-kawaii .topbar h1{color:#e2c6d9!important;text-shadow:none!important}
     body.ymm-site-kawaii .btn,body.ymm-site-kawaii .nav-btn,body.ymm-site-kawaii .tab,body.ymm-site-kawaii .camp-tab,body.ymm-site-kawaii .fstat-btn,body.ymm-site-kawaii .call-ctrl-btn,body.ymm-site-kawaii .call-end-btn,body.ymm-site-kawaii .call-open-btn{border-radius:12px!important;image-rendering:auto;transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease}
-    body.ymm-site-kawaii .btn-primary,body.ymm-site-kawaii .nav-btn.active,body.ymm-site-kawaii .tab.active,body.ymm-site-kawaii .camp-tab.active{color:#fff!important;background:linear-gradient(135deg,#ed91b7,#b79be8)!important;border-color:#d58fbd!important;box-shadow:0 5px 14px rgba(182,132,190,.2)!important}
-    body.ymm-site-kawaii .btn:not(.btn-primary):not(.btn-danger):not(.btn-blue),body.ymm-site-kawaii input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),body.ymm-site-kawaii select,body.ymm-site-kawaii textarea{color:#59465f!important;background:#fffafd!important;border-color:#e4cfe8!important;border-radius:11px!important}
-    body.ymm-site-kawaii .nav-btn,body.ymm-site-kawaii .sidebar-footer,body.ymm-site-kawaii .nav-section{color:#765f80!important}
-    body.ymm-site-kawaii .call-participant,body.ymm-site-kawaii .call-overlay,body.ymm-site-kawaii .call-controls{color:var(--kawaii-ink)!important;background-color:#fff8fc!important;border-color:#e5cce6!important;border-radius:16px!important;box-shadow:0 8px 24px rgba(108,76,122,.12)!important}
-    body.ymm-site-kawaii ::selection{color:#573d5d;background:#ffd6e8}
-    body.ymm-site-kawaii ::-webkit-scrollbar-thumb{background:#d6b7df;border-radius:8px}
-    body.ymm-site-kawaii #view-sessao .card{background:linear-gradient(145deg,#fffafd,#fbf6ff)!important;border-color:#e7d4eb!important;box-shadow:0 9px 24px rgba(119,87,130,.1)!important}
-    body.ymm-site-kawaii #view-sessao #live-display{border-color:#e0c9e6!important;background-color:#fffafd!important;background-image:radial-gradient(ellipse at 50% 40%,rgba(255,222,238,.56),transparent 72%)!important;box-shadow:inset 0 0 28px rgba(119,87,130,.08)!important}
-    body.ymm-site-kawaii #view-sessao #chat-box,body.ymm-site-kawaii #view-sessao .roll-feed{color:var(--kawaii-ink)!important;background:#fffafd!important;border-color:#e4d3e8!important}
-    body.ymm-site-kawaii #view-sessao .dice-quick-grid .dq-btn{color:#75547f!important;background:linear-gradient(145deg,#fffafd,#f7f0ff)!important;border-color:#dfc8e7!important}
-    body.ymm-site-kawaii #view-sessao .call-card-banner{color:#70577b!important;background:linear-gradient(120deg,#fff0f6,#f3efff)!important;border-color:#e4cce6!important}
-    body.ymm-site-kawaii #session-cinema-frame{color:var(--kawaii-ink);background:#fffafd;border-color:#e4cde8;box-shadow:0 24px 70px rgba(91,64,103,.24)}
-    body.ymm-site-kawaii #session-cinema-head{color:#70577b;background:linear-gradient(100deg,#fff0f6,#f5f0ff);border-color:#ead9ef}
+    body.ymm-site-kawaii .btn-primary,body.ymm-site-kawaii .nav-btn.active,body.ymm-site-kawaii .tab.active,body.ymm-site-kawaii .camp-tab.active{color:#f1e7ed!important;background:linear-gradient(135deg,#a96f89,#756b94)!important;border-color:#a17a9d!important;box-shadow:0 4px 12px rgba(131,89,120,.16)!important}
+    body.ymm-site-kawaii .btn:not(.btn-primary):not(.btn-danger):not(.btn-blue),body.ymm-site-kawaii input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),body.ymm-site-kawaii select,body.ymm-site-kawaii textarea{color:#e0d8e6!important;background:#26202d!important;border-color:#504456!important;border-radius:11px!important}
+    body.ymm-site-kawaii .nav-btn,body.ymm-site-kawaii .sidebar-footer,body.ymm-site-kawaii .nav-section{color:#c6b6ca!important}
+    body.ymm-site-kawaii .call-participant,body.ymm-site-kawaii .call-overlay,body.ymm-site-kawaii .call-controls{color:var(--kawaii-ink)!important;background-color:#241e2a!important;border-color:#4b3d51!important;border-radius:16px!important;box-shadow:0 8px 22px rgba(7,4,11,.24)!important}
+    body.ymm-site-kawaii ::selection{color:#eadde9;background:#81566f}
+    body.ymm-site-kawaii ::-webkit-scrollbar-thumb{background:#66536d;border-radius:8px}
+    body.ymm-site-kawaii #view-sessao .card{background:linear-gradient(145deg,#2a2331,#211b28)!important;border-color:#493d50!important;box-shadow:0 9px 22px rgba(7,4,11,.22)!important}
+    body.ymm-site-kawaii #view-sessao #live-display{border-color:#493d50!important;background-color:#17131d!important;background-image:radial-gradient(ellipse at 50% 40%,rgba(157,111,145,.12),transparent 72%)!important;box-shadow:inset 0 0 24px rgba(7,4,11,.22)!important}
+    body.ymm-site-kawaii #view-sessao #chat-box,body.ymm-site-kawaii #view-sessao .roll-feed{color:var(--kawaii-ink)!important;background:#211b28!important;border-color:#493d50!important}
+    body.ymm-site-kawaii #view-sessao .dice-quick-grid .dq-btn{color:#e0c5d8!important;background:linear-gradient(145deg,#302638,#25202d)!important;border-color:#57465d!important}
+    body.ymm-site-kawaii #view-sessao .call-card-banner{color:#e4d5e8!important;background:linear-gradient(120deg,#30232e,#282335)!important;border-color:#514154!important}
+    body.ymm-site-kawaii #session-cinema-frame{color:var(--kawaii-ink);background:#1b1721;border-color:#514354;box-shadow:0 24px 70px rgba(4,2,7,.48)}
+    body.ymm-site-kawaii #session-cinema-head{color:#e2c6d9;background:linear-gradient(100deg,#30232e,#282335);border-color:#493d50}
     body.ymm-site-density-compact .grid2,body.ymm-site-density-compact .grid3,body.ymm-site-density-compact .grid4{gap:8px!important}
     body.ymm-site-density-spacious .grid2,body.ymm-site-density-spacious .grid3,body.ymm-site-density-spacious .grid4{gap:20px!important}
     body.ymm-motion-reduced *,body.ymm-motion-reduced *::before,body.ymm-motion-reduced *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
@@ -317,7 +317,42 @@
   var appearanceUnsub=null,appearanceCampaign=null,appearanceOnline=false,appearanceLoaded=false,appearanceSaveTimer=null,appearanceErrorShown=false;
   var siteAppearanceKey=null,technicalVersionLabel="";
   var sessionCinemaOverlay=null,sessionCinemaStage=null,sessionCinemaCaption=null,sessionCinemaKey="",sessionCinemaDismissedKey="",sessionCinemaObserver=null;
-  var defaultCallAppearance={background:"ember",backgroundColor:"#100b12",accent:"#7ee0d1",border:"#60716f",style:"neon",texture:"ambient",borderWidth:.5,radius:16};
+  var defaultCallAppearance={preset:"custom",background:"ember",backgroundColor:"#100b12",accent:"#7ee0d1",border:"#60716f",style:"neon",texture:"ambient",borderWidth:.5,radius:16};
+  var callAppearancePresets={
+    "obsidian-gold":{background:"obsidian",backgroundColor:"#111218",accent:"#c6a76b",border:"#756748",style:"soft",texture:"ambient",borderWidth:.75,radius:16},
+    "royal-velvet":{background:"violet",backgroundColor:"#1a1424",accent:"#b99ad6",border:"#6a5579",style:"soft",texture:"ambient",borderWidth:.75,radius:18},
+    "sapphire-night":{background:"ocean",backgroundColor:"#101925",accent:"#86a8c8",border:"#4e6d89",style:"soft",texture:"grid",borderWidth:.75,radius:14},
+    "noble-emerald":{background:"forest",backgroundColor:"#111c19",accent:"#91b79d",border:"#526e5a",style:"soft",texture:"ambient",borderWidth:.75,radius:16},
+    "imperial-wine":{background:"ember",backgroundColor:"#21151a",accent:"#d497a4",border:"#805565",style:"soft",texture:"clean",borderWidth:.75,radius:16},
+    "lunar-silver":{background:"violet",backgroundColor:"#171922",accent:"#b3b0d1",border:"#5e5c7b",style:"soft",texture:"clean",borderWidth:.75,radius:16}
+  };
+  var siteFontStacks={
+    "Rajdhani":"Rajdhani,system-ui,sans-serif",
+    "Share Tech Mono":'"Share Tech Mono",monospace',
+    "Cinzel":"Cinzel,serif",
+    "Bebas Neue":'"Bebas Neue",sans-serif',
+    "Arial":"Arial,sans-serif",
+    "Georgia":"Georgia,serif",
+    "system-ui":"system-ui,sans-serif",
+    "Cormorant Garamond":'"Cormorant Garamond",Georgia,serif',
+    "DM Sans":'"DM Sans",system-ui,sans-serif',
+    "IBM Plex Mono":'"IBM Plex Mono",monospace',
+    "Lora":"Lora,Georgia,serif",
+    "Manrope":"Manrope,system-ui,sans-serif",
+    "Marcellus":'"Marcellus",Georgia,serif',
+    "Nunito Sans":'"Nunito Sans",system-ui,sans-serif',
+    "Outfit":"Outfit,system-ui,sans-serif",
+    "Playfair Display":'"Playfair Display",Georgia,serif',
+    "Space Grotesk":'"Space Grotesk",system-ui,sans-serif',
+    "Almendra Display":'"Almendra Display",serif',
+    "Cinzel Decorative":'"Cinzel Decorative",Cinzel,serif',
+    "Ewert":'"Ewert",serif',
+    "Grenze Gotisch":'"Grenze Gotisch",serif',
+    "IM Fell English SC":'"IM Fell English SC",serif',
+    "Pirata One":'"Pirata One",serif',
+    "Rye":'"Rye",serif',
+    "Uncial Antiqua":'"Uncial Antiqua",serif'
+  };
   var callAppearance=Object.assign({},defaultCallAppearance);
   var chessState = null, chessMoves = [], audioCtx = null, lastClickCell = null;
   var tetris = { board: [], piece: null, next: null, score: 0, lines: 0, timer: null, ended: true, paused: false };
@@ -1272,7 +1307,7 @@
     if(!options||document.getElementById("cph-options"))return;
     var prefs=readStatusHudPrefs(),row=document.createElement("div");
     row.className="cph-options";row.id="cph-options";
-    row.innerHTML='<label class="cph-option">Painel dos status<select id="cph-enabled"><option value="true">Mostrar na call</option><option value="false">Ocultar na call</option></select></label><label class="cph-option">Fonte<select id="cph-font"><option value="Rajdhani">Rajdhani</option><option value="Share Tech Mono">Share Tech Mono</option><option value="Cinzel">Cinzel</option><option value="system-ui">Padrão</option></select></label><label class="cph-option">Visual<select id="cph-style"><option value="glass">Vidro</option><option value="minimal">Minimalista</option><option value="arcade">Arcade</option></select></label><label class="cph-option">Posição<select id="cph-position"><option value="bottom-left">Inferior esquerdo</option><option value="bottom-right">Inferior direito</option><option value="top-left">Superior esquerdo</option><option value="top-right">Superior direito</option></select></label><label class="cph-option">Cor de destaque<input id="cph-color" type="color" aria-label="Cor de destaque dos status"></label>';
+    row.innerHTML='<label class="cph-option">Painel dos status<select id="cph-enabled"><option value="true">Mostrar na call</option><option value="false">Ocultar na call</option></select></label><label class="cph-option">Fonte<select id="cph-font"><option value="Rajdhani">Rajdhani</option><option value="Share Tech Mono">Share Tech Mono</option><option value="Cinzel">Cinzel</option><option value="Cormorant Garamond">Cormorant Garamond</option><option value="Lora">Lora</option><option value="Manrope">Manrope</option><option value="Marcellus">Marcellus</option><option value="Playfair Display">Playfair Display</option><option value="Space Grotesk">Space Grotesk</option><option value="system-ui">Padrão</option></select></label><label class="cph-option">Visual<select id="cph-style"><option value="glass">Vidro</option><option value="minimal">Minimalista</option><option value="arcade">Arcade</option></select></label><label class="cph-option">Posição<select id="cph-position"><option value="bottom-left">Inferior esquerdo</option><option value="bottom-right">Inferior direito</option><option value="top-left">Superior esquerdo</option><option value="top-right">Superior direito</option></select></label><label class="cph-option">Cor de destaque<input id="cph-color" type="color" aria-label="Cor de destaque dos status"></label>';
     options.appendChild(row);
     ["enabled","font","style","position","color"].forEach(function(key){
       var input=row.querySelector("#cph-"+key);
@@ -1302,7 +1337,7 @@
     if([8,12,14,16,20,24].indexOf(Number(prefs.radius))<0)prefs.radius=14;
     if(["soft","sharp","clean"].indexOf(prefs.shape)<0)prefs.shape="soft";
     if(["aurora","calm","none"].indexOf(prefs.ambience)<0)prefs.ambience="aurora";
-    if(["","Rajdhani","Share Tech Mono","Cinzel","Bebas Neue","Arial","Georgia","system-ui"].indexOf(prefs.font)<0)prefs.font="";
+    if(!Object.prototype.hasOwnProperty.call(siteFontStacks,prefs.font)&&prefs.font!=="")prefs.font="";
     if(["compact","comfortable","spacious"].indexOf(prefs.density)<0)prefs.density="comfortable";
     if(stored.pixelBorderScale!=="subpixel-v4"&&Object.prototype.hasOwnProperty.call(stored,"pixelBorder")){
       var previousBorder=Number(stored.pixelBorder);
@@ -1332,27 +1367,26 @@
     catch(error){console.warn("[Appearance] Não foi possível salvar o tema do site:",error);}
     if(preset==="kawaii"){
       body.classList.add("ymm-site-kawaii");
-      body.style.setProperty("--c-accent","#df82ae");
-      body.style.setProperty("--accent","#df82ae");
-      body.style.setProperty("--c-red","#df82ae");
-      body.style.setProperty("--red","#df82ae");
-      body.style.setProperty("--c-red2","#c975a1");
-      body.style.setProperty("--red2","#c975a1");
-      body.style.setProperty("--c-bg","#fff8fb");
-      body.style.setProperty("--c-bg2","#f8f0fb");
-      body.style.setProperty("--c-bg3","#f8f0fb");
-      body.style.setProperty("--bg","#fff8fb");
-      body.style.setProperty("--bg2","#f8f0fb");
-      body.style.setProperty("--bg3","#f8f0fb");
-      body.style.setProperty("--c-panel","rgba(255,250,253,.94)");
-      body.style.setProperty("--c-border-r","rgba(201,166,210,.48)");
-      body.style.setProperty("--border","rgba(201,166,210,.38)");
-      body.style.setProperty("--t-grad1","radial-gradient(ellipse 85% 55% at 12% 0%,rgba(255,204,224,.55),transparent 62%)");
-      body.style.setProperty("--t-grad2","radial-gradient(ellipse 70% 50% at 86% 100%,rgba(218,208,255,.48),transparent 60%)");
+      body.style.setProperty("--c-accent","#cc829f");
+      body.style.setProperty("--accent","#cc829f");
+      body.style.setProperty("--c-red","#cc829f");
+      body.style.setProperty("--red","#cc829f");
+      body.style.setProperty("--c-red2","#b87291");
+      body.style.setProperty("--red2","#b87291");
+      body.style.setProperty("--c-bg","#17131d");
+      body.style.setProperty("--c-bg2","#211b28");
+      body.style.setProperty("--c-bg3","#2a2331");
+      body.style.setProperty("--bg","#17131d");
+      body.style.setProperty("--bg2","#211b28");
+      body.style.setProperty("--bg3","#2a2331");
+      body.style.setProperty("--c-panel","rgba(33,27,40,.96)");
+      body.style.setProperty("--c-border-r","rgba(160,132,165,.38)");
+      body.style.setProperty("--border","rgba(160,132,165,.28)");
+      body.style.setProperty("--t-grad1","radial-gradient(ellipse 85% 55% at 12% 0%,rgba(171,105,137,.13),transparent 62%)");
+      body.style.setProperty("--t-grad2","radial-gradient(ellipse 70% 50% at 86% 100%,rgba(126,111,160,.12),transparent 60%)");
       body.style.setProperty("--ymm-site-radius","18px");
     }
-    var fonts={"Rajdhani":"Rajdhani,system-ui,sans-serif","Share Tech Mono":'"Share Tech Mono",monospace',"Cinzel":"Cinzel,serif","Bebas Neue":'"Bebas Neue",sans-serif',"Arial":"Arial,sans-serif","Georgia":"Georgia,serif","system-ui":"system-ui,sans-serif"};
-    if(prefs.fontEnabled&&fonts[prefs.font]){body.classList.add("ymm-site-font-custom");body.style.setProperty("--ymm-site-font",fonts[prefs.font]);}
+    if(prefs.fontEnabled&&siteFontStacks[prefs.font]){body.classList.add("ymm-site-font-custom");body.style.setProperty("--ymm-site-font",siteFontStacks[prefs.font]);}
     if(preset!=="kawaii"&&!prefs.enabled){window.dispatchEvent(new Event("ymm-site-theme-change"));return;}
     body.classList.add("ymm-site-custom");
     if(preset!=="kawaii"){
@@ -1396,7 +1430,11 @@
     if(!modal||!grid||document.getElementById("ymm-appearance-controls"))return;
     modal.style.maxWidth="760px";modal.style.width="min(760px,94vw)";modal.style.maxHeight="88vh";modal.style.overflowY="auto";
     var panel=document.createElement("section");panel.id="ymm-appearance-controls";
-    panel.innerHTML='<div class="ymm-appearance-title">🎀 Temas e aparência</div><div class="ymm-appearance-help">Escolha entre o visual Clássico, Pixel ou o novo tema Kawaii &amp; Cute. Preferências salvas só neste dispositivo.</div><label class="wide">Tema do site<select id="ymm-site-preset"><option value="classic">🌙 Clássico</option><option value="pixel">🕹️ Pixel</option><option value="kawaii">🎀 Kawaii &amp; Cute</option></select></label><label class="wide"><span>Ativar personalização de cores e cartões</span><input id="ymm-site-enabled" type="checkbox"></label><label>Cor principal<input id="ymm-site-accent" type="color"></label><label>Cor de fundo<input id="ymm-site-background" type="color"></label><label>Cor dos painéis<input id="ymm-site-surface" type="color"></label><label>Arredondamento<select id="ymm-site-radius"><option value="8">Discreto</option><option value="12">Suave</option><option value="14">Elegante</option><option value="16">Arredondado</option><option value="20">Bem arredondado</option><option value="24">Extra arredondado</option></select></label><label>Estilo dos cartões<select id="ymm-site-shape"><option value="soft">Elegante</option><option value="clean">Limpo</option><option value="sharp">Arcade</option></select></label><label>Fundo ambiente<select id="ymm-site-ambience"><option value="aurora">Aurora</option><option value="calm">Brilho sutil</option><option value="none">Sem brilho</option></select></label><label>Fonte do site<select id="ymm-site-font"><option value="">Padrão do tema</option><option value="Rajdhani">Rajdhani</option><option value="Share Tech Mono">Share Tech Mono</option><option value="Cinzel">Cinzel</option><option value="Bebas Neue">Bebas Neue</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="system-ui">Padrão do sistema</option></select></label><label>Contornos Pixel<select id="ymm-site-pixelBorder"><option value="0.25">Extra fino</option><option value="0.35">Fino</option><option value="0.5">Suave</option></select></label><label>Densidade da interface<select id="ymm-site-density"><option value="compact">Compacta</option><option value="comfortable">Confortável</option><option value="spacious">Espaçosa</option></select></label><label class="wide"><span><input id="ymm-site-reduceMotion" type="checkbox"> Reduzir animações</span></label><button type="button" id="ymm-site-reset">Restaurar aparência padrão</button>';
+    panel.innerHTML='<div class="ymm-appearance-title">🎀 Temas e aparência</div><div class="ymm-appearance-help">Escolha entre o visual Clássico, Pixel ou o novo tema Kawaii &amp; Cute. Preferências salvas só neste dispositivo.</div><label class="wide">Tema do site<select id="ymm-site-preset"><option value="classic">🌙 Clássico</option><option value="pixel">🕹️ Pixel</option><option value="kawaii">🎀 Kawaii &amp; Cute</option></select></label><label class="wide"><span>Ativar personalização de cores e cartões</span><input id="ymm-site-enabled" type="checkbox"></label><label>Cor principal<input id="ymm-site-accent" type="color"></label><label>Cor de fundo<input id="ymm-site-background" type="color"></label><label>Cor dos painéis<input id="ymm-site-surface" type="color"></label><label>Arredondamento<select id="ymm-site-radius"><option value="8">Discreto</option><option value="12">Suave</option><option value="14">Elegante</option><option value="16">Arredondado</option><option value="20">Bem arredondado</option><option value="24">Extra arredondado</option></select></label><label>Estilo dos cartões<select id="ymm-site-shape"><option value="soft">Elegante</option><option value="clean">Limpo</option><option value="sharp">Arcade</option></select></label><label>Fundo ambiente<select id="ymm-site-ambience"><option value="aurora">Aurora</option><option value="calm">Brilho sutil</option><option value="none">Sem brilho</option></select></label><label>Fonte do site<select id="ymm-site-font"><option value="">Padrão do tema</option><option value="Rajdhani">Rajdhani</option><option value="Share Tech Mono">Share Tech Mono</option><option value="Cinzel">Cinzel</option><option value="Cormorant Garamond">Cormorant Garamond</option><option value="DM Sans">DM Sans</option><option value="IBM Plex Mono">IBM Plex Mono</option><option value="Lora">Lora</option><option value="Manrope">Manrope</option><option value="Marcellus">Marcellus</option><option value="Nunito Sans">Nunito Sans</option><option value="Outfit">Outfit</option><option value="Playfair Display">Playfair Display</option><option value="Space Grotesk">Space Grotesk</option><option value="Bebas Neue">Bebas Neue</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="system-ui">Padrão do sistema</option></select></label><label>Contornos Pixel<select id="ymm-site-pixelBorder"><option value="0.25">Extra fino</option><option value="0.35">Fino</option><option value="0.5">Suave</option></select></label><label>Densidade da interface<select id="ymm-site-density"><option value="compact">Compacta</option><option value="comfortable">Confortável</option><option value="spacious">Espaçosa</option></select></label><label class="wide"><span><input id="ymm-site-reduceMotion" type="checkbox"> Reduzir animações</span></label><button type="button" id="ymm-site-reset">Restaurar aparência padrão</button>';
+    var fantasyFonts=["Almendra Display","Cinzel Decorative","Ewert","Grenze Gotisch","IM Fell English SC","Pirata One","Rye","Uncial Antiqua"];
+    var fantasyGroup=document.createElement("optgroup");fantasyGroup.label="Fantasia e extravagantes";
+    fantasyFonts.forEach(function(font){var option=document.createElement("option");option.value=font;option.textContent=font;fantasyGroup.appendChild(option)});
+    panel.querySelector("#ymm-site-font").appendChild(fantasyGroup);
     grid.insertAdjacentElement("afterend",panel);
     var prefs=readSiteAppearance();syncSiteAppearanceControls(prefs);
     panel.addEventListener("input",function(event){
@@ -1466,8 +1504,7 @@
     root.dataset.style=["glass","minimal","arcade"].indexOf(prefs.style)>=0?prefs.style:"glass";
     root.dataset.position=["bottom-left","bottom-right","top-left","top-right"].indexOf(prefs.position)>=0?prefs.position:"bottom-left";
     root.style.setProperty("--cph-accent",/^#[0-9a-f]{6}$/i.test(prefs.color||"")?prefs.color:"#7ee0d1");
-    var fonts={"Rajdhani":"Rajdhani,system-ui,sans-serif","Share Tech Mono":'"Share Tech Mono",monospace',"Cinzel":"Cinzel,serif","system-ui":"system-ui,sans-serif"};
-    root.style.fontFamily=fonts[prefs.font]||fonts.Rajdhani;
+    root.style.fontFamily=siteFontStacks[prefs.font]||siteFontStacks.Rajdhani;
     var members=window._callMembersCache||{},entries=[],localId=String(window._myCallId||"");
     Object.keys(members).forEach(function(id){
       if(id===localId)return;
@@ -1510,6 +1547,7 @@
     var config=Object.assign({},defaultCallAppearance,value||{});
     if(["ember","violet","ocean","forest","obsidian"].indexOf(config.background)<0)config.background=defaultCallAppearance.background;
     ["backgroundColor","accent","border"].forEach(function(key){if(!/^#[0-9a-f]{6}$/i.test(config[key]||""))config[key]=defaultCallAppearance[key];});
+    if(config.preset!=="custom"&&!Object.prototype.hasOwnProperty.call(callAppearancePresets,config.preset))config.preset="custom";
     if(["neon","soft","arcade"].indexOf(config.style)<0)config.style="neon";
     if(["ambient","grid","clean"].indexOf(config.texture)<0)config.texture="ambient";
     config.borderWidth=Math.max(.5,Math.min(2,Number(config.borderWidth)||.5));
@@ -1536,7 +1574,7 @@
   function callAppearanceForm(){
     var box=document.getElementById("call-theme-owner-tools"),form={};
     if(!box)return null;
-    ["background","backgroundColor","accent","border","style","texture","borderWidth","radius"].forEach(function(key){
+    ["preset","background","backgroundColor","accent","border","style","texture","borderWidth","radius"].forEach(function(key){
       var input=box.querySelector("#ymm-call-"+key);if(input)form[key]=input.type==="range"?Number(input.value):input.value;
     });
     return normalizeCallAppearance(form);
@@ -1545,8 +1583,15 @@
     var box=document.getElementById("call-theme-owner-tools");if(!box)return;
     var config=normalizeCallAppearance(value);
     Object.keys(config).forEach(function(key){var input=box.querySelector("#ymm-call-"+key);if(input)input.value=String(config[key]);});
+    var preset=box.querySelector("#ymm-call-preset");if(preset)preset.value=config.preset;
     var width=box.querySelector("#ymm-call-width-value");if(width)width.textContent=config.borderWidth+"px";
     var radius=box.querySelector("#ymm-call-radius-value");if(radius)radius.textContent=config.radius+"px";
+  }
+  function applyCallAppearancePreset(preset){
+    var config=callAppearancePresets[preset],current=callAppearanceForm();
+    if(!config||!current)return;
+    var next=Object.assign({},current,config,{preset:preset});
+    fillCallAppearanceForm(next);applyCallAppearance(next);
   }
   function setCallAppearanceFormEnabled(enabled){
     var box=document.getElementById("call-theme-owner-tools");if(!box)return;
@@ -1558,17 +1603,25 @@
     var box=document.getElementById("call-theme-owner-tools");
     if(!box){
       box=document.createElement("section");box.id="call-theme-owner-tools";
-      box.innerHTML='<div class="ymm-call-theme-title">🎨 Tema compartilhado da call</div><div class="ymm-call-theme-note" id="ymm-call-theme-note"></div><div class="ymm-call-theme-grid"><label>Atmosfera<select id="ymm-call-background"><option value="ember">Brasas</option><option value="violet">Nebulosa violeta</option><option value="ocean">Oceano</option><option value="forest">Floresta</option><option value="obsidian">Obsidiana</option></select></label><label>Textura<select id="ymm-call-texture"><option value="ambient">Partículas sutis</option><option value="grid">Grade</option><option value="clean">Limpa</option></select></label><label>Fundo<input id="ymm-call-backgroundColor" type="color" aria-label="Cor de fundo da call"></label><label>Cor de destaque<input id="ymm-call-accent" type="color" aria-label="Cor de destaque da call"></label><label>Cor da borda<input id="ymm-call-border" type="color" aria-label="Cor da borda da call"></label><label>Estilo da borda<select id="ymm-call-style"><option value="neon">Brilho</option><option value="soft">Suave</option><option value="arcade">Dupla arcade</option></select></label><label class="wide">Espessura da borda <span id="ymm-call-width-value"></span><input id="ymm-call-borderWidth" type="range" min="0.5" max="2" step="0.5"></label><label class="wide">Arredondamento <span id="ymm-call-radius-value"></span><input id="ymm-call-radius" type="range" min="8" max="28" step="2"></label><button class="ymm-call-theme-save" id="ymm-call-theme-save" type="button">Salvar e compartilhar com a campanha</button></div>';
+      box.innerHTML='<div class="ymm-call-theme-title">🎨 Tema compartilhado da call</div><div class="ymm-call-theme-note" id="ymm-call-theme-note"></div><div class="ymm-call-theme-grid"><label class="wide">Tema elegante<select id="ymm-call-preset"><option value="custom">Personalizado</option><option value="obsidian-gold">Obsidiana &amp; ouro</option><option value="royal-velvet">Veludo real</option><option value="sapphire-night">Safira noturna</option><option value="noble-emerald">Esmeralda nobre</option><option value="imperial-wine">Vinho imperial</option><option value="lunar-silver">Prata lunar</option></select></label><label>Atmosfera<select id="ymm-call-background"><option value="ember">Brasas</option><option value="violet">Nebulosa violeta</option><option value="ocean">Oceano</option><option value="forest">Floresta</option><option value="obsidian">Obsidiana</option></select></label><label>Textura<select id="ymm-call-texture"><option value="ambient">Partículas sutis</option><option value="grid">Grade</option><option value="clean">Limpa</option></select></label><label>Fundo<input id="ymm-call-backgroundColor" type="color" aria-label="Cor de fundo da call"></label><label>Cor de destaque<input id="ymm-call-accent" type="color" aria-label="Cor de destaque da call"></label><label>Cor da borda<input id="ymm-call-border" type="color" aria-label="Cor da borda da call"></label><label>Estilo da borda<select id="ymm-call-style"><option value="neon">Brilho</option><option value="soft">Suave</option><option value="arcade">Dupla arcade</option></select></label><label class="wide">Espessura da borda <span id="ymm-call-width-value"></span><input id="ymm-call-borderWidth" type="range" min="0.5" max="2" step="0.25"></label><label class="wide">Arredondamento <span id="ymm-call-radius-value"></span><input id="ymm-call-radius" type="range" min="8" max="28" step="2"></label><button class="ymm-call-theme-save" id="ymm-call-theme-save" type="button">Salvar e compartilhar com a campanha</button></div>';
       var options=document.getElementById("call-character-options");
       if(options&&options.parentNode)options.insertAdjacentElement("afterend",box);else settings.appendChild(box);
       box.addEventListener("input",function(event){
         if(!event.target||!event.target.matches("input,select"))return;
+        if(event.target.id==="ymm-call-preset")return;
+        var preset=box.querySelector("#ymm-call-preset");if(preset)preset.value="custom";
         var preview=callAppearanceForm();applyCallAppearance(preview);
         var width=box.querySelector("#ymm-call-width-value"),radius=box.querySelector("#ymm-call-radius-value");
         if(width)width.textContent=preview.borderWidth+"px";if(radius)radius.textContent=preview.radius+"px";
       });
       box.addEventListener("change",function(event){
         if(!event.target||!event.target.matches("input,select"))return;
+        if(event.target.id==="ymm-call-preset"){
+          if(event.target.value!=="custom")applyCallAppearancePreset(event.target.value);
+          else applyCallAppearance(callAppearanceForm());
+          return;
+        }
+        var preset=box.querySelector("#ymm-call-preset");if(preset)preset.value="custom";
         applyCallAppearance(callAppearanceForm());
       });
       box.querySelector("#ymm-call-theme-save").addEventListener("click",saveCallAppearance);

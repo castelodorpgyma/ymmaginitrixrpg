@@ -19,7 +19,9 @@ iss<!DOCTYPE html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra+Display&family=Cinzel+Decorative:wght@400;700&family=Ewert&family=Grenze+Gotisch:wght@400;700&family=IM+Fell+English+SC&family=Pirata+One&family=Rye&family=Uncial+Antiqua&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap"></noscript>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra+Display&family=Cinzel+Decorative:wght@400;700&family=Ewert&family=Grenze+Gotisch:wght@400;700&family=IM+Fell+English+SC&family=Pirata+One&family=Rye&family=Uncial+Antiqua&display=swap"></noscript>
 <script>
 (function(){try{var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8,r=matchMedia("(prefers-reduced-motion:reduce)").matches,sd=navigator.connection&&navigator.connection.saveData,u=localStorage.getItem("ymm_lite");
 if(u==="1"||(u!=="0"&&(c<=4||m<=4||r||sd)))document.documentElement.classList.add("lite");
@@ -457,16 +459,16 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   </div>
   <div class="nav-section">// navegação principal</div>
   <button onclick="_openGlobalSearch()" style="display:flex;align-items:center;gap:10px;width:calc(100% - 20px);margin:0 10px 6px;padding:8px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;color:rgba(200,205,225,0.72);font-family:'Share Tech Mono',monospace;font-size:.58rem;letter-spacing:.1em;cursor:pointer;transition:all .18s" onmouseover="this.style.background='rgba(255,255,255,.06)';this.style.color='rgba(200,205,225,.7)'" onmouseout="this.style.background='rgba(255,255,255,.03)';this.style.color='rgba(200,205,225,.35)'"><span>🔍</span><span>BUSCAR</span><span style="margin-left:auto;font-size:.44rem;opacity:.5">CTRL+K</span></button>
-  <button class="nav-btn active" onclick="showView('campanhas')"><i data-lucide="compass" class="ni-icon"></i>Campanhas<span class="nav-shortcut">^1</span></button>
-  <button class="nav-btn" onclick="showView('players')"><i data-lucide="sword" class="ni-icon"></i>Players<span class="nav-shortcut">^2</span></button>
-  <button class="nav-btn" onclick="showView('fichas')"><i data-lucide="scroll" class="ni-icon"></i>Fichas<span class="nav-shortcut">^3</span></button>
-  <button class="nav-btn" onclick="showView('dados')"><i data-lucide="dices" class="ni-icon"></i>Mesa de Dados<span class="nav-shortcut">^4</span></button>
-  <button class="nav-btn" onclick="showView('equipamentos')"><i data-lucide="package-open" class="ni-icon"></i>Equipamentos</button>
-  <button class="nav-btn" onclick="showView('habilidades');renderHabilidades()"><i data-lucide="zap" class="ni-icon"></i>Habilidades</button>
-  <button class="nav-btn" onclick="showView('referencia')"><i data-lucide="library" class="ni-icon"></i>Referência</button>
+  <button class="nav-btn active" data-pixel-icon="compass" onclick="showView('campanhas')"><i data-lucide="compass" class="ni-icon"></i>Campanhas<span class="nav-shortcut">^1</span></button>
+  <button class="nav-btn" data-pixel-icon="sword" onclick="showView('players')"><i data-lucide="sword" class="ni-icon"></i>Players<span class="nav-shortcut">^2</span></button>
+  <button class="nav-btn" data-pixel-icon="scroll" onclick="showView('fichas')"><i data-lucide="scroll" class="ni-icon"></i>Fichas<span class="nav-shortcut">^3</span></button>
+  <button class="nav-btn" data-pixel-icon="dice" onclick="showView('dados')"><i data-lucide="dices" class="ni-icon"></i>Mesa de Dados<span class="nav-shortcut">^4</span></button>
+  <button class="nav-btn" data-pixel-icon="chest" onclick="showView('equipamentos')"><i data-lucide="package-open" class="ni-icon"></i>Equipamentos</button>
+  <button class="nav-btn" data-pixel-icon="lightning" onclick="showView('habilidades');renderHabilidades()"><i data-lucide="zap" class="ni-icon"></i>Habilidades</button>
+  <button class="nav-btn" data-pixel-icon="books" onclick="showView('referencia')"><i data-lucide="library" class="ni-icon"></i>Referência</button>
   <div class="nav-section">// sessão</div>
-  <button class="nav-btn" onclick="showView('sessao')"><i data-lucide="radio-tower" class="ni-icon"></i>Sessão<span class="nav-shortcut">^8</span></button>
-  <button class="nav-btn" onclick="toggleChatOverlay()"><i data-lucide="message-circle" class="ni-icon"></i>Conversas</button>
+  <button class="nav-btn" data-pixel-icon="live" onclick="showView('sessao')"><i data-lucide="radio-tower" class="ni-icon"></i>Sessão<span class="nav-shortcut">^8</span></button>
+  <button class="nav-btn" data-pixel-icon="chat" onclick="toggleChatOverlay()"><i data-lucide="message-circle" class="ni-icon"></i>Conversas</button>
   <div class="sidebar-footer"><div id="_session-timer" title="Tempo de sessão">00:00:00</div><div id="_sb-clock" style="font-family:'Share Tech Mono',monospace;font-size:.6rem;color:rgba(200,205,225,0.72);letter-spacing:.1em;margin-bottom:4px"></div>YMMAGINITRIX · v12<br>BUILD 07/03/2026<br><span id="_conn-badge" style="font-size:.44rem;letter-spacing:.1em;transition:color .3s">● ONLINE</span><br><span id="_last-save-info" style="font-size:.4rem;opacity:.5;letter-spacing:.06em"></span>
     <button onclick="openThemePicker()" style="display:block;margin-top:6px;width:100%;background:rgba(255,200,0,.08);border:1px solid rgba(255,200,0,.25);border-radius:6px;color:rgba(255,200,0,0.72);font-family:'Share Tech Mono',monospace;font-size:.52rem;letter-spacing:.1em;padding:9px;cursor:pointer;transition:all .15s" onmouseover="this.style.background='rgba(255,200,0,.18)'" onmouseout="this.style.background='rgba(255,200,0,.08)'">🎨 TEMAS DO SITE</button>
     <button onclick="csToggleMicPanel()" style="display:block;margin-top:6px;width:100%;background:rgba(80,220,120,.08);border:1px solid rgba(80,220,120,.25);border-radius:6px;color:rgba(80,220,120,0.72);font-family:'Share Tech Mono',monospace;font-size:.52rem;letter-spacing:.1em;padding:9px;cursor:pointer;transition:all .15s" onmouseover="this.style.background='rgba(80,220,120,.18)'" onmouseout="this.style.background='rgba(80,220,120,.08)'">🎙 MIC / ÁUDIO</button>
@@ -2156,13 +2158,13 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <button class="call-ctrl-chevron" onclick="toggleScreenShareMenu()" title="Opções de compartilhamento">▾</button>
     </div>
     <button class="call-ctrl-btn" id="ctrl-tabletop" onclick="openPreferredTabletop()" title="Abrir a tabletop no modo escolhido nas configurações" style="color:#7ee0ff">🗺️</button>
-    <div class="call-more-wrap">
+    <div class="call-more-wrap" id="call-screen-menu-wrap">
       <div class="call-more-menu" id="screen-share-menu">
         <div class="call-more-menu-item" onclick="startScreenShareFromMenu(event,false)"><span class="cmi-ic">🖥</span> Compartilhar sem áudio</div>
         <div class="call-more-menu-item" onclick="startScreenShareFromMenu(event,true)"><span class="cmi-ic">🔊</span> Compartilhar com áudio do sistema</div>
       </div>
     </div>
-    <div class="call-more-wrap">
+    <div class="call-more-wrap" id="call-more-controls-wrap">
       <button class="call-ctrl-btn" id="ctrl-more" onclick="toggleCallMoreMenu()" title="Mais opções">⋯</button>
       <div class="call-more-menu" id="call-more-menu">
         <div class="call-more-menu-item" onclick="toggleCallMoreMenu();openPreferredTabletop()"><span class="cmi-ic">🗺️</span> Abrir tabletop</div>
@@ -2174,7 +2176,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <div class="call-more-menu-item" onclick="toggleCallMoreMenu();showCallDiagnostico()"><span class="cmi-ic">🔍</span> Diagnóstico da call</div>
       </div>
     </div>
-    <button class="call-end-btn" onclick="endCall()" title="Encerrar call">📵</button>
+    <button class="call-end-btn" id="ctrl-end" onclick="endCall()" title="Encerrar call">📵</button>
   </div>
 
   
@@ -8585,93 +8587,181 @@ setInterval(function(){installCompactTools();injectFichaPhobia();installCallGame
 installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForCall();
 })();
 </script>
-<style id="ymm-call-pixel-icons">
-#call-controls .call-ctrl-btn,#call-controls .call-end-btn{
+<style id="ymm-call-reference-sprite">
+#call-controls{
   position:relative;
+  height:72px!important;
+  min-height:72px;
+  padding:0!important;
+  gap:0!important;
+  flex-wrap:nowrap!important;
+  background-color:#151424!important;
+  background-image:url("call-toolbar-reference.png")!important;
+  background-repeat:no-repeat!important;
+  background-position:center center!important;
+  background-size:520px auto!important;
+}
+#call-controls .call-ctrl-btn,#call-controls .call-end-btn{
+  position:absolute;
+  top:14px;
   display:flex;
-  flex:0 0 52px;
-  width:52px!important;
-  height:52px!important;
   align-items:center;
   justify-content:center;
+  flex:none;
+  height:49px!important;
+  padding:0!important;
   overflow:visible;
-  border:3px solid #53565d!important;
+  border:0!important;
   border-radius:0!important;
-  background-color:#292a2d!important;
-  box-shadow:inset 3px 3px #ffffff13,3px 3px 0 #08080b!important;
+  background:transparent!important;
+  box-shadow:none!important;
   color:transparent!important;
   font-size:0!important;
   line-height:0!important;
-  image-rendering:pixelated;
 }
-#call-controls .call-ctrl-btn::before,#call-controls .call-end-btn::before{
-  content:"";
-  display:block;
-  width:36px;
-  height:36px;
-  background-image:var(--ymm-call-pixel-icon);
-  background-repeat:no-repeat;
-  background-position:center;
-  background-size:contain;
-  image-rendering:pixelated;
-  filter:drop-shadow(2px 2px 0 #08080b);
-}
-#call-controls .call-ctrl-btn.active:not(#ctrl-mic){border-color:#819b77!important;background-color:#1b3020!important}
-#call-controls .call-ctrl-btn.off{border-color:#a34a4e!important;background-color:#452125!important}
-#call-controls .call-ctrl-btn.off::after{
-  content:"";
+#call-controls .call-ctrl-btn::before,#call-controls .call-end-btn::before,
+#call-controls .call-ctrl-btn::after{content:none!important;display:none!important}
+#call-controls .call-activity-open{left:calc(50% - 260px + 86px);width:74px!important}
+#call-controls #pill-mic{
   position:absolute;
-  z-index:1;
-  inset:10px;
-  background:#ed454b;
-  clip-path:polygon(76% 0,96% 0,24% 100%,4% 100%);
-  filter:drop-shadow(1px 1px #111);
-}
-#call-controls .call-end-btn{
-  border-color:#ff5658!important;
-  background-color:#df242c!important;
-}
-#call-controls .call-ctrl-pill{
-  min-height:52px;
-  border:3px solid #53565d;
-  border-radius:0!important;
-  background:#292a2d;
-  box-shadow:inset 3px 3px #ffffff13,3px 3px 0 #08080b;
-}
-#call-controls .call-ctrl-pill.active{
-  border-color:#83a979;
-  background:#17331e;
-}
-#call-controls .call-ctrl-pill.off{
-  border-color:#a34a4e;
-  background:#452125;
-}
-#call-controls .call-ctrl-pill .call-ctrl-btn{
-  flex-basis:46px;
-  width:46px!important;
-  height:46px!important;
+  top:14px;
+  left:calc(50% - 260px + 3px);
+  width:79px;
+  height:49px;
   border:0!important;
+  border-radius:0!important;
   background:transparent!important;
   box-shadow:none!important;
 }
-#call-controls .call-ctrl-chevron{
-  width:20px;
-  height:46px;
-  border-left:2px solid #101116;
+#call-controls #pill-cam{
+  width:100%;
+  height:49px;
+  border:0!important;
   border-radius:0!important;
-  color:#b6c5ae;
-  font-size:.72rem;
+  background:transparent!important;
+  box-shadow:none!important;
 }
-#call-controls .call-ctrl-chevron:hover{color:#fff;background:#ffffff0b}
-#call-controls #ctrl-mic{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101213' d='M12 2h8v2h3v14h-2v3h-3v3h5v3h-6v3h-4v-3H7v-3h6v-3h-3v-3H8V4h4z'/%3E%3Cpath fill='%23e4e6dc' d='M13 5h6v12h-6z'/%3E%3Cpath fill='%239ca69c' d='M12 7h2v2h-2zm5 0h2v2h-2zm-5 4h2v2h-2zm5 0h2v2h-2z'/%3E%3Cpath fill='%23d1d9cb' d='M10 19h2v2h-2zm10 0h2v2h-2zm-4 5h2v3h-2zm-7 5h14v2H9z'/%3E%3C/svg%3E")}
-#call-controls #ctrl-cam{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101215' d='M3 8h4V5h18v3h4v18H3z'/%3E%3Cpath fill='%23aab3b4' d='M6 9h20v14H6z'/%3E%3Cpath fill='%23777f86' d='M7 7h17v2H7zm0 17h18v1H7z'/%3E%3Cpath fill='%2323272d' d='M12 11h8v2h3v8h-3v2h-8v-2H9v-8h3z'/%3E%3Cpath fill='%235b6572' d='M13 13h6v2h2v4h-2v2h-6v-2h-2v-4h2z'/%3E%3Cpath fill='%23171a20' d='M14 14h4v2h2v3h-2v2h-4v-2h-2v-3h2z'/%3E%3Cpath fill='%23e54842' d='M5 10h3v3H5zM24 20h2v2h-2z'/%3E%3C/svg%3E")}
-#call-controls #ctrl-deafen{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101316' d='M5 16v-4h2V8h3V5h4V3h5v2h4v3h3v4h2v11h-2v3h-5v-2h-2v-8h2v-5h-2V9h-8v2H9v5h2v8H9v2H4v-3H3v-7z'/%3E%3Cpath fill='%23d5d9d4' d='M7 15h3v9H7zm15 0h3v9h-3z'/%3E%3Cpath fill='%238e9999' d='M8 11h2v4H8zm14 0h2v4h-2zM12 6h8v2h-8z'/%3E%3Cpath fill='%23f0f0e9' d='M8 17h1v5H8zm15 0h1v5h-1z'/%3E%3C/svg%3E")}
-#call-controls #ctrl-screen{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101214' d='M7 2h14l7 7v21H7z'/%3E%3Cpath fill='%23e2dcc7' d='M9 4h11v7h6v17H9z'/%3E%3Cpath fill='%23b5ad98' d='M20 4v7h6z'/%3E%3Cpath fill='%23635f57' d='M12 14h11v2H12zm0 4h12v2H12zm0 4h12v2H12zm0 4h6v2h-6z'/%3E%3C/svg%3E")}
-#call-controls #ctrl-tabletop{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101316' d='M3 6h26v20H3z'/%3E%3Cpath fill='%23f0e6ce' d='M6 4h20v3h3v17h-3v3H6v-3H3V7h3z'/%3E%3Cpath fill='%230e76bd' d='M7 8h18v15H7z'/%3E%3Cpath fill='%2331bd59' d='M9 9h6v3h-2v3h-3v3H7v-5h2zm8 1h3v3h4v3h-4v3h-3v-3h-3v-3h3zm-5 9h4v3h-4z'/%3E%3Cpath fill='%239be274' d='M10 10h3v2h-3zm8 7h3v2h-3z'/%3E%3C/svg%3E")}
-#call-controls #ctrl-more{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23c7dedb' d='M4 13h6v6H4zm11 0h6v6h-6zm11 0h6v6h-6z'/%3E%3Cpath fill='%236b9292' d='M5 18h6v2H5zm11 0h6v2h-6zm11 0h6v2h-6z'/%3E%3C/svg%3E")}
-#call-controls .call-activity-open{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101318' d='M7 8h18l4 4v9l-4 5h-5l-3-4h-2l-3 4H7l-4-5v-9z'/%3E%3Cpath fill='%234b4e5b' d='M8 10h16l3 3v7l-3 4h-4l-3-4h-4l-3 4H8l-3-4v-7z'/%3E%3Cpath fill='%2313161b' d='M8 14h3v-3h3v3h3v3h-3v3h-3v-3H8z'/%3E%3Cpath fill='%2348d35b' d='M21 12h3v3h-3z'/%3E%3Cpath fill='%2335aafa' d='M24 16h3v3h-3z'/%3E%3Cpath fill='%23f4cf47' d='M20 20h3v3h-3z'/%3E%3Cpath fill='%23e84a45' d='M17 11h3v3h-3z'/%3E%3C/svg%3E")}
-#call-controls .call-ctrl-btn:not(#ctrl-mic):not(#ctrl-cam):not(#ctrl-deafen):not(#ctrl-screen):not(#ctrl-tabletop):not(#ctrl-more){--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23d8e6e2' d='M6 5h20v22H6z'/%3E%3Cpath fill='%23101417' d='M4 3h24v2H4zm0 24h24v2H4z'/%3E%3Cpath fill='%2362cae8' d='M9 9h4v4H9zm10 0h4v4h-4z'/%3E%3C/svg%3E")}
-#call-controls .call-end-btn{--ymm-call-pixel-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' shape-rendering='crispEdges'%3E%3Cpath fill='%23101214' d='M12 3h8v2h4v3h3v5h-4v-2h-3v2h-2v5h2v2h3v-2h4v6h-3v3h-4v2h-8v-2H8v-3H5v-6h4v2h3v-2h2v-5h-2v-2H9v2H5V9h3V6h4z'/%3E%3Cpath fill='%23f2e9d7' d='M12 6h8v2h4v4h-4v-2h-2v3h-4v-3h-2v-2H9V8h3zm-3 14h3v-2h4v2h2v3h2v2h4v1h-4v2h-8v-2H8v-3H5v-3h4z'/%3E%3Cpath fill='%23dd3b40' d='M23 18h4v4h-4zm-4 4h4v4h-4zm-5 4h5v3h-5z'/%3E%3C/svg%3E")}
+#call-controls #call-cam-wrap{
+  position:absolute;
+  top:14px;
+  left:calc(50% - 260px + 160px);
+  width:70px;
+  height:49px;
+}
+#call-controls #ctrl-mic{left:0;width:58px!important;height:49px!important}
+#call-controls .call-ctrl-pill .call-ctrl-btn{top:0}
+#call-controls #pill-mic .call-ctrl-chevron{position:absolute;top:0;right:0;width:21px;height:49px;font-size:0;color:transparent;border:0}
+#call-controls #ctrl-cam{left:0;width:49px!important;height:49px!important}
+#call-controls #pill-cam .call-ctrl-chevron{position:absolute;top:0;right:0;width:21px;height:49px;font-size:0;color:transparent;border:0}
+#call-controls #ctrl-deafen{left:calc(50% - 260px + 229px);width:54px!important}
+#call-controls #pill-screen{
+  position:absolute;
+  top:14px;
+  left:calc(50% - 260px + 285px);
+  width:60px;
+  height:49px;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#call-controls #ctrl-screen{left:0;width:39px!important;height:49px!important}
+#call-controls #pill-screen .call-ctrl-chevron{position:absolute;top:0;right:0;width:21px;height:49px;font-size:0;color:transparent;border:0}
+#call-controls #ctrl-tabletop{left:calc(50% - 260px + 347px);width:58px!important}
+#call-controls #call-screen-menu-wrap{
+  position:absolute!important;
+  top:14px;
+  left:calc(50% - 260px + 285px);
+  width:0!important;
+  height:0!important;
+  margin:0!important;
+  padding:0!important;
+}
+#call-controls #call-more-controls-wrap{
+  position:absolute!important;
+  top:14px;
+  left:calc(50% - 260px + 407px);
+  width:50px;
+  height:49px;
+}
+#call-controls #ctrl-more{top:0;left:0;width:50px!important}
+#call-controls #ctrl-end{left:calc(50% - 260px + 461px);width:56px!important}
+#call-controls #pill-mic.off::after{
+  content:""!important;
+  display:block!important;
+  position:absolute;
+  z-index:2;
+  top:17px;
+  left:19px;
+  width:30px;
+  height:25px;
+  background:#ed454b;
+  clip-path:polygon(78% 0,96% 0,22% 100%,4% 100%);
+  pointer-events:none;
+}
+#call-controls #call-cam-wrap .call-more-menu,#call-controls #call-more-controls-wrap .call-more-menu,
+#call-controls #call-screen-menu-wrap .call-more-menu{z-index:20}
+@media(max-width:560px){
+  #call-controls{height:56px!important;min-height:56px;background-size:94vw auto!important}
+  #call-controls .call-ctrl-btn,#call-controls .call-end-btn{top:calc(29px - 3.9vw);height:8.8vw!important}
+  #call-controls #pill-mic,#call-controls #call-cam-wrap,#call-controls #pill-screen,
+  #call-controls #call-screen-menu-wrap,#call-controls #call-more-controls-wrap{top:calc(29px - 3.9vw)}
+  #call-controls #pill-mic{left:calc(50% - 47vw + .54vw);width:14.3vw;height:8.8vw}
+  #call-controls .call-activity-open{left:calc(50% - 47vw + 15.55vw);width:13.4vw!important}
+  #call-controls #call-cam-wrap{left:calc(50% - 47vw + 28.92vw);width:12.65vw;height:8.8vw}
+  #call-controls #ctrl-deafen{left:calc(50% - 47vw + 41.36vw);width:9.76vw!important}
+  #call-controls #pill-screen{left:calc(50% - 47vw + 51.48vw);width:10.85vw;height:8.8vw}
+  #call-controls #ctrl-tabletop{left:calc(50% - 47vw + 62.73vw);width:10.49vw!important}
+  #call-controls #call-screen-menu-wrap{left:calc(50% - 47vw + 51.48vw)}
+  #call-controls #call-more-controls-wrap{left:calc(50% - 47vw + 73.58vw);width:9.04vw;height:8.8vw}
+  #call-controls #ctrl-more{width:9.04vw!important}
+  #call-controls #ctrl-end{left:calc(50% - 47vw + 83.27vw);width:10.12vw!important}
+  #call-controls #ctrl-mic{width:calc(100% - 4vw)!important;height:8.8vw!important}
+  #call-controls #pill-mic .call-ctrl-chevron{width:4vw;height:8.8vw}
+  #call-controls #ctrl-cam{width:calc(100% - 4vw)!important;height:8.8vw!important}
+  #call-controls #pill-cam .call-ctrl-chevron{width:4vw;height:8.8vw}
+  #call-controls #ctrl-screen{width:calc(100% - 4vw)!important;height:8.8vw!important}
+  #call-controls #pill-screen .call-ctrl-chevron{width:4vw;height:8.8vw}
+  #call-controls #pill-mic.off::after{top:14px;left:4.5vw;width:6vw;height:21px}
+}
+</style>
+<style id="ymm-pixel-reference-icons">
+#sidebar .nav-btn .ni-icon{display:inline-block!important;flex:0 0 36px!important;width:36px!important;height:36px!important;background-image:url("pixel-sidebar-icons.png")!important;background-size:180px 72px!important;background-repeat:no-repeat!important;image-rendering:pixelated;color:transparent!important;stroke:transparent!important;fill:transparent!important}
+#sidebar .nav-btn .ni-icon *{stroke:transparent!important;fill:transparent!important}
+#sidebar .nav-btn[data-pixel-icon="compass"] .ni-icon{background-position:-36px 0!important}
+#sidebar .nav-btn[data-pixel-icon="sword"] .ni-icon{background-position:-72px 0!important}
+#sidebar .nav-btn[data-pixel-icon="scroll"] .ni-icon{background-position:-108px 0!important}
+#sidebar .nav-btn[data-pixel-icon="dice"] .ni-icon{background-position:-144px 0!important}
+#sidebar .nav-btn[data-pixel-icon="chest"] .ni-icon{background-position:0 -36px!important}
+#sidebar .nav-btn[data-pixel-icon="lightning"] .ni-icon{background-position:-36px -36px!important}
+#sidebar .nav-btn[data-pixel-icon="books"] .ni-icon{background-position:-72px -36px!important}
+#sidebar .nav-btn[data-pixel-icon="live"] .ni-icon{background-position:-108px -36px!important}
+#sidebar .nav-btn[data-pixel-icon="chat"] .ni-icon{background-position:-144px -36px!important}
+#sidebar>button[onclick="_openGlobalSearch()"] span:first-child{display:inline-block!important;flex:0 0 36px;width:36px;height:36px;background:url("pixel-sidebar-icons.png") 0 0/180px 72px no-repeat!important;image-rendering:pixelated;font-size:0!important;color:transparent!important}
+#bottom-nav .bn-emoji{display:block;width:28px;height:28px;background-image:url("pixel-sidebar-icons.png");background-size:140px 56px;background-repeat:no-repeat;image-rendering:pixelated;font-size:0!important;color:transparent!important}
+#bn-campanhas .bn-emoji{background-position:-28px 0}
+#bn-players .bn-emoji{background-position:-56px 0}
+#bn-fichas .bn-emoji{background-position:-84px 0}
+#bn-dados .bn-emoji{background-position:-112px 0}
+#bn-equipamentos .bn-emoji{background-position:0 -28px}
+#bn-habilidades .bn-emoji{background-position:-28px -28px}
+#bn-referencia .bn-emoji{background-position:-56px -28px}
+#bn-sessao .bn-emoji{background-position:-84px -28px}
+#call-more-menu .call-more-menu-item .cmi-ic{display:inline-block!important;flex:0 0 28px!important;width:28px!important;height:28px!important;background-image:url("pixel-call-menu-icons.png")!important;background-size:56px 196px!important;background-repeat:no-repeat!important;image-rendering:pixelated;font-size:0!important;line-height:0!important;color:transparent!important}
+#call-more-menu .call-more-menu-item[onclick*="openPreferredTabletop"] .cmi-ic{background-position:0 0!important}
+#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('music')"] .cmi-ic{background-position:-28px 0!important}
+#call-more-menu .call-more-menu-item[onclick*="toggleSoundboard"] .cmi-ic{background-position:0 -28px!important}
+#call-more-menu .call-more-menu-item[onclick*="toggleCallReactions"] .cmi-ic{background-position:-28px -28px!important}
+#call-more-menu .call-more-menu-item[onclick*="toggleCallSideChat"] .cmi-ic{background-position:0 -56px!important}
+#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('settings')"] .cmi-ic{background-position:-28px -56px!important}
+#ymm-call-poll-open .cmi-ic{background-position:0 -84px!important}
+#ymm-call-poll-open+.call-more-menu-item .cmi-ic{background-position:-28px -84px!important}
+#ymm-call-dice .cmi-ic{background-position:0 -112px!important}
+#ymm-call-jackpot .cmi-ic{background-position:-28px -112px!important}
+#ymm-call-luck .cmi-ic{background-position:0 -140px!important}
+#ymm-call-bad .cmi-ic{background-position:-28px -140px!important}
+#ymm-call-phobia .cmi-ic{background-position:0 -168px!important}
+@media(max-width:640px){#call-more-menu .call-more-menu-item .cmi-ic{flex-basis:26px!important;width:26px!important;height:26px!important;background-size:52px 182px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('music')"] .cmi-ic{background-position:-26px 0!important}#call-more-menu .call-more-menu-item[onclick*="toggleSoundboard"] .cmi-ic{background-position:0 -26px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallReactions"] .cmi-ic{background-position:-26px -26px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallSideChat"] .cmi-ic{background-position:0 -52px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('settings')"] .cmi-ic{background-position:-26px -52px!important}#ymm-call-poll-open .cmi-ic{background-position:0 -78px!important}#ymm-call-poll-open+.call-more-menu-item .cmi-ic{background-position:-26px -78px!important}#ymm-call-dice .cmi-ic{background-position:0 -104px!important}#ymm-call-jackpot .cmi-ic{background-position:-26px -104px!important}#ymm-call-luck .cmi-ic{background-position:0 -130px!important}#ymm-call-bad .cmi-ic{background-position:-26px -130px!important}#ymm-call-phobia .cmi-ic{background-position:0 -156px!important}}
 </style>
 </body>
 </html>
