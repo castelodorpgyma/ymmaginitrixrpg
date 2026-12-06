@@ -7079,7 +7079,7 @@ window.toggleAmbientAudioLoop=function(){
 <script id="ymm-call-stage-script">
 (function(){
   "use strict";
-  var speechKey="ymm_call_speaking_effect_v1",avatarKey="ymm_call_avatar_layout_v1",pollTemplatesKey="ymm_saved_poll_templates_v1",pollRef=null,stageRef=null,galleryRef=null,activeRoom="",lastPollId="",playedVotes={},galleryItems={},pollDraft={narration:"",options:[]},recording=null,stageVideoId="",newItemsCategory="all",itemCatalogCategory="all",selectedCatalogItemIds={};
+  var speechKey="ymm_call_speaking_effect_v1",avatarKey="ymm_call_avatar_layout_v1",avatarShapeKey="ymm_call_avatar_global_shape_v1",pollTemplatesKey="ymm_saved_poll_templates_v1",pollRef=null,stageRef=null,galleryRef=null,activeRoom="",lastPollId="",playedVotes={},galleryItems={},pollDraft={narration:"",options:[]},recording=null,stageVideoId="",newItemsCategory="all",itemCatalogCategory="all",selectedCatalogItemIds={};
   function notice(message,type){if(typeof window.showToast==="function")window.showToast(message,type||"info");else console.info("[Call tools]",message)}
   function safeRead(key,fallback){try{var value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback}catch(error){console.warn("[Call tools] Nao foi possivel ler preferencia:",error);return fallback}}
   function identity(){var user=window.currentUser||{};return String(user.id||user.uid||user.username||"anon")}
@@ -7170,6 +7170,10 @@ window.toggleAmbientAudioLoop=function(){
     var menu=document.getElementById("call-more-menu");
     if(menu&&!document.getElementById("ymm-call-poll-open")){var pollEntry=document.createElement("div");pollEntry.id="ymm-call-poll-open";pollEntry.className="call-more-menu-item";pollEntry.innerHTML='<span class="cmi-ic">🗳️</span> Enquete para a call';pollEntry.onclick=function(){window.toggleCallMoreMenu();openPollEditor()};menu.appendChild(pollEntry);var stageEntry=document.createElement("div");stageEntry.className="call-more-menu-item";stageEntry.innerHTML='<span class="cmi-ic">📺</span> Vídeo para a call';stageEntry.onclick=function(){window.toggleCallMoreMenu();openStageEditor()};menu.appendChild(stageEntry)}
     var person=document.getElementById("ymm-call-person"),shape=document.getElementById("ymm-call-shape"),zoom=document.getElementById("ymm-call-zoom"),x=document.getElementById("ymm-call-x"),y=document.getElementById("ymm-call-y");
+    shape.innerHTML='<option value="round">Redondo</option><option value="square">Quadrado</option><option value="rectangular">Retangular (16:9)</option>';
+    var personRow=person.closest(".call-setting-row"),shapeRow=shape.closest(".call-setting-row");
+    if(personRow){personRow.querySelector(".call-setting-lbl").textContent="Pessoa para enquadramento";personRow.querySelector(".call-setting-sub").textContent="Escolha quem terá zoom e posição da imagem ajustados. O formato abaixo vale para todos."}
+    if(shapeRow){shapeRow.querySelector(".call-setting-lbl").textContent="Formato de todos os cartões";shapeRow.querySelector(".call-setting-sub").textContent="Aplica redondo, quadrado ou retangular a todos os participantes que você vê na call."}
     function currentId(){return person.value||""}
     function refreshPeople(){
       if(!person)return;var selected=person.value,cards=Array.prototype.slice.call(document.querySelectorAll("#call-participants-area .call-participant")),options=cards.map(function(card){return{id:card.getAttribute("data-uid")||"",name:card.getAttribute("data-char")||card.getAttribute("data-sender")||"Participante"}}).filter(function(item){return item.id});
@@ -7179,18 +7183,29 @@ window.toggleAmbientAudioLoop=function(){
     }
     function loadAppearance(){
       var data=safeRead(avatarKey,{}),entry=data[currentId()]||{shape:"round",zoom:1,x:50,y:50};
-      if(shape)shape.value=entry.shape||"round";if(zoom){zoom.value=entry.zoom||1;document.getElementById("ymm-call-zoom-value").textContent=Math.round((entry.zoom||1)*100)+"%"}if(x){x.value=entry.x==null?50:entry.x;document.getElementById("ymm-call-x-value").textContent=x.value+"%"}if(y){y.value=entry.y==null?50:entry.y;document.getElementById("ymm-call-y-value").textContent=y.value+"%"}applyAppearance();
+      var globalShape="";
+      try{globalShape=localStorage.getItem(avatarShapeKey)||""}catch(error){console.warn("[Call tools] Formato global indisponivel:",error)}
+      if(["round","square","rectangular"].indexOf(globalShape)<0){
+        globalShape=entry.shape==="square"?"rectangular":"round";
+        try{localStorage.setItem(avatarShapeKey,globalShape)}catch(error){console.warn("[Call tools] Falha ao migrar formato do ícone:",error)}
+      }
+      if(shape)shape.value=globalShape;if(zoom){zoom.value=entry.zoom||1;document.getElementById("ymm-call-zoom-value").textContent=Math.round((entry.zoom||1)*100)+"%"}if(x){x.value=entry.x==null?50:entry.x;document.getElementById("ymm-call-x-value").textContent=x.value+"%"}if(y){y.value=entry.y==null?50:entry.y;document.getElementById("ymm-call-y-value").textContent=y.value+"%"}applyAppearance();
     }
     function applyAppearance(){
       var cards=document.querySelectorAll("#call-participants-area .call-participant"),data=safeRead(avatarKey,{});
-      Array.prototype.forEach.call(cards,function(card){var entry=data[card.getAttribute("data-uid")]||{shape:"round",zoom:1,x:50,y:50},avatar=card.querySelector(".call-part-av");if(!avatar)return;card.classList.add("ymm-call-person-style");card.classList.toggle("ymm-avatar-tile-rectangular",entry.shape==="square");card.style.setProperty("--ymm-avatar-radius",entry.shape==="square"?"16px":"50%");card.style.setProperty("--ymm-avatar-zoom",String(entry.zoom||1));card.style.setProperty("--ymm-avatar-position",(entry.x==null?50:entry.x)+"% "+(entry.y==null?50:entry.y)+"%")});
+      var globalShape=shape.value||"round";
+      Array.prototype.forEach.call(cards,function(card){var entry=data[card.getAttribute("data-uid")]||{zoom:1,x:50,y:50};card.classList.add("ymm-call-person-style");card.classList.toggle("ymm-avatar-tile-rectangular",globalShape==="rectangular");card.style.setProperty("--ymm-avatar-radius",globalShape==="round"?"50%":globalShape==="square"?"0px":"16px");card.style.setProperty("--ymm-avatar-zoom",String(entry.zoom||1));card.style.setProperty("--ymm-avatar-position",(entry.x==null?50:entry.x)+"% "+(entry.y==null?50:entry.y)+"%")});
     }
     function saveAppearance(){
-      var id=currentId();if(!id)return;var data=safeRead(avatarKey,{});data[id]={shape:shape.value,zoom:+zoom.value,x:+x.value,y:+y.value};
+      var id=currentId();if(!id)return;var data=safeRead(avatarKey,{});data[id]={zoom:+zoom.value,x:+x.value,y:+y.value};
       try{localStorage.setItem(avatarKey,JSON.stringify(data))}catch(error){console.warn("[Call tools] Falha ao salvar enquadramento:",error);notice("Nao foi possivel salvar o enquadramento neste dispositivo.","err")}
       document.getElementById("ymm-call-zoom-value").textContent=Math.round(+zoom.value*100)+"%";document.getElementById("ymm-call-x-value").textContent=x.value+"%";document.getElementById("ymm-call-y-value").textContent=y.value+"%";applyAppearance();
     }
-    person.onchange=loadAppearance;[shape,zoom,x,y].forEach(function(input){input.addEventListener("input",saveAppearance);input.addEventListener("change",saveAppearance)});
+    function saveGlobalShape(){
+      try{localStorage.setItem(avatarShapeKey,shape.value)}catch(error){console.warn("[Call tools] Falha ao salvar formato global:",error);notice("O formato foi aplicado nesta call, mas não pôde ser salvo.","warn")}
+      applyAppearance();
+    }
+    person.onchange=loadAppearance;shape.onchange=saveGlobalShape;[zoom,x,y].forEach(function(input){input.addEventListener("input",saveAppearance);input.addEventListener("change",saveAppearance)});
     var callGifSearch=document.getElementById("ymm-call-gif-open");callGifSearch.textContent="Pesquisar no GIPHY";document.querySelector("#ymm-call-appearance .call-setting-sub").textContent="Pesquise no mesmo GIPHY da tabletop e escolha um GIF; também pode colar um link ou enviar arquivo.";callGifSearch.onclick=function(){var query=document.getElementById("ymm-call-gif-search").value.trim();openGifPicker(query,function(url){gifUrl.value=url;gifUrl.dispatchEvent(new Event("input",{bubbles:true}))})};
     var gifUrl=document.getElementById("ymm-call-gif-url"),gifPreview=document.getElementById("ymm-call-gif-preview");gifUrl.placeholder="https://media.giphy.com/media/.../giphy.gif";
     gifUrl.oninput=function(){var url=validMediaUrl(gifUrl.value);gifPreview.src=url||"";gifPreview.hidden=!url};
