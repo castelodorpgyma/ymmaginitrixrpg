@@ -8828,5 +8828,50 @@ installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForC
 @media(max-width:640px){#call-more-menu .call-more-menu-item .cmi-ic{flex-basis:26px!important;width:26px!important;height:26px!important;background-size:52px 182px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('music')"] .cmi-ic{background-position:-26px 0!important}#call-more-menu .call-more-menu-item[onclick*="toggleSoundboard"] .cmi-ic{background-position:0 -26px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallReactions"] .cmi-ic{background-position:-26px -26px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallSideChat"] .cmi-ic{background-position:0 -52px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('settings')"] .cmi-ic{background-position:-26px -52px!important}#ymm-call-poll-open .cmi-ic{background-position:0 -78px!important}#ymm-call-poll-open+.call-more-menu-item .cmi-ic{background-position:-26px -78px!important}#ymm-call-dice .cmi-ic{background-position:0 -104px!important}#ymm-call-jackpot .cmi-ic{background-position:-26px -104px!important}#ymm-call-luck .cmi-ic{background-position:0 -130px!important}#ymm-call-bad .cmi-ic{background-position:-26px -130px!important}#ymm-call-phobia .cmi-ic{background-position:0 -156px!important}}
 #sidebar .nav-btn .ni-icon,#bottom-nav .bn-emoji,#call-more-menu .call-more-menu-item .cmi-ic{opacity:1!important;filter:brightness(1.55) contrast(1.18) saturate(1.2)!important}
 </style>
+<style id="ymm-call-control-animations">
+@keyframes ymmCallButtonTap{0%{transform:scale(1) rotate(0);filter:brightness(1)}28%{transform:scale(.8) rotate(-7deg);filter:brightness(1.65)}62%{transform:scale(1.14) rotate(4deg);filter:brightness(1.3)}100%{transform:scale(1) rotate(0);filter:brightness(1)}}
+@keyframes ymmCallPillPulse{0%{transform:scale(1);filter:brightness(1)}42%{transform:scale(1.07);filter:brightness(1.45)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes ymmCallMicPulse{0%{box-shadow:0 0 0 0 rgba(87,242,135,.72)}100%{box-shadow:0 0 0 11px rgba(87,242,135,0)}}
+@keyframes ymmCallOffPulse{0%{box-shadow:0 0 0 0 rgba(242,63,66,.8)}100%{box-shadow:0 0 0 11px rgba(242,63,66,0)}}
+@keyframes ymmCallMapSpin{0%{transform:scale(1) rotate(0)}45%{transform:scale(1.18) rotate(18deg)}100%{transform:scale(1) rotate(0)}}
+#call-controls .call-ctrl-btn,#call-controls .call-end-btn,#call-controls .call-ctrl-chevron{transform-origin:center;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+#call-controls .call-ctrl-btn:hover,#call-controls .call-end-btn:hover,#call-controls .call-ctrl-chevron:hover{transform:translateY(-2px) scale(1.08)!important;filter:brightness(1.28)!important}
+#call-controls .call-ctrl-btn:active,#call-controls .call-end-btn:active,#call-controls .call-ctrl-chevron:active{transform:scale(.88)!important;filter:brightness(1.5)!important}
+#call-controls .call-ctrl-btn.ymm-call-clicking,#call-controls .call-end-btn.ymm-call-clicking,#call-controls .call-ctrl-chevron.ymm-call-clicking{animation:ymmCallButtonTap .42s cubic-bezier(.16,1,.3,1)}
+#call-controls .call-ctrl-pill.ymm-call-feedback{animation:ymmCallPillPulse .48s ease-out}
+#call-controls .call-ctrl-pill.active.ymm-call-feedback{animation:ymmCallMicPulse .5s ease-out}
+#call-controls .call-ctrl-pill.off.ymm-call-feedback,#call-controls .call-ctrl-btn.off.ymm-call-clicking{animation:ymmCallOffPulse .5s ease-out}
+#call-controls #ctrl-tabletop.ymm-call-clicking{animation:ymmCallMapSpin .5s cubic-bezier(.16,1,.3,1)}
+#call-controls #ctrl-more.ymm-menu-open{transform:rotate(90deg);filter:brightness(1.4)}
+#call-controls .call-ctrl-chevron.ymm-menu-open{transform:rotate(180deg);filter:brightness(1.4)}
+#call-controls .call-end-btn.ymm-call-clicking{animation:ymmCallOffPulse .5s ease-out}
+@media(prefers-reduced-motion:reduce){#call-controls .call-ctrl-btn,#call-controls .call-end-btn,#call-controls .call-ctrl-chevron{transition:none!important}#call-controls .ymm-call-clicking,#call-controls .ymm-call-feedback{animation:none!important}}
+</style>
+<script id="ymm-call-control-animation-events">
+(function(){
+  var controls=document.getElementById("call-controls");
+  if(!controls||controls.dataset.ymmCallAnimations==="true")return;
+  controls.dataset.ymmCallAnimations="true";
+  controls.addEventListener("click",function(event){
+    var button=event.target.closest("button.call-ctrl-btn,button.call-end-btn,button.call-ctrl-chevron");
+    if(!button||!controls.contains(button))return;
+    button.classList.remove("ymm-call-clicking");
+    void button.offsetWidth;
+    button.classList.add("ymm-call-clicking");
+    window.setTimeout(function(){button.classList.remove("ymm-call-clicking")},520);
+    var pill=button.closest(".call-ctrl-pill");
+    if(pill){
+      pill.classList.remove("ymm-call-feedback");
+      void pill.offsetWidth;
+      pill.classList.add("ymm-call-feedback");
+      window.setTimeout(function(){pill.classList.remove("ymm-call-feedback")},560);
+    }
+    window.setTimeout(function(){
+      var menuId=button.id==="ctrl-more"?"call-more-menu":button.closest("#call-cam-wrap")?"call-cam-menu":button.closest("#pill-screen")?"screen-share-menu":"";
+      if(menuId){var menu=document.getElementById(menuId);button.classList.toggle("ymm-menu-open",!!menu&&menu.classList.contains("open"))}
+    },0);
+  },true);
+})();
+</script>
 </body>
 </html>
