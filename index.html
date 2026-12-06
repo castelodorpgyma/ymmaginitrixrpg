@@ -1,4 +1,4 @@
-iss<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR"><head>
 <script src="android-screen-bridge.js"></script>
 <meta charset="utf-8">
@@ -1940,8 +1940,8 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       </div>
     </div>
     <div class="form-group" id="ec-comestre-wrap" style="display:none">
-      <label class="lbl">🗡⚔ ajudante de mestre / mestre secundário</label>
-      <div style="font-family:'Share Tech Mono',monospace;font-size:.5rem;color:rgba(255,255,255,0.55);margin-bottom:8px">Só você (dono original) pode promover. Quem for promovido passa a poder editar tudo nesta campanha — menos excluí-la, trocar a senha ou promover/remover outros ajudantes.</div>
+      <label class="lbl">🗡⚔ subdono da campanha</label>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:.5rem;color:rgba(255,255,255,0.55);margin-bottom:8px">Só o dono original pode promover. O subdono pode administrar a campanha, mas não excluí-la, trocar a senha nem promover/remover cargos.</div>
       <div id="ec-comestre-list" style="max-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
@@ -9785,5 +9785,322 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   install2DHistory();
 })();
 </script>
+<script id="ymm-campaign-helper-and-subowner-roles">
+(function(){
+ "use strict";
+ var pendingRoleMetadata=new Set();
+ function campaignById(id){return typeof window._findCampanha==="function"?window._findCampanha(id):null}
+ function activeCampaign(){return window._activeCampanhaId?campaignById(window._activeCampanhaId):null}
+ function userId(){return window.currentUser&&window.currentUser.id?String(window.currentUser.id):""}
+ function userName(){return window.currentUser&&window.currentUser.username?String(window.currentUser.username):""}
+ function list(value){return Array.isArray(value)?value:[]}
+ function includesId(values,id){return !!id&&list(values).some(function(value){return String(value)===String(id)})}
+ function isOwner(campaign){return !!(campaign&&typeof window._souDonoDeVerdade==="function"&&window._souDonoDeVerdade(campaign))}
+ function isSubowner(campaign,id){return includesId(campaign&&campaign.coMestres,id)}
+ function isHelper(campaign,id){return includesId(campaign&&campaign.ajudantes,id)}
+ function campaignRole(campaign,id,name){
+  if(!campaign)return "";
+  if(campaign.mestreId&&id&&String(campaign.mestreId)===String(id))return "owner";
+  if(!campaign.mestreId&&campaign.mestreUsername&&name&&String(campaign.mestreUsername).toLowerCase()===String(name).toLowerCase())return "owner";
+  if(isSubowner(campaign,id))return "subowner";
+  if(isHelper(campaign,id))return "helper";
+  return "";
+ }
+ function canModerate(campaign){
+  var id=userId();
+  if(isOwner(campaign))return true;
+  var banidos=list(campaign&&campaign.banidos),username=userName().toLowerCase();
+  if(username&&banidos.some(function(name){return String(name).toLowerCase()===username}))return false;
+  return isSubowner(campaign,id)||isHelper(campaign,id)||!!(campaign&&typeof window.isMestreDa==="function"&&window.isMestreDa(campaign));
+ }
+ function isCampaignMember(campaign,id,name){
+  var campaignId=campaign&&String(campaign.id),players=window.data&&Array.isArray(window.data.players)?window.data.players:[];
+  return !!campaignId&&players.some(function(sheet){
+   if(!sheet||String(sheet.campanha||"")!==campaignId)return false;
+   if(id&&sheet.ownerId&&String(sheet.ownerId)===String(id))return true;
+   return !!(name&&sheet.player&&String(sheet.player).toLowerCase()===String(name).toLowerCase());
+  });
+ }
+ function authUserFor(id,name){
+  var users=Array.isArray(window.authUsers)?window.authUsers:[];
+  var found=id&&users.find(function(user){return user&&String(user.id)===String(id)});
+  if(!found&&name&&typeof window._findAuthUserForChat==="function")found=window._findAuthUserForChat(id,name);
+  if(!found&&name)found=users.find(function(user){return user&&user.username&&String(user.username).toLowerCase()===String(name).toLowerCase()});
+  return found||null;
+ }
+ function targetIsProtected(campaign,id,name){
+  var target=authUserFor(id,name),targetId=String(target&&target.id||id||"");
+  if(!targetId&&campaign&&name&&window.data&&Array.isArray(window.data.players)){
+   var sheet=window.data.players.find(function(item){return item&&String(item.campanha||"")===String(campaign.id)&&item.player&&String(item.player).toLowerCase()===String(name).toLowerCase()});
+   if(sheet&&sheet.ownerId)targetId=String(sheet.ownerId);
+  }
+  var targetRole=campaignRole(campaign,targetId,name),actorRole=isOwner(campaign)?"owner":isSubowner(campaign,userId())?"subowner":isHelper(campaign,userId())?"helper":canModerate(campaign)?"subowner":"";
+  if(targetRole==="owner"||(id&&String(id)===userId())||(name&&userName()&&String(name).toLowerCase()===userName().toLowerCase()))return true;
+  if(actorRole==="subowner"&&targetRole==="subowner")return true;
+  if(actorRole==="helper"&&(targetRole==="subowner"||targetRole==="helper"))return true;
+  return false;
+ }
+ function notify(message,type){if(typeof window.showToast==="function")window.showToast(message,type||"err")}
+ function metadataFor(campaign){
+  return{
+   coMestres:list(campaign.coMestres).map(String),
+   ajudantes:list(campaign.ajudantes).map(String),
+   banidos:list(campaign.banidos).map(String)
+  };
+ }
+ function mergeRoleMetadata(){
+  var remote=Array.isArray(window._catalogoCampanhas)?window._catalogoCampanhas:[],campaigns=window.data&&Array.isArray(window.data.campanhas)?window.data.campanhas:[];
+  remote.forEach(function(item){
+   if(!item||!item.id||!item.roleMetadata)return;
+   var local=campaigns.find(function(campaign){return campaign&&String(campaign.id)===String(item.id)});
+   if(!local)return;
+   var metadata=item.roleMetadata;
+   if(Array.isArray(metadata.coMestres))local.coMestres=metadata.coMestres.slice();
+   if(Array.isArray(metadata.ajudantes))local.ajudantes=metadata.ajudantes.slice();
+   if(Array.isArray(metadata.banidos))local.banidos=metadata.banidos.slice();
+  });
+ }
+ var baseBuildCatalog=window._buildCatalogo;
+ if(typeof baseBuildCatalog==="function"&&!baseBuildCatalog._ymmRoleMetadataWrapped){
+  var wrappedBuildCatalog=function(){
+   var result=baseBuildCatalog.apply(this,arguments);
+   mergeRoleMetadata();
+   return result;
+  };
+  wrappedBuildCatalog._ymmRoleMetadataWrapped=true;
+  window._buildCatalogo=wrappedBuildCatalog;
+ }
+ function installCampaignPublisher(){
+  var base=window._fbPublishCampanha;
+  if(typeof base!=="function"||base._ymmRoleMetadataWrapped)return typeof base==="function";
+  var wrapped=function(campaign){
+   var result;
+   try{result=base.apply(this,arguments)}
+   catch(error){result=Promise.reject(error)}
+   var id=campaign&&campaign.id?String(campaign.id):"";
+   var needsMetadata=!!id&&(pendingRoleMetadata.has(id)||list(campaign.coMestres).length>0||list(campaign.ajudantes).length>0||list(campaign.banidos).length>0);
+   if(!needsMetadata)return result;
+   return Promise.resolve(result).then(function(baseResult){
+    if(!window.db||typeof window._ref!=="function"||typeof window._set!=="function")throw new Error("Firebase indisponível para sincronizar os cargos da campanha");
+    return window._set(window._ref(window.db,"globalCampaigns/"+id+"/roleMetadata"),metadataFor(campaign)).then(function(){
+     pendingRoleMetadata.delete(id);
+     return baseResult;
+    });
+   }).catch(function(error){
+    console.error("[Campanha] Falha ao sincronizar cargos/moderação:",error);
+    notify("Os cargos foram salvos neste dispositivo, mas não sincronizaram com a campanha. Verifique as permissões/conexão do Firebase.","err");
+    return false;
+   });
+  };
+  wrapped._ymmRoleMetadataWrapped=true;
+  window._fbPublishCampanha=wrapped;
+  pendingRoleMetadata.forEach(function(id){var campaign=campaignById(id);if(campaign)wrapped(campaign)});
+  return true;
+ }
+ function publishCampaign(campaign){
+  if(typeof window._fbPublishCampanha!=="function"){
+   notify("Cargo salvo localmente; aguardando conexão com Firebase para compartilhar.","warn");
+   return;
+  }
+  try{
+   Promise.resolve(window._fbPublishCampanha(campaign)).catch(function(error){
+    console.error("[Campanha] Falha ao publicar alterações de cargo:",error);
+    notify("Não foi possível sincronizar o cargo com os outros participantes.","err");
+   });
+  }catch(error){
+   console.error("[Campanha] Falha ao publicar alterações de cargo:",error);
+   notify("Não foi possível sincronizar o cargo com os outros participantes.","err");
+  }
+ }
+ function setCampaignRole(campaignId,targetId,targetName,role){
+  var campaign=campaignById(campaignId),id=String(targetId||"");
+  if(!campaign||!isOwner(campaign)){notify("Só o dono original pode atribuir ou remover cargos.","err");return false}
+  var currentRole=campaignRole(campaign,id,targetName);
+  if(!id||role&&!isCampaignMember(campaign,id,targetName)){notify("Só é possível promover uma pessoa com conta vinculada a uma ficha desta campanha.","warn");return false}
+  if(currentRole==="owner"){notify("O dono original não pode receber outro cargo.","warn");return false}
+  if(!role&&currentRole!=="helper"&&currentRole!=="subowner"){notify("Essa pessoa não tem um cargo para remover.","warn");return false}
+  var subowners=list(campaign.coMestres).filter(function(value){return String(value)!==id});
+  var helpers=list(campaign.ajudantes).filter(function(value){return String(value)!==id});
+  if(role==="subowner")subowners.push(id);
+  else if(role==="helper")helpers.push(id);
+  campaign.coMestres=subowners;
+  campaign.ajudantes=helpers;
+  pendingRoleMetadata.add(String(campaign.id));
+  if(typeof window.save==="function")window.save();
+  if(typeof window.renderCoMestreList==="function")window.renderCoMestreList();
+  publishCampaign(campaign);
+  var target=authUserFor(id,targetName),name=target&&target.username||targetName||"Jogador";
+  notify(role==="subowner"?name+" agora é subdono da campanha.":role==="helper"?name+" agora é ajudante de moderação.":name+" não tem mais cargo nesta campanha.","ok");
+  if(document.querySelector(".usr-popout")&&typeof window._closeAnyFloatingUserUi==="function"&&typeof window.showUserPopout==="function"){
+   window._closeAnyFloatingUserUi();window.showUserPopout(null,id,name);
+  }
+  return true;
+ }
+ window._currentUserCanModerateActiveCamp=function(){return canModerate(activeCampaign())};
+ window._setCampaignRoleFromProfile=setCampaignRole;
+ var previousPromote=window.promoteCoMestre;
+ if(typeof previousPromote==="function"){
+  window.promoteCoMestre=function(campaignId,targetId){
+   var target=authUserFor(targetId,"");
+   return setCampaignRole(campaignId,targetId,target&&target.username,"subowner");
+  };
+ }
+ var previousDemote=window.demoteCoMestre;
+ if(typeof previousDemote==="function"){
+  window.demoteCoMestre=function(campaignId,targetId){
+   var target=authUserFor(targetId,"");
+   return setCampaignRole(campaignId,targetId,target&&target.username,"");
+  };
+ }
+ var previousRenderCoMestreList=window.renderCoMestreList;
+ if(typeof previousRenderCoMestreList==="function"){
+  window.renderCoMestreList=function(){
+   var result=previousRenderCoMestreList.apply(this,arguments);
+   var label=document.querySelector("#ec-comestre-wrap label"),description=label&&label.nextElementSibling;
+   if(label)label.textContent="🗡⚔ subdono da campanha";
+   if(description)description.textContent="Só o dono original pode promover. O subdono pode administrar a campanha, mas não excluí-la, trocar a senha nem promover/remover cargos.";
+   var listElement=document.getElementById("ec-comestre-list");
+   if(listElement)Array.prototype.forEach.call(listElement.querySelectorAll("button"),function(button){button.textContent=button.textContent.replace(/ajudante/ig,"subdono")});
+   return result;
+  };
+ }
+ function roleButton(parent,label,handler,danger){
+  var button=document.createElement("button");
+  button.type="button";button.className="usr-pop-btn"+(danger?" danger":"");button.textContent=label;
+  button.addEventListener("click",function(event){event.preventDefault();event.stopPropagation();handler()});
+  parent.appendChild(button);
+ }
+ function activeCallCard(id,name){
+  var cards=Array.prototype.slice.call(document.querySelectorAll("#call-participants-area .call-participant"));
+  return cards.find(function(card){return id&&card.getAttribute("data-uid")===String(id)})||cards.find(function(card){return name&&(card.getAttribute("data-sender")||"").toLowerCase()===String(name).toLowerCase()})||null;
+ }
+ function appendRoleControls(id,name){
+  var campaign=activeCampaign(),profile=document.querySelector(".usr-popout");
+  if(!campaign||!profile)return;
+  var resolved=authUserFor(id,name),targetId=String(resolved&&resolved.id||id||""),targetName=String(resolved&&resolved.username||name||"");
+  if(!targetId)return;
+  var role=campaignRole(campaign,targetId,targetName),badges=profile.querySelector(".usr-pop-badges");
+  if(badges&&role){
+   var badge=document.createElement("span");badge.className="ymm-campaign-role-badge";
+   badge.textContent=role==="owner"?"DONO DA CAMPANHA":role==="subowner"?"SUBDONO":"AJUDANTE";
+   badges.appendChild(badge);
+  }
+  var actions=profile.querySelector(".usr-pop-actions");if(!actions)return;
+  if(isOwner(campaign)&&targetId!==userId()&&isCampaignMember(campaign,targetId,targetName)&&role!=="owner"){
+   var divider=document.createElement("div");divider.className="usr-pop-divider";actions.appendChild(divider);
+   var title=document.createElement("div");title.className="ymm-campaign-role-title";title.textContent="CARGOS DA CAMPANHA";actions.appendChild(title);
+   if(role==="helper")roleButton(actions,"Promover a subdono",function(){setCampaignRole(campaign.id,targetId,targetName,"subowner")});
+   else if(role==="subowner")roleButton(actions,"Rebaixar para ajudante",function(){setCampaignRole(campaign.id,targetId,targetName,"helper")});
+   else{
+    roleButton(actions,"Promover a ajudante",function(){setCampaignRole(campaign.id,targetId,targetName,"helper")});
+    roleButton(actions,"Promover a subdono",function(){setCampaignRole(campaign.id,targetId,targetName,"subowner")});
+   }
+   if(role)roleButton(actions,"Remover cargo",function(){setCampaignRole(campaign.id,targetId,targetName,"")},true);
+  }
+  var viewerRole=isOwner(campaign)?"owner":isSubowner(campaign,userId())?"subowner":isHelper(campaign,userId())?"helper":canModerate(campaign)?"subowner":"";
+  if(viewerRole==="helper"&&canModerate(campaign)&&!targetIsProtected(campaign,targetId,targetName)){
+   var participant=activeCallCard(targetId,targetName);
+   if(participant){
+    var muteButton=participant.querySelector(".call-part-mute-btn"),muted=!!(muteButton&&muteButton.classList.contains("is-muted")||participant.querySelector(".call-part-forcemuted-tag"));
+    roleButton(actions,muted?"Reativar microfone na call":"Silenciar na call",function(){window.callForceMuteToggle(targetId)});
+   }
+   roleButton(actions,"Remover da campanha",function(){window.kickUserFromActiveCamp(targetName)},true);
+   roleButton(actions,"Banir da campanha",function(){
+    if(window.confirm("Banir "+targetName+" desta campanha?"))window.banUserFromActiveCamp(targetName);
+   },true);
+  }
+  if(viewerRole==="owner"||viewerRole==="subowner"){
+   var participantForAdmin=activeCallCard(targetId,targetName);
+   if(participantForAdmin){
+    var currentMute=participantForAdmin.querySelector(".call-part-mute-btn"),currentlyMuted=!!(currentMute&&currentMute.classList.contains("is-muted")||participantForAdmin.querySelector(".call-part-forcemuted-tag"));
+    roleButton(actions,currentlyMuted?"Reativar microfone na call":"Silenciar na call",function(){window.callForceMuteToggle(targetId)});
+   }
+  }
+  var rect=profile.getBoundingClientRect();
+  if(rect.bottom>window.innerHeight-8)profile.style.top=Math.max(8,window.innerHeight-rect.height-8)+"px";
+ }
+ var baseShowUserPopout=window.showUserPopout;
+ if(typeof baseShowUserPopout==="function"&&!baseShowUserPopout._ymmCampaignRolesWrapped){
+  var wrappedShowUserPopout=function(event,id,name){
+   var result=baseShowUserPopout.apply(this,arguments);
+   appendRoleControls(id,name);
+   return result;
+  };
+  wrappedShowUserPopout._ymmCampaignRolesWrapped=true;
+  window.showUserPopout=wrappedShowUserPopout;
+ }
+ var baseKick=window.kickUserFromActiveCamp;
+ if(typeof baseKick==="function"){
+  window.kickUserFromActiveCamp=function(name){
+   var campaign=activeCampaign();
+   if(!canModerate(campaign)){notify("Você não tem permissão para remover pessoas desta campanha.","err");return false}
+   if(targetIsProtected(campaign,"",name)){notify("Você não pode moderar o dono ou alguém com cargo igual/superior.","err");return false}
+   return baseKick.apply(this,arguments);
+  };
+ }
+ var baseBan=window.banUserFromActiveCamp;
+ if(typeof baseBan==="function"){
+  window.banUserFromActiveCamp=function(name){
+   var campaign=activeCampaign();
+   if(!canModerate(campaign)){notify("Você não tem permissão para banir pessoas desta campanha.","err");return false}
+   if(targetIsProtected(campaign,"",name)){notify("Você não pode moderar o dono ou alguém com cargo igual/superior.","err");return false}
+   if(campaign){pendingRoleMetadata.add(String(campaign.id))}
+   return baseBan.apply(this,arguments);
+  };
+ }
+ var baseCallMute=window.callForceMuteToggle;
+ if(typeof baseCallMute==="function"){
+  window.callForceMuteToggle=function(targetId){
+   var campaign=activeCampaign(),state=window.callState||{},permissions=Array.isArray(state.callPermissions)?state.callPermissions:[];
+   var allowed=canModerate(campaign)||!!(userId()&&permissions.some(function(id){return String(id)===userId()}));
+   if(!allowed){notify("Apenas o dono, o subdono, um ajudante ou alguém autorizado pode silenciar participantes.","err");return false}
+   if(targetIsProtected(campaign,targetId,"")){notify("Você não pode silenciar o dono ou alguém com cargo igual/superior.","err");return false}
+   var room=typeof window._curCallRoom==="function"?window._curCallRoom():"";
+   if(!room||!window.db||typeof window._ref!=="function"||typeof window._set!=="function"){
+    notify("Não foi possível alterar o microfone: a call ou o Firebase não está disponível.","err");return false;
+   }
+   var cards=Array.prototype.slice.call(document.querySelectorAll("#call-participants-area .call-participant"));
+   var card=cards.find(function(item){return item.getAttribute("data-uid")===String(targetId)}),button=card&&card.querySelector(".call-part-mute-btn"),muted=!!(button&&button.classList.contains("is-muted"));
+   return window._set(window._ref(window.db,"calls/"+room+"/members/"+targetId+"/forceMuted"),!muted).then(function(){
+    if(typeof window.showToast==="function")window.showToast(muted?"Microfone reativado":"Participante silenciado","ok");
+    if(typeof window.renderCallParticipants==="function")setTimeout(window.renderCallParticipants,300);
+    return true;
+   }).catch(function(error){
+    console.error("[call] Falha ao alterar microfone do participante:",error);
+    if(typeof window._fbHandleWriteError==="function")window._fbHandleWriteError(error,null,"silenciar participante");
+    else notify("Não foi possível alterar o microfone do participante.","err");
+    return false;
+   });
+  };
+ }
+ function addRoleStyles(){
+  if(document.getElementById("ymm-campaign-role-style"))return;
+  var style=document.createElement("style");style.id="ymm-campaign-role-style";
+  style.textContent=".ymm-campaign-role-badge{display:inline-flex;align-items:center;margin:3px;padding:3px 6px;border:1px solid rgba(126,224,255,.35);background:rgba(60,160,200,.13);color:#9fe8ff;border-radius:4px;font:700 .45rem 'Share Tech Mono',monospace;letter-spacing:.06em}.ymm-campaign-role-title{padding:4px 0;color:#9fe8ff;font:700 .48rem 'Share Tech Mono',monospace;letter-spacing:.1em}";
+  document.head.appendChild(style);
+ }
+ addRoleStyles();
+ installCampaignPublisher();
+ document.addEventListener("ymm-fb-ready",installCampaignPublisher);
+ var installAttempts=0,installTimer=setInterval(function(){
+  installAttempts++;
+  if(installCampaignPublisher()||installAttempts>=40)clearInterval(installTimer);
+ },250);
+})();
+</script>
+<style id="ymm-mobile-firebase-banner-safe-area">
+@media(max-width:768px){
+  #fb-rules-banner{
+    left:8px!important;
+    right:8px!important;
+    top:auto!important;
+    bottom:calc(68px + env(safe-area-inset-bottom,0px))!important;
+    width:auto!important;
+    max-height:46vh!important;
+    max-height:calc(100dvh - 120px)!important;
+    transform:none!important;
+  }
+}
+</style>
 </body>
 </html>
