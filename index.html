@@ -3255,13 +3255,17 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 <div id="quick-dice-tray">
   <div id="qdt-toggle" onclick="if(window.toggleQuickDice)toggleQuickDice();else{var l=document.getElementById('qdt-dice-list');if(l)l.classList.toggle('open')}" title="Dados Rápidos">🎲</div>
   <div id="qdt-dice-list">
-    <div class="qdt-die" onclick="quickRollDie(4)" title="1d4">d4</div>
-    <div class="qdt-die" onclick="quickRollDie(6)" title="1d6">d6</div>
-    <div class="qdt-die" onclick="quickRollDie(8)" title="1d8">d8</div>
-    <div class="qdt-die" onclick="quickRollDie(10)" title="1d10">d10</div>
-    <div class="qdt-die" onclick="quickRollDie(12)" title="1d12">d12</div>
-    <div class="qdt-die" onclick="quickRollDie(20)" title="1d20">d20</div>
-    <div class="qdt-die" onclick="quickRollDie(100)" title="1d100" style="font-size:.7rem">d100</div>
+    <div id="qdt-roll-stage" aria-live="polite">
+      <canvas id="qdt-die-canvas" aria-label="Animação tridimensional do dado"></canvas>
+      <output id="qdt-roll-result">ESCOLHA UM DADO</output>
+    </div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(4)" title="1d4">d4</div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(6)" title="1d6">d6</div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(8)" title="1d8">d8</div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(10)" title="1d10">d10</div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(12)" title="1d12">d12</div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(20)" title="1d20">d20</div>
+    <div class="qdt-die" onclick="rollProfessionalCornerDie(100)" title="1d100" style="font-size:.7rem">d100</div>
   </div>
 </div>
 
@@ -7183,7 +7187,7 @@ window.toggleAmbientAudioLoop=function(){
 <script id="ymm-call-stage-script">
 (function(){
   "use strict";
-  var speechKey="ymm_call_speaking_effect_v1",avatarKey="ymm_call_avatar_layout_v1",avatarShapeKey="ymm_call_avatar_global_shape_v1",pollTemplatesKey="ymm_saved_poll_templates_v1",pollRef=null,stageRef=null,galleryRef=null,activeRoom="",lastPollId="",playedVotes={},galleryItems={},pollDraft={narration:"",options:[]},recording=null,stageVideoId="",stageCurrentState=null,stagePosition=0,stageControlsTimer=null,stageLastSignature="",newItemsCategory="all",itemCatalogCategory="all",selectedCatalogItemIds={},sharedBackgroundRoom="",sharedBackgroundRef=null,sharedBackgroundPreview=null,sharedBackgroundSource="",backgroundErrorRoom="";
+  var speechKey="ymm_call_speaking_effect_v1",avatarKey="ymm_call_avatar_layout_v1",avatarShapeKey="ymm_call_avatar_global_shape_v1",pollTemplatesKey="ymm_saved_poll_templates_v1",pollRef=null,stageRef=null,galleryRef=null,activeRoom="",lastPollId="",playedVotes={},galleryItems={},pollDraft={narration:"",options:[]},recording=null,stageVideoId="",stageCurrentState=null,stagePosition=0,stageControlsTimer=null,stageLastSignature="",newItemsCategory="all",itemCatalogCategory="all",selectedCatalogItemIds={},sharedBackgroundRoom="",sharedBackgroundRef=null,sharedBackgroundPreview=null,sharedBackgroundSource="",backgroundErrorRoom="",backgroundCacheDbPromise=null,backgroundCacheLoadRoom="";
   function notice(message,type){if(typeof window.showToast==="function")window.showToast(message,type||"info");else console.info("[Call tools]",message)}
   function safeRead(key,fallback){try{var value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback}catch(error){console.warn("[Call tools] Nao foi possivel ler preferencia:",error);return fallback}}
   function identity(){var user=window.currentUser||{};return String(user.id||user.uid||user.username||"anon")}
@@ -7194,6 +7198,43 @@ window.toggleAmbientAudioLoop=function(){
   }
   function dbReady(){return !!(window.db&&window._ref&&window._set&&window._onValue)}
   function ref(path){return window._ref(window.db,path)}
+  function openCallBackgroundCache(){
+    if(!window.indexedDB)return Promise.reject(new Error("IndexedDB indisponível neste navegador."));
+    if(!backgroundCacheDbPromise){
+      backgroundCacheDbPromise=new Promise(function(resolve,reject){
+        var request=window.indexedDB.open("ymm_call_background_cache_v1",1);
+        request.onupgradeneeded=function(event){var db=event.target.result;if(!db.objectStoreNames.contains("backgrounds"))db.createObjectStore("backgrounds")};
+        request.onsuccess=function(){resolve(request.result)};
+        request.onerror=function(){reject(request.error||new Error("Não foi possível abrir o cache do fundo da call."))};
+      });
+      backgroundCacheDbPromise.catch(function(){backgroundCacheDbPromise=null});
+    }
+    return backgroundCacheDbPromise;
+  }
+  function cacheCallBackground(scope,value){
+    return openCallBackgroundCache().then(function(db){return new Promise(function(resolve,reject){
+      var transaction=db.transaction("backgrounds","readwrite"),store=transaction.objectStore("backgrounds");
+      if(value)store.put(value,scope);else store.delete(scope);
+      transaction.oncomplete=function(){resolve(true)};
+      transaction.onerror=function(){reject(transaction.error||new Error("Não foi possível salvar o fundo no dispositivo."))};
+      transaction.onabort=function(){reject(transaction.error||new Error("O salvamento local do fundo foi cancelado."))};
+    })});
+  }
+  function readCachedCallBackground(scope){
+    return openCallBackgroundCache().then(function(db){return new Promise(function(resolve,reject){
+      var transaction=db.transaction("backgrounds","readonly"),request=transaction.objectStore("backgrounds").get(scope);
+      request.onsuccess=function(){resolve(typeof request.result==="string"?request.result:"")};
+      request.onerror=function(){reject(request.error||new Error("Não foi possível carregar o fundo salvo neste dispositivo."))};
+    })});
+  }
+  function loadCachedCallBackground(scope){
+    if(!scope||backgroundCacheLoadRoom===scope)return;
+    backgroundCacheLoadRoom=scope;
+    readCachedCallBackground(scope).then(function(cached){
+      if(scope!==sharedBackgroundRoom||sharedBackgroundSource)return;
+      var source=normalizeCallBackground(cached);if(source)applyCallBackground(source);
+    }).catch(function(error){console.warn("[Call appearance] Não foi possível carregar a cópia local do fundo:",error)});
+  }
   function activeCampaignCallRoom(){
     var state=window.callState||{};
     if(!state.active||state.privateWith||!window._activeCampanhaId||typeof window._curCallRoom!=="function")return"";
@@ -7239,36 +7280,41 @@ window.toggleAmbientAudioLoop=function(){
     var room=activeCampaignCallRoom(),scope=room?String(window._activeCampanhaId||""):"";
     if(scope!==sharedBackgroundRoom){
       if(sharedBackgroundRef&&window._off){try{window._off(sharedBackgroundRef)}catch(error){console.warn("[Call appearance] Falha ao encerrar sincronização do fundo:",error)}}
-      sharedBackgroundRoom=scope;sharedBackgroundRef=null;backgroundErrorRoom="";
+      sharedBackgroundRoom=scope;sharedBackgroundRef=null;backgroundErrorRoom="";backgroundCacheLoadRoom="";
       applyCallBackground("");
     }
-    if(!scope||sharedBackgroundRef||!dbReady())return;
+    if(!scope||sharedBackgroundRef)return;
+    if(!dbReady()){loadCachedCallBackground(scope);return}
     try{
       var listener=ref("campanhas/"+scope+"/live/callBackground");
       window._onValue(listener,function(snapshot){
         if(scope!==sharedBackgroundRoom)return;
         var saved=snapshot&&snapshot.val(),source=normalizeCallBackground(typeof saved==="string"?saved:saved&&saved.source);
-        if(source){applyCallBackground(source);return}
-        var legacyRoom=activeCampaignCallRoom();if(!legacyRoom||!window._ref)return;
+        if(source){applyCallBackground(source);cacheCallBackground(scope,source).catch(function(error){console.warn("[Call appearance] Não foi possível atualizar o cache local do fundo:",error)});return}
+        if(saved&&saved.deleted){applyCallBackground("");cacheCallBackground(scope,"").catch(function(error){console.warn("[Call appearance] Não foi possível remover a cópia local do fundo:",error)});return}
+        var legacyRoom=activeCampaignCallRoom();if(!legacyRoom||!window._ref){loadCachedCallBackground(scope);return}
         var legacyRef=ref("calls/"+legacyRoom+"/background");
         window._onValue(legacyRef,function(legacySnapshot){
           if(window._off){try{window._off(legacyRef)}catch(error){console.warn("[Call appearance] Falha ao encerrar migração do fundo antigo:",error)}}
           if(scope!==sharedBackgroundRoom||sharedBackgroundSource)return;
           var legacy=legacySnapshot&&legacySnapshot.val(),legacySource=normalizeCallBackground(typeof legacy==="string"?legacy:legacy&&legacy.source);
-          if(!legacySource)return;
+          if(!legacySource){loadCachedCallBackground(scope);return}
           applyCallBackground(legacySource);
+          cacheCallBackground(scope,legacySource).catch(function(error){console.warn("[Call appearance] Não foi possível guardar a cópia local do fundo migrado:",error)});
           if(canManageCallBackground()){
             var user=window.currentUser||{},payload={source:legacySource,by:user.id||user.username||"",updatedAt:Date.now()};
             window._set(listener,payload).catch(function(error){console.error("[Call appearance] Falha ao migrar fundo antigo:",error)});
           }
-        },function(error){console.warn("[Call appearance] Não foi possível consultar o fundo antigo:",error)});
+        },function(error){console.warn("[Call appearance] Não foi possível consultar o fundo antigo:",error);loadCachedCallBackground(scope)});
       },function(error){
         console.error("[Call appearance] Falha ao receber fundo compartilhado:",error);
+        loadCachedCallBackground(scope);
         if(backgroundErrorRoom!==scope){backgroundErrorRoom=scope;notice("Não foi possível carregar o fundo compartilhado. Verifique a conexão e as permissões do Firebase.","err")}
       });
       sharedBackgroundRef=listener;
     }catch(error){
       console.error("[Call appearance] Não foi possível iniciar a sincronização do fundo:",error);
+      loadCachedCallBackground(scope);
       if(backgroundErrorRoom!==scope){backgroundErrorRoom=scope;notice("Não foi possível sincronizar o fundo da call.","err")}
     }
   }
@@ -7276,10 +7322,25 @@ window.toggleAmbientAudioLoop=function(){
     if(!canManageCallBackground()){notice("Somente o mestre/dono, co-mestre ou pessoa autorizada pode alterar o fundo compartilhado.","err");return Promise.resolve(false)}
     var source=value?normalizeCallBackground(value):"",room=activeCampaignCallRoom(),scope=activeCampaignBackgroundScope();
     if(value&&!source){notice("O arquivo ou link do fundo não é compatível ou é grande demais.","warn");return Promise.resolve(false)}
-    if(!dbReady()||!room||!scope){notice("Entre na call da campanha para publicar o fundo para todos.","warn");return Promise.resolve(false)}
-    var backgroundRef=ref("campanhas/"+scope+"/live/callBackground"),payload=source?{source:source,by:window.currentUser.id||window.currentUser.username||"",updatedAt:Date.now()}:null;
-    var write=source?window._set(backgroundRef,payload):(window._remove?window._remove(backgroundRef):window._set(backgroundRef,null));
-    return Promise.resolve(write).then(function(){applyCallBackground(source);notice(source?"Fundo compartilhado com todos na call.":"Fundo compartilhado removido.","ok");return true}).catch(function(error){console.error("[Call appearance] Falha ao publicar fundo compartilhado:",error);notice("Não foi possível publicar o fundo para todos. Verifique as permissões do Firebase.","err");return false});
+    if(!room||!scope){notice("Entre na call da campanha para salvar o fundo.","warn");return Promise.resolve(false)}
+    applyCallBackground(source);
+    return cacheCallBackground(scope,source).then(function(){return true},function(error){
+      console.error("[Call appearance] Falha ao salvar o fundo neste dispositivo:",error);return false;
+    }).then(function(localSaved){
+      if(!dbReady()){
+        notice(localSaved?(source?"Fundo salvo neste dispositivo. O Firebase não está disponível, então os outros participantes não receberão a alteração.":"Fundo removido deste dispositivo; a remoção compartilhada aguarda o Firebase."):"O Firebase está indisponível e o fundo também não pôde ser salvo neste dispositivo.","err");
+        return false;
+      }
+      var backgroundRef=ref("campanhas/"+scope+"/live/callBackground"),user=window.currentUser||{};
+      var payload=source?{source:source,by:user.id||user.username||"",updatedAt:Date.now()}:{source:"",deleted:true,by:user.id||user.username||"",updatedAt:Date.now()};
+      return Promise.resolve().then(function(){return window._set(backgroundRef,payload)}).then(function(){
+        notice(localSaved?(source?"Fundo salvo e compartilhado com todos na call.":"Fundo removido para todos na call."):(source?"Fundo compartilhado, mas não salvo localmente; ao voltar, a restauração dependerá do Firebase.":"Fundo removido para todos, mas a cópia local não pôde ser limpa."),localSaved?"ok":"warn");return true;
+      }).catch(function(error){
+        console.error("[Call appearance] Falha ao publicar fundo compartilhado:",error);
+        notice(localSaved?(source?"Fundo salvo neste dispositivo, mas não sincronizado com os outros. Verifique as permissões do Firebase.":"Fundo removido deste dispositivo, mas não dos outros. Verifique as permissões do Firebase."):"Não foi possível salvar nem sincronizar o fundo. Verifique as permissões do Firebase e o armazenamento do navegador.","err");
+        return false;
+      });
+    });
   }
   function tabletopIsOpen(){
     var twoD=document.getElementById("tt2d-overlay"),threeD=document.getElementById("tabletop3d-overlay");
@@ -8231,6 +8292,12 @@ window.toggleAmbientAudioLoop=function(){
 .ymm-roll-history-total{align-self:center;color:#ffd870;font-size:1.2rem;font-weight:bold}
 .ymm-roll-history-status{color:#72e8a1}
 @media(max-width:520px){.ymm-roll-history-entry{grid-template-columns:minmax(0,1fr) auto}.ymm-roll-history-meta{font-size:.52rem}}
+#qdt-dice-list{position:relative}
+#qdt-roll-stage{position:absolute;right:calc(100% + 8px);top:0;z-index:102500;display:none;width:116px;padding:4px;box-sizing:border-box;border:1px solid rgba(255,110,110,.75);background:rgba(5,5,8,.96);box-shadow:0 0 14px rgba(210,40,40,.28);text-align:center}
+#qdt-roll-stage.is-active{display:block}
+#qdt-die-canvas{display:block;width:106px;height:96px}
+#qdt-roll-result{display:block;min-height:14px;color:#ffd870;font:700 .62rem "Share Tech Mono",monospace;letter-spacing:.08em}
+#qdt-roll-stage.is-rolling{border-color:#ffd870;box-shadow:0 0 18px rgba(255,216,112,.42)}
 </style>
 <script id="ymm-professional-game-tools">
 (function(){
@@ -8269,8 +8336,13 @@ function targetsMarkup(){
  var players=(window.data&&data.players)||[];var html='<button class="sel" data-target="todos">Todos</button>';
  players.forEach(function(p){html+='<button data-target="'+esc(p.id)+'">'+esc(p.nome||p.username||"Personagem")+'</button>'});return html;
 }
+function diceResultOutput(){
+ var tool=document.getElementById("ymm-dice-tool");
+ return tool&&tool.classList.contains("open")?document.getElementById("ymm-dice-result"):document.getElementById("qdt-roll-result");
+}
 
 function openDiceTool(){
+ if(diceRolling){showToast("Aguarde a rolagem atual terminar.","warn");return Promise.resolve(null)}
  disposeDiceScene();
  var el=makeOverlay("ymm-dice-tool","MESA DE DADOS",'');
  el.querySelector(".ymm-tool-card").innerHTML='<header class="ymm-tool-head"><strong>MESA DE DADOS</strong><button type="button" data-close aria-label="Fechar">×</button></header><div class="ymm-tool-body"><main class="ymm-tool-main"><div class="ymm-dice-stage"><canvas class="ymm-die-canvas" id="ymm-die-canvas" aria-label="Dado tridimensional"></canvas><div class="ymm-dice-load-error" id="ymm-dice-load-error" hidden></div></div><div class="ymm-result" id="ymm-dice-result">—</div><div class="ymm-dice-select"><label>FACES DO DADO<select id="ymm-dice-sides" aria-label="Quantidade de faces"></select></label><button type="button" id="ymm-dice-roll">GIRAR DADO</button></div><div class="ymm-dice-types"><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="50">d50</button><button data-d="100">d100</button></div><button type="button" class="ymm-dice-sound" id="ymm-dice-sound"></button></main><aside class="ymm-tool-side"><strong>Destino</strong><div class="ymm-target-list" id="ymm-dice-targets" style="margin-top:8px">'+targetsMarkup()+'</div></aside></div>';
@@ -8319,26 +8391,27 @@ function disposeDiceScene(){
 }
 function createDiceScene(canvas){
  if(!canvas||!window.THREE)return;
- var THREE=window.THREE,stage=canvas.parentElement,width=Math.max(1,stage.clientWidth),height=Math.max(1,stage.clientHeight);
+ var THREE=window.THREE,stage=canvas.parentElement,width=Math.max(1,canvas.clientWidth||stage.clientWidth),height=Math.max(1,canvas.clientHeight||stage.clientHeight);
  var renderer=new THREE.WebGLRenderer({canvas:canvas,alpha:true,antialias:true});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(width,height,false);
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  if("outputEncoding" in renderer&&THREE.sRGBEncoding)renderer.outputEncoding=THREE.sRGBEncoding;
- var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,width/height,.1,100);
- camera.position.set(0,1.15,3.8);camera.lookAt(0,.05,0);
+ var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,width/height,.1,100),compact=width<160;
+ camera.position.set(0,compact?.78:1.15,compact?2.65:3.8);camera.lookAt(0,.05,0);
  scene.add(new THREE.HemisphereLight(0xffffff,0x35313a,.85));
  var keyLight=new THREE.DirectionalLight(0xffedcf,1.75);keyLight.position.set(-3.2,5,4);keyLight.castShadow=true;keyLight.shadow.mapSize.set(1024,1024);keyLight.shadow.camera.near=.1;keyLight.shadow.camera.far=14;keyLight.shadow.bias=-.00025;scene.add(keyLight);
  var fillLight=new THREE.DirectionalLight(0x9bbdff,.4);fillLight.position.set(3,2,-3);scene.add(fillLight);
  var floorY=-1.05,floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x060608,emissive:0x020203,roughness:.96,metalness:.02}));
  floor.rotation.x=-Math.PI/2;floor.position.y=floorY;floor.receiveShadow=true;scene.add(floor);
- diceThree={renderer:renderer,scene:scene,camera:camera,stage:stage,root:null,faceNormals:[],faceValues:{},floorY:floorY,resizeObserver:null};
+ diceThree={renderer:renderer,scene:scene,camera:camera,stage:stage,canvas:canvas,root:null,faceNormals:[],faceValues:{},floorY:floorY,resizeObserver:null};
  if(typeof ResizeObserver==="function"){diceResizeObserver=new ResizeObserver(function(){resizeDiceRenderer()});diceResizeObserver.observe(stage)}
  resizeDiceRenderer();
 }
 function resizeDiceRenderer(){
  if(!diceThree)return;
- var width=Math.max(1,diceThree.stage.clientWidth),height=Math.max(1,diceThree.stage.clientHeight);
+ var width=Math.max(1,diceThree.canvas.clientWidth||diceThree.stage.clientWidth),height=Math.max(1,diceThree.canvas.clientHeight||diceThree.stage.clientHeight);
  diceThree.renderer.setSize(width,height,false);diceThree.camera.aspect=width/height;diceThree.camera.updateProjectionMatrix();
+ if(!diceRollState)diceThree.renderer.render(diceThree.scene,diceThree.camera);
 }
 function getDiceVertices(sides){
  var vertices=[],phi=(1+Math.sqrt(5))/2;
@@ -8508,16 +8581,22 @@ function buildDiceMesh(sides,previewValue){
  root.position.set(0,0,0);
  var box=new THREE.Box3().setFromObject(root),minY=box.min.y;root.position.set(0,diceThree.floorY-minY+.018,0);
  diceThree.root=root;diceThree.faceNormals=faceNormals;diceThree.faceValues=faceValues;
+ if(!diceRollState)diceThree.renderer.render(diceThree.scene,diceThree.camera);
 }
 function startDiceRender(){
- if(!diceThree||diceAnimationFrame)return;
+ if(!diceThree)return;
+ if(!diceAnimationFrame){
+  diceThree.renderer.render(diceThree.scene,diceThree.camera);
+  if(!diceRollState)return;
+ }
+ if(diceAnimationFrame)return;
  diceLastFrameAt=performance.now();
  function frame(now){
   diceAnimationFrame=0;if(!diceThree)return;
   var dt=Math.min(.04,Math.max(0,(now-diceLastFrameAt)/1000));diceLastFrameAt=now;
   if(diceRollState)updateDiceRoll(now,dt);
   diceThree.renderer.render(diceThree.scene,diceThree.camera);
-  diceAnimationFrame=requestAnimationFrame(frame);
+  if(diceRollState)diceAnimationFrame=requestAnimationFrame(frame);
  }
  diceAnimationFrame=requestAnimationFrame(frame);
 }
@@ -8535,10 +8614,11 @@ function updateDiceRoll(now,dt){
  }
  if(progress>=1){
   root.quaternion.copy(roll.targetQuaternion);root.position.y=roll.restY;diceRollState=null;diceRolling=false;
-  var canvas=document.getElementById("ymm-die-canvas"),value=roll.value,sides=roll.sides;
+  var canvas=diceThree.canvas,value=roll.value,sides=roll.sides,cornerStage=document.getElementById("qdt-roll-stage");
   if(roll.onComplete)roll.onComplete(true);
   else if(canvas)finishProfessionalDie(canvas,sides,value);
   if(!roll.onComplete&&value===sides)playDiceSuccessSound();
+  if(cornerStage)cornerStage.classList.remove("is-rolling");
   if(!diceRolling)document.querySelectorAll("#ymm-dice-tool [data-d],#ymm-dice-roll,#ymm-dice-sides").forEach(function(button){button.disabled=false});
  }
 }
@@ -8549,20 +8629,41 @@ function finishProfessionalDie(canvas,sides,value){
  if(typeof liveSession==="object"&&liveSession&&typeof pushChatMsg==="function")pushChatMsg({type:"dice",text:"🎲 **"+esc(name)+"** rolou 1d"+sides+" → **"+value+"**"});
 }
 function rollProfessionalDie(sides){
- var out=document.getElementById("ymm-dice-result");
- if(!document.getElementById("ymm-die-canvas")||diceRolling)return;
+ var canvas=document.getElementById("ymm-die-canvas");
+ if(!canvas||diceRolling)return;
  if(!Number.isInteger(sides)||sides<2||sides>100){showToast("Escolha um dado entre d2 e d100.","warn");return}
+ if(diceThree&&diceThree.canvas!==canvas)disposeDiceScene();
  ensureDiceAudio();
+ showCallDiceRollStart(sides);
  diceRolling=true;
  ensureDiceThree().then(function(){
-  if(!diceThree){createDiceScene(document.getElementById("ymm-die-canvas"));buildDiceMesh(sides,1)}
-  if(!diceThree||!diceThree.root){diceRolling=false;return}
-  if(Number(document.getElementById("ymm-dice-sides").value)!==sides){document.getElementById("ymm-dice-sides").value=String(sides);buildDiceMesh(sides,1)}
+  if(!diceThree)createDiceScene(canvas);
+  if(!diceThree){diceRolling=false;return}
+  var selector=document.getElementById("ymm-dice-sides");
+  if(selector&&Number(selector.value)!==sides)selector.value=String(sides);
   beginProfessionalDieRoll(sides);
  }).catch(function(error){diceRolling=false;console.error("[Dados 3D] Falha ao iniciar a rolagem:",error);showDiceLoadError("O dado 3D não carregou. Verifique a conexão e abra a ferramenta novamente.")});
 }
+function rollCornerProfessionalDie(sides){
+ var stage=document.getElementById("qdt-roll-stage"),canvas=document.getElementById("qdt-die-canvas"),output=document.getElementById("qdt-roll-result");
+ if(!stage||!canvas||!output){showToast("A bandeja de dados não está disponível.","err");return}
+ if(!Number.isInteger(sides)||sides<2||sides>100){showToast("Escolha um dado entre d2 e d100.","warn");return}
+ if(diceRolling){showToast("Aguarde a rolagem atual terminar.","warn");return}
+ if(diceThree&&diceThree.canvas!==canvas)disposeDiceScene();
+ stage.classList.add("is-active","is-rolling");output.textContent="D"+sides+" · GIRANDO";
+ ensureDiceAudio();diceRolling=true;
+ ensureDiceThree().then(function(){
+  if(!diceThree)createDiceScene(canvas);
+  if(!diceThree){diceRolling=false;stage.classList.remove("is-rolling");return}
+  beginProfessionalDieRoll(sides);
+ }).catch(function(error){
+  diceRolling=false;stage.classList.remove("is-rolling");output.textContent="DADO 3D INDISPONÍVEL";
+  console.error("[Dados 3D] Falha ao iniciar o dado do canto:",error);
+  showToast("Não foi possível carregar o dado 3D. Verifique a conexão.","err");
+ });
+}
 function beginProfessionalDieRoll(sides,forcedValue,onComplete){
- var out=document.getElementById("ymm-dice-result"),value=Number.isInteger(forcedValue)&&forcedValue>=1&&forcedValue<=sides?forcedValue:Math.floor(Math.random()*sides)+1,frameCount=sides,frame=0;
+ var out=diceResultOutput(),value=Number.isInteger(forcedValue)&&forcedValue>=1&&forcedValue<=sides?forcedValue:Math.floor(Math.random()*sides)+1,frameCount=sides,frame=0;
  diceRolling=true;playDiceRollSound();
  var duration=Math.max(1900,Math.min(3800,sides*25)),interval=duration/frameCount;
  var frames=Array.from({length:frameCount},function(_,i){return i+1});
@@ -8826,6 +8927,32 @@ window.openProfessionalDice=openDiceTool;
 window.openJackpot= openJackpot;
 window.openPhobiaTool=openPhobiaTool;
 window.rollProfessionalDie=rollProfessionalDie;
+function showCallDiceRollStart(sides){
+ if(!(window.callState&&callState.active)||typeof window.showCallDiceBadge!=="function")return;
+ window.showCallDiceBadge({sender:(window.currentUser&&currentUser.username)||"Mestre",total:"…",rolling:true,sides:sides});
+}
+var previousCallDiceBadge=window.showCallDiceBadge;
+if(typeof previousCallDiceBadge==="function"&&!previousCallDiceBadge._ymmRollingBadgeWrapped){
+ var rollingBadge=function(roll){
+  if(roll&&roll.rolling){
+   var overlay=document.getElementById("call-overlay"),sender=String(roll.sender||"");
+   if(!overlay||!overlay.classList.contains("open")||!sender)return;
+   var cards=Array.prototype.slice.call(document.querySelectorAll("#call-participants-area .call-participant"));
+   var card=cards.find(function(item){return item.getAttribute("data-sender")===sender||item.getAttribute("data-char")===sender});
+   var badge=card&&card.querySelector(".call-part-dice");if(!badge)return;
+   badge.innerHTML='<span class="cpd-die">🎲</span>';badge.className="call-part-dice show";
+   clearTimeout(badge._hideTimer);badge._hideTimer=setTimeout(function(){badge.classList.remove("show")},5000);
+   return;
+  }
+  return previousCallDiceBadge.apply(this,arguments);
+ };
+ rollingBadge._ymmRollingBadgeWrapped=true;window.showCallDiceBadge=rollingBadge;
+}
+window.rollProfessionalCornerDie=function(sides){
+ var roll=function(){showCallDiceRollStart(Number(sides));rollCornerProfessionalDie(Number(sides))};
+ if(typeof window._runWhenAuthReady==="function")return window._runWhenAuthReady(roll);
+ return roll();
+};
 function formatRollTime(roll){
  if(roll.time)return roll.time;
  if(roll.ts)return new Date(roll.ts).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
