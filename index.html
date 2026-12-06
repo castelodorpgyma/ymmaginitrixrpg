@@ -456,6 +456,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   <div class="sidebar-logo">
     <span class="logo-text">YMMAGIN<span style="color:var(--c-accent)">ITRIX</span></span>
     <small>// CAMPAIGN MANAGER //</small>
+    <button class="sidebar-collapse-btn" id="sidebar-collapse-btn" onclick="_toggleMainSidebar()" aria-label="Recolher navegação" aria-expanded="true" title="Recolher navegação">◀</button>
   </div>
   <div class="nav-section">// navegação principal</div>
   <button onclick="_openGlobalSearch()" style="display:flex;align-items:center;gap:10px;width:calc(100% - 20px);margin:0 10px 6px;padding:8px 14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;color:rgba(200,205,225,0.72);font-family:'Share Tech Mono',monospace;font-size:.58rem;letter-spacing:.1em;cursor:pointer;transition:all .18s" onmouseover="this.style.background='rgba(255,255,255,.06)';this.style.color='rgba(200,205,225,.7)'" onmouseout="this.style.background='rgba(255,255,255,.03)';this.style.color='rgba(200,205,225,.35)'"><span>🔍</span><span>BUSCAR</span><span style="margin-left:auto;font-size:.44rem;opacity:.5">CTRL+K</span></button>
@@ -470,8 +471,8 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   <button class="nav-btn" data-pixel-icon="live" onclick="showView('sessao')"><i data-lucide="radio-tower" class="ni-icon"></i>Sessão<span class="nav-shortcut">^8</span></button>
   <button class="nav-btn" data-pixel-icon="chat" onclick="toggleChatOverlay()"><i data-lucide="message-circle" class="ni-icon"></i>Conversas</button>
   <div class="sidebar-footer"><div id="_session-timer" title="Tempo de sessão">00:00:00</div><div id="_sb-clock" style="font-family:'Share Tech Mono',monospace;font-size:.6rem;color:rgba(200,205,225,0.72);letter-spacing:.1em;margin-bottom:4px"></div>YMMAGINITRIX · v12<br>BUILD 07/03/2026<br><span id="_conn-badge" style="font-size:.44rem;letter-spacing:.1em;transition:color .3s">● ONLINE</span><br><span id="_last-save-info" style="font-size:.4rem;opacity:.5;letter-spacing:.06em"></span>
-    <button onclick="openThemePicker()" style="display:block;margin-top:6px;width:100%;background:rgba(255,200,0,.08);border:1px solid rgba(255,200,0,.25);border-radius:6px;color:rgba(255,200,0,0.72);font-family:'Share Tech Mono',monospace;font-size:.52rem;letter-spacing:.1em;padding:9px;cursor:pointer;transition:all .15s" onmouseover="this.style.background='rgba(255,200,0,.18)'" onmouseout="this.style.background='rgba(255,200,0,.08)'">🎨 TEMAS DO SITE</button>
-    <button onclick="csToggleMicPanel()" style="display:block;margin-top:6px;width:100%;background:rgba(80,220,120,.08);border:1px solid rgba(80,220,120,.25);border-radius:6px;color:rgba(80,220,120,0.72);font-family:'Share Tech Mono',monospace;font-size:.52rem;letter-spacing:.1em;padding:9px;cursor:pointer;transition:all .15s" onmouseover="this.style.background='rgba(80,220,120,.18)'" onmouseout="this.style.background='rgba(80,220,120,.08)'">🎙 MIC / ÁUDIO</button>
+    <button class="sidebar-footer-action" data-sidebar-icon="🎨" title="Temas do site" onclick="openThemePicker()" style="display:block;margin-top:6px;width:100%;background:rgba(255,200,0,.08);border:1px solid rgba(255,200,0,.25);border-radius:6px;color:rgba(255,200,0,0.72);font-family:'Share Tech Mono',monospace;font-size:.52rem;letter-spacing:.1em;padding:9px;cursor:pointer;transition:all .15s" onmouseover="this.style.background='rgba(255,200,0,.18)'" onmouseout="this.style.background='rgba(255,200,0,.08)'">🎨 TEMAS DO SITE</button>
+    <button class="sidebar-footer-action" data-sidebar-icon="🎙" title="Microfone e áudio" onclick="csToggleMicPanel()" style="display:block;margin-top:6px;width:100%;background:rgba(80,220,120,.08);border:1px solid rgba(80,220,120,.25);border-radius:6px;color:rgba(80,220,120,0.72);font-family:'Share Tech Mono',monospace;font-size:.52rem;letter-spacing:.1em;padding:9px;cursor:pointer;transition:all .15s" onmouseover="this.style.background='rgba(80,220,120,.18)'" onmouseout="this.style.background='rgba(80,220,120,.08)'">🎙 MIC / ÁUDIO</button>
   </div>
 </div>
 
@@ -1182,11 +1183,37 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <span class="live-dot"></span>
         <span id="live-status-text">OFFLINE</span>
       </div>
+      <button class="btn btn-small sessao-layout-toggle" id="sessao-layout-toggle" onclick="_toggleSessaoLayout()" aria-pressed="false" title="Alternar entre o servidor da campanha e o painel clássico">▦ Servidor da campanha</button>
       <button class="btn btn-primary btn-small" id="live-toggle-btn" onclick="toggleLive()">[ INICIAR SESSÃO ]</button>
     </div>
   </div>
 
-  <div class="grid2" style="gap:16px;align-items:start">
+  <div id="sessao-workspace" class="sessao-workspace">
+    <aside id="sessao-server-sidebar" class="sessao-server-sidebar" aria-label="Canais da campanha">
+      <div class="sessao-server-identity">
+        <div class="sessao-server-avatar">Y</div>
+        <div class="sessao-server-identity-copy"><strong id="sessao-server-campaign">Campanha</strong><span>Servidor da campanha</span></div>
+      </div>
+      <div class="sessao-channel-scroll">
+        <div class="sessao-channel-category">CANAIS DE TEXTO</div>
+        <button class="sessao-channel-button active" data-session-channel="geral" onclick="_setSessaoChannel('geral')"><span class="sessao-channel-icon">#</span><span>geral</span></button>
+        <button class="sessao-channel-button" data-session-channel="midia" onclick="_setSessaoChannel('midia')"><span class="sessao-channel-icon">▧</span><span>mídia-e-transmissão</span></button>
+        <button class="sessao-channel-button" data-session-channel="rolagens" onclick="_setSessaoChannel('rolagens')"><span class="sessao-channel-icon">⚄</span><span>rolagens</span></button>
+        <button class="sessao-channel-button" data-session-channel="personagens" onclick="_setSessaoChannel('personagens')"><span class="sessao-channel-icon">♙</span><span>personagens</span></button>
+        <button class="sessao-channel-button" data-session-channel="criaturas" onclick="_setSessaoChannel('criaturas')"><span class="sessao-channel-icon">♜</span><span>criaturas-e-bosses</span></button>
+        <div class="sessao-channel-category sessao-voice-category">CANAIS DE VOZ</div>
+        <button class="sessao-channel-button sessao-voice-channel" data-session-channel="call" onclick="_setSessaoChannel('call')"><span class="sessao-channel-icon">◖</span><span>call-da-campanha</span><i id="sessao-server-call-dot" class="sessao-server-call-dot"></i></button>
+        <button class="sessao-channel-button sessao-tabletop-channel" onclick="openPreferredTabletop()"><span class="sessao-channel-icon">♧</span><span>mesa-virtual</span><span class="sessao-channel-launch">↗</span></button>
+      </div>
+      <button class="sessao-classic-link" onclick="_setSessaoLayout('classic')"><span>▤</span> Abrir painel clássico</button>
+    </aside>
+    <div class="sessao-server-main" id="sessao-server-main">
+      <div class="sessao-server-channel-header">
+        <span id="sessao-server-channel-icon" class="sessao-channel-icon">#</span>
+        <div><strong id="sessao-server-channel-title">geral</strong><small id="sessao-server-channel-description">Conversa e coordenação da campanha</small></div>
+        <span id="sessao-server-channel-campaign" class="sessao-server-channel-campaign"></span>
+      </div>
+  <div class="grid2" id="sessao-session-grid" style="gap:16px;align-items:start">
 
     
     <div style="display:flex;flex-direction:column;gap:14px">
@@ -1481,6 +1508,8 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 
     </div>
   </div>
+    </div>
+  </div>
 </div>
 
 
@@ -1703,6 +1732,14 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     <div class="form-group"><label class="lbl">descrição / premissa</label><textarea id="nc-desc" placeholder="Descreva brevemente o contexto da campanha..."></textarea></div>
     <div class="form-group"><label class="lbl">status</label>
       <select id="nc-status"><option value="planejando">◉ Planejando</option><option value="ativa">● Ativa</option><option value="pausada">◐ Pausada</option><option value="concluida">○ Concluída</option></select>
+    </div>
+    <div class="form-group">
+      <label class="lbl">experiência da aba Sessão</label>
+      <div class="nc-session-layout-options">
+        <label class="nc-session-layout-card"><input type="radio" name="nc-session-layout" value="server" checked><span><strong>Servidor da campanha</strong><small>Canais de texto, rolagens, mídia, personagens e call.</small></span></label>
+        <label class="nc-session-layout-card"><input type="radio" name="nc-session-layout" value="classic"><span><strong>Painel clássico</strong><small>Todos os painéis antigos em uma grade.</small></span></label>
+      </div>
+      <div class="nc-session-layout-note">Você pode alternar entre os dois layouts depois, sem perder nenhuma função.</div>
     </div>
     <div class="form-group">
       <label class="lbl">🔒 senha da campanha (opcional)</label>
@@ -8892,6 +8929,278 @@ installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForC
       if(menuId){var menu=document.getElementById(menuId);button.classList.toggle("ymm-menu-open",!!menu&&menu.classList.contains("open"))}
     },0);
   },true);
+})();
+</script>
+<style id="ymm-session-server-style">
+.sidebar-collapse-btn{position:absolute;top:10px;right:10px;width:28px;height:28px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.06);color:#e8eaf2;cursor:pointer;z-index:2;transition:transform .18s,background .18s}
+.sidebar-collapse-btn:hover{background:rgba(255,255,255,.14)}
+.nc-session-layout-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nc-session-layout-card{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.035);cursor:pointer}
+.nc-session-layout-card:has(input:checked){border-color:rgba(126,224,255,.55);background:rgba(126,224,255,.09);box-shadow:inset 0 0 0 1px rgba(126,224,255,.12)}
+.nc-session-layout-card input{margin:3px 0 0;accent-color:#7ee0ff;flex:0 0 auto}
+.nc-session-layout-card strong,.nc-session-layout-card small{display:block}
+.nc-session-layout-card strong{font-size:.76rem;color:#f2f5ff}
+.nc-session-layout-card small{margin-top:4px;color:#aab4ca;font-size:.62rem;line-height:1.4}
+.nc-session-layout-note{margin-top:6px;color:#8f9ab1;font-size:.59rem}
+#view-sessao.active.session-server-mode{display:flex;flex-direction:column;min-width:0}
+#view-sessao.session-server-mode .topbar{flex:0 0 auto}
+#view-sessao.session-server-mode #sessao-workspace{display:grid;grid-template-columns:244px minmax(0,1fr);gap:0;min-width:0;min-height:calc(100vh - 230px);border:1px solid rgba(255,255,255,.09);border-radius:14px;overflow:hidden;background:rgba(6,9,17,.6);box-shadow:0 18px 50px rgba(0,0,0,.2)}
+#view-sessao.session-server-mode #sessao-server-sidebar{display:flex;flex-direction:column;min-width:0;min-height:100%;background:linear-gradient(180deg,rgba(15,18,31,.98),rgba(8,10,19,.98));border-right:1px solid rgba(255,255,255,.08)}
+#view-sessao.session-server-mode .sessao-server-identity{display:flex;align-items:center;gap:10px;padding:15px 13px;border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
+.sessao-server-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid rgba(126,224,255,.38);border-radius:11px;background:linear-gradient(145deg,rgba(126,224,255,.2),rgba(138,92,255,.16));color:#dffaff;font:800 1.15rem Rajdhani,sans-serif;box-shadow:0 0 18px rgba(126,224,255,.08)}
+.sessao-server-identity-copy{min-width:0}
+.sessao-server-identity-copy strong,.sessao-server-identity-copy span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessao-server-identity-copy strong{color:#f4f6ff;font:700 .88rem Rajdhani,sans-serif}
+.sessao-server-identity-copy span{margin-top:3px;color:#8792aa;font: .52rem "Share Tech Mono",monospace;letter-spacing:.04em}
+.sessao-channel-scroll{flex:1;min-height:0;overflow:auto;padding:12px 9px}
+.sessao-channel-category{padding:10px 7px 5px;color:#7f8aa2;font:600 .52rem "Share Tech Mono",monospace;letter-spacing:.12em}
+.sessao-channel-category:first-child{padding-top:2px}
+.sessao-channel-button{display:flex;align-items:center;gap:9px;width:100%;min-width:0;margin:2px 0;padding:8px 9px;border:0;border-radius:7px;background:transparent;color:#9da7bb;text-align:left;font:600 .77rem Rajdhani,sans-serif;cursor:pointer;transition:background .15s,color .15s,transform .15s}
+.sessao-channel-button:hover{background:rgba(255,255,255,.06);color:#e7edfc}
+.sessao-channel-button.active{background:linear-gradient(90deg,rgba(126,224,255,.14),rgba(126,224,255,.04));color:#f4faff;box-shadow:inset 2px 0 #7ee0ff}
+.sessao-channel-button>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessao-channel-icon{width:18px;flex:0 0 18px;color:#77839b;text-align:center;font-size:.95rem;font-weight:700}
+.sessao-channel-button.active .sessao-channel-icon{color:#8ce8ff}
+.sessao-voice-category{margin-top:7px}
+.sessao-voice-channel{color:#b4becf}
+.sessao-server-call-dot{width:7px;height:7px;flex:0 0 7px;margin-left:auto;border-radius:50%;background:#738096}
+.sessao-server-call-dot.is-live{background:#57f287;box-shadow:0 0 9px rgba(87,242,135,.75)}
+.sessao-tabletop-channel .sessao-channel-launch{margin-left:auto;color:#77839b}
+.sessao-classic-link{display:flex;align-items:center;gap:8px;margin:8px;padding:9px 10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.035);color:#aeb8ca;font:600 .65rem Rajdhani,sans-serif;cursor:pointer}
+.sessao-classic-link:hover{border-color:rgba(126,224,255,.35);color:#e9faff;background:rgba(126,224,255,.07)}
+.sessao-server-main{display:block;min-width:0;min-height:0;overflow:auto;background:radial-gradient(ellipse at 75% 0%,rgba(72,88,146,.08),transparent 46%)}
+.sessao-server-channel-header{display:none}
+#view-sessao.session-server-mode .sessao-server-channel-header{display:flex;align-items:center;gap:11px;min-width:0;padding:13px 18px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(8,11,20,.62)}
+.sessao-server-channel-header>.sessao-channel-icon{width:20px;flex-basis:20px;font-size:1.15rem}
+.sessao-server-channel-header>div{min-width:0}
+.sessao-server-channel-header strong,.sessao-server-channel-header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sessao-server-channel-header strong{color:#f4f7ff;font:700 .95rem Rajdhani,sans-serif}
+.sessao-server-channel-header small{margin-top:2px;color:#8792aa;font-size:.59rem}
+.sessao-server-channel-campaign{margin-left:auto;max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8792aa;font: .53rem "Share Tech Mono",monospace}
+#sessao-server-sidebar{display:none}
+#view-sessao.session-server-mode #sessao-session-grid{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;min-height:100%;padding:14px;gap:14px!important}
+#view-sessao.session-server-mode #sessao-session-grid>div{display:contents!important}
+#view-sessao.session-server-mode #sessao-session-grid .card{min-width:0;margin:0}
+#view-sessao.session-server-mode #sessao-session-grid .sd-channel-hidden{display:none!important}
+#view-sessao.session-server-mode #chat-box{height:min(620px,calc(100vh - 330px));min-height:360px;max-height:680px}
+.sessao-layout-toggle{white-space:nowrap}
+body.ymm-sidebar-collapsed{--sidebar-w:76px}
+@media(min-width:769px){
+  #sidebar .sidebar-collapse-btn{top:8px;right:8px}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-logo{padding:46px 6px 12px}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-logo .logo-text,body.ymm-sidebar-collapsed #sidebar .sidebar-logo small,body.ymm-sidebar-collapsed #sidebar .nav-section,body.ymm-sidebar-collapsed #sidebar .nav-shortcut{display:none!important}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-logo:before{content:"Y";display:block;color:var(--c-accent);font:800 1.7rem Rajdhani,sans-serif}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-collapse-btn{transform:rotate(180deg)}
+  body.ymm-sidebar-collapsed #sidebar .nav-btn{justify-content:center;gap:0;width:calc(100% - 14px);margin:3px 7px;padding:9px 0;font-size:0!important}
+  body.ymm-sidebar-collapsed #sidebar .nav-btn .ni-icon{flex:0 0 36px}
+  body.ymm-sidebar-collapsed #sidebar>button[onclick="_openGlobalSearch()"]{justify-content:center;width:calc(100% - 14px)!important;margin:0 7px 6px!important;padding:8px 0!important;font-size:0!important}
+  body.ymm-sidebar-collapsed #sidebar>button[onclick="_openGlobalSearch()"] span:first-child{font-size:1rem}
+  body.ymm-sidebar-collapsed #sidebar>button[onclick="_openGlobalSearch()"] span:nth-child(2),body.ymm-sidebar-collapsed #sidebar>button[onclick="_openGlobalSearch()"] span:nth-child(3){display:none}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-footer{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;font-size:0;line-height:0}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-footer #_session-timer,body.ymm-sidebar-collapsed #sidebar .sidebar-footer #_sb-clock,body.ymm-sidebar-collapsed #sidebar .sidebar-footer #_conn-badge,body.ymm-sidebar-collapsed #sidebar .sidebar-footer #_last-save-info{display:none}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-footer-action{width:46px!important;height:38px;margin:0!important;padding:0!important;font-size:0!important;line-height:0}
+  body.ymm-sidebar-collapsed #sidebar .sidebar-footer-action:before{content:attr(data-sidebar-icon);font-size:17px;line-height:1}
+  body.ymm-sidebar-collapsed #sidebar-resize-handle{left:var(--sidebar-w)}
+  #view-sessao.session-server-mode #sessao-session-grid{padding:16px}
+}
+@media(max-width:900px){
+  #view-sessao.session-server-mode #sessao-workspace{grid-template-columns:210px minmax(0,1fr)}
+  #view-sessao.session-server-mode #chat-box{height:min(590px,calc(100vh - 300px));min-height:320px}
+}
+@media(max-width:768px){
+  .nc-session-layout-options{grid-template-columns:1fr}
+  #view-sessao.session-server-mode #sessao-workspace{grid-template-columns:minmax(0,1fr);min-height:0}
+  #view-sessao.session-server-mode #sessao-server-sidebar{min-height:0;border-right:0;border-bottom:1px solid rgba(255,255,255,.08)}
+  #view-sessao.session-server-mode .sessao-server-identity{padding:9px 12px}
+  #view-sessao.session-server-mode .sessao-channel-scroll{display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:7px 9px}
+  #view-sessao.session-server-mode .sessao-channel-category{display:none}
+  #view-sessao.session-server-mode .sessao-channel-button{flex:0 0 auto;width:auto;max-width:185px;margin:0;padding:8px}
+  #view-sessao.session-server-mode .sessao-classic-link{align-self:flex-start;margin:0 9px 8px}
+  #view-sessao.session-server-mode .sessao-server-main{overflow:visible}
+  #view-sessao.session-server-mode .sessao-server-channel-header{padding:10px 12px}
+  #view-sessao.session-server-mode #sessao-session-grid{padding:10px}
+  #view-sessao.session-server-mode #chat-box{height:min(590px,66vh);min-height:280px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sessao-channel-button,.sidebar-collapse-btn{transition:none!important}
+}
+</style>
+<script id="ymm-session-server-logic">
+(function(){
+  "use strict";
+  var channels={
+    geral:{title:"geral",icon:"#",description:"Conversa e coordenação da campanha",selectors:["#chat-box"]},
+    midia:{title:"mídia-e-transmissão",icon:"▧",description:"Tela dos jogadores e biblioteca de mídia",selectors:["#live-display","#media-library"]},
+    rolagens:{title:"rolagens",icon:"⚄",description:"Dados ao vivo, resultados e histórico",selectors:["#live-roll-feed"]},
+    personagens:{title:"personagens",icon:"♙",description:"Status e acompanhamento dos personagens",selectors:["#live-players-status"]},
+    criaturas:{title:"criaturas-e-bosses",icon:"♜",description:"Encontros, criaturas e chefes da campanha",selectors:["#creature-list"]},
+    call:{title:"call-da-campanha",icon:"◖",description:"Sala de voz e vídeo da campanha",selectors:["#call-card"]}
+  };
+  function campaign(){
+    if(typeof data==="undefined"||!Array.isArray(data.campanhas)||!window._activeCampanhaId)return null;
+    return data.campanhas.find(function(item){return item.id===window._activeCampanhaId})||null;
+  }
+  function scopedKey(name){
+    var active=campaign();
+    return "ymm_"+name+":"+(active?active.id:"sem-campanha");
+  }
+  function preferredLayout(){
+    var active=campaign();
+    if(!active)return "classic";
+    try{
+      var saved=localStorage.getItem(scopedKey("sessao-layout-view"));
+      if(saved==="server"||saved==="classic")return saved;
+    }catch(error){console.warn("[Sessão] Não foi possível ler a preferência de layout:",error)}
+    return active.sessionLayout==="classic"?"classic":"server";
+  }
+  function savedChannel(){
+    try{
+      var saved=localStorage.getItem(scopedKey("sessao-channel"));
+      if(saved&&channels[saved])return saved;
+    }catch(error){console.warn("[Sessão] Não foi possível ler o canal salvo:",error)}
+    return "geral";
+  }
+  function cardChannel(card){
+    for(var key in channels){
+      if(!Object.prototype.hasOwnProperty.call(channels,key))continue;
+      if(channels[key].selectors.some(function(selector){
+        var target=document.querySelector(selector);
+        return target&&card.contains(target);
+      }))return key;
+    }
+    return "";
+  }
+  function applyChannel(key,serverMode){
+    if(!channels[key])key="geral";
+    var grid=document.getElementById("sessao-session-grid");
+    if(grid){
+      grid.querySelectorAll(".card").forEach(function(card){
+        var cardKey=cardChannel(card);
+        card.classList.toggle("sd-channel-hidden",!!serverMode&&cardKey!==key);
+      });
+    }
+    document.querySelectorAll(".sessao-channel-button[data-session-channel]").forEach(function(button){
+      button.classList.toggle("active",button.getAttribute("data-session-channel")===key);
+      button.setAttribute("aria-current",button.getAttribute("data-session-channel")===key?"page":"false");
+    });
+    var channel=channels[key];
+    var title=document.getElementById("sessao-server-channel-title");
+    var icon=document.getElementById("sessao-server-channel-icon");
+    var description=document.getElementById("sessao-server-channel-description");
+    if(title)title.textContent=channel.title;
+    if(icon)icon.textContent=channel.icon;
+    if(description)description.textContent=channel.description;
+    var active=campaign();
+    var campaignName=document.getElementById("sessao-server-campaign");
+    var campaignLabel=document.getElementById("sessao-server-channel-campaign");
+    if(campaignName)campaignName.textContent=active?active.nome||"Campanha":"Sem campanha";
+    if(campaignLabel)campaignLabel.textContent=active?active.nome||"":"";
+  }
+  function apply(){
+    var view=document.getElementById("view-sessao");
+    if(!view)return;
+    var serverMode=preferredLayout()==="server";
+    view.classList.toggle("session-server-mode",serverMode);
+    var toggle=document.getElementById("sessao-layout-toggle");
+    if(toggle){
+      toggle.disabled=!campaign();
+      toggle.setAttribute("aria-pressed",serverMode?"true":"false");
+      toggle.textContent=serverMode?"▤ Painel clássico":"▦ Servidor da campanha";
+      toggle.title=campaign()?"Alternar entre o servidor da campanha e o painel clássico":"Entre em uma campanha para abrir seu servidor";
+    }
+    var callDot=document.getElementById("sessao-server-call-dot");
+    if(callDot)callDot.classList.toggle("is-live",typeof callState!=="undefined"&&!!callState.active);
+    applyChannel(savedChannel(),serverMode);
+  }
+  window._setSessaoChannel=function(key){
+    if(!channels[key])return;
+    try{localStorage.setItem(scopedKey("sessao-channel"),key)}
+    catch(error){console.warn("[Sessão] Não foi possível salvar o canal escolhido:",error)}
+    applyChannel(key,preferredLayout()==="server");
+  };
+  window._setSessaoLayout=function(layout){
+    if(layout!=="server"&&layout!=="classic")return;
+    if(!campaign()){if(typeof window.showToast==="function")window.showToast("Entre em uma campanha para escolher o layout da sessão.","warn");return}
+    try{localStorage.setItem(scopedKey("sessao-layout-view"),layout)}
+    catch(error){console.warn("[Sessão] Não foi possível salvar a preferência de layout:",error)}
+    apply();
+  };
+  window._toggleSessaoLayout=function(){
+    window._setSessaoLayout(preferredLayout()==="server"?"classic":"server");
+  };
+  window._toggleMainSidebar=function(){
+    var collapsed=!document.body.classList.contains("ymm-sidebar-collapsed");
+    document.body.classList.toggle("ymm-sidebar-collapsed",collapsed);
+    var button=document.getElementById("sidebar-collapse-btn");
+    if(button){
+      button.setAttribute("aria-expanded",collapsed?"false":"true");
+      button.setAttribute("aria-label",collapsed?"Expandir navegação":"Recolher navegação");
+      button.title=collapsed?"Expandir navegação":"Recolher navegação";
+      button.textContent=collapsed?"▶":"◀";
+    }
+    try{localStorage.setItem("ymm_sidebar_collapsed",collapsed?"1":"0")}
+    catch(error){console.warn("[Navegação] Não foi possível salvar o estado recolhido:",error)}
+  };
+  function initSidebar(){
+    var collapsed=false;
+    try{collapsed=localStorage.getItem("ymm_sidebar_collapsed")==="1"}
+    catch(error){console.warn("[Navegação] Não foi possível ler o estado recolhido:",error)}
+    document.body.classList.toggle("ymm-sidebar-collapsed",collapsed);
+    var button=document.getElementById("sidebar-collapse-btn");
+    if(button){
+      button.setAttribute("aria-expanded",collapsed?"false":"true");
+      button.setAttribute("aria-label",collapsed?"Expandir navegação":"Recolher navegação");
+      button.title=collapsed?"Expandir navegação":"Recolher navegação";
+      button.textContent=collapsed?"▶":"◀";
+    }
+  }
+  var originalShowView=window.showView;
+  if(typeof originalShowView==="function"){
+    window.showView=function(name){
+      var result=originalShowView.apply(this,arguments);
+      if(name==="sessao")apply();
+      return result;
+    };
+  }
+  var originalSetActive=window._setActiveCampanha;
+  if(typeof originalSetActive==="function"){
+    window._setActiveCampanha=function(id){
+      var result=originalSetActive.apply(this,arguments);
+      apply();
+      return result;
+    };
+  }
+  var originalSave=window.saveCampanha;
+  if(typeof originalSave==="function"&&!originalSave._ymmSessionLayoutWrapped){
+    var wrappedSave=function(){
+      var selected=(document.querySelector('input[name="nc-session-layout"]:checked')||{}).value||"server";
+      var campaignsBefore=new Set(typeof data!=="undefined"?(data.campanhas||[]).map(function(item){return item.id}):[]);
+      var publish=window._fbPublishCampanha;
+      var wrappedPublish=null;
+      if(typeof publish==="function"){
+        wrappedPublish=function(item){
+          if(item&&!campaignsBefore.has(item.id))item.sessionLayout=selected;
+          return publish.apply(this,arguments);
+        };
+        window._fbPublishCampanha=wrappedPublish;
+      }
+      try{return originalSave.apply(this,arguments)}
+      finally{
+        if(wrappedPublish)window._fbPublishCampanha=publish;
+        var created=typeof data!=="undefined"?(data.campanhas||[]).find(function(item){return!campaignsBefore.has(item.id)}):null;
+        if(created){
+          created.sessionLayout=selected;
+          if(typeof window.save==="function")window.save();
+        }
+        var defaultLayout=document.querySelector('input[name="nc-session-layout"][value="server"]');
+        if(defaultLayout)defaultLayout.checked=true;
+      }
+    };
+    wrappedSave._ymmSessionLayoutWrapped=true;
+    window.saveCampanha=wrappedSave;
+  }
+  initSidebar();
+  apply();
 })();
 </script>
 </body>
