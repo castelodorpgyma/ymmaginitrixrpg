@@ -2138,9 +2138,17 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <button class="call-ctrl-btn active" id="ctrl-mic" onclick="callToggleMic()" title="Microfone">🎙</button>
       <button class="call-ctrl-chevron" onclick="toggleCallPanel('settings')" title="Configurações de áudio">▾</button>
     </div>
-    <div class="call-ctrl-pill" id="pill-cam">
-      <button class="call-ctrl-btn" id="ctrl-cam" onclick="callToggleCam()" title="Câmera">📷</button>
-      <button class="call-ctrl-chevron" onclick="toggleCallPanel('settings')" title="Configurações de vídeo">▾</button>
+    <div class="call-more-wrap" id="call-cam-wrap">
+      <div class="call-ctrl-pill" id="pill-cam">
+        <button class="call-ctrl-btn" id="ctrl-cam" onclick="callToggleCam()" title="Câmera">📷</button>
+        <button class="call-ctrl-chevron" onclick="toggleCallCamMenu()" title="Selecionar câmera">▾</button>
+      </div>
+      <div class="call-more-menu" id="call-cam-menu">
+        <div class="call-more-menu-item" style="cursor:default">📷 Selecionar câmera</div>
+        <select id="call-cam-quick-select" class="call-music-inp" style="width:100%;min-width:210px;margin:4px 0 0" onchange="callChangeCamDevice(this.value)">
+          <option value="">Padrão do sistema</option>
+        </select>
+      </div>
     </div>
     <button class="call-ctrl-btn" id="ctrl-deafen" onclick="callToggleDeafen()" title="Ensurdecer (silenciar todo mundo pra você)">🎧</button>
     <div class="call-ctrl-pill" id="pill-screen">
@@ -2150,8 +2158,8 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     <button class="call-ctrl-btn" id="ctrl-tabletop" onclick="openPreferredTabletop()" title="Abrir a tabletop no modo escolhido nas configurações" style="color:#7ee0ff">🗺️</button>
     <div class="call-more-wrap">
       <div class="call-more-menu" id="screen-share-menu">
-        <div class="call-more-menu-item" onclick="toggleScreenShareMenu();callToggleScreen(false)"><span class="cmi-ic">🖥</span> Compartilhar sem áudio</div>
-        <div class="call-more-menu-item" onclick="toggleScreenShareMenu();callToggleScreen(true)"><span class="cmi-ic">🔊</span> Compartilhar com áudio do sistema</div>
+        <div class="call-more-menu-item" onclick="startScreenShareFromMenu(event,false)"><span class="cmi-ic">🖥</span> Compartilhar sem áudio</div>
+        <div class="call-more-menu-item" onclick="startScreenShareFromMenu(event,true)"><span class="cmi-ic">🔊</span> Compartilhar com áudio do sistema</div>
       </div>
     </div>
     <div class="call-more-wrap">
@@ -2678,6 +2686,10 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <input type="range" class="call-range green" id="call-music-vol" min="0" max="100" value="60" oninput="callSetMusicVol(this)">
       <span class="call-range-val" id="call-music-vol-val">60%</span>
     </div>
+    <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-family:'Share Tech Mono',monospace;font-size:.57rem;line-height:1.45;color:rgba(255,255,255,.78)">
+      <input type="checkbox" id="call-ambient-autoplay" onchange="setCallAmbientAutoplay(this.checked)" style="margin-top:2px;accent-color:#57f287">
+      Reproduzir automaticamente o áudio ambiente de arquivos compartilhados
+    </label>
     
     <div style="display:flex;gap:7px;margin-top:10px;justify-content:center">
       <button class="call-music-btn" onclick="callAudioControl('play')">▶</button>
@@ -6998,8 +7010,13 @@ window.toggleAmbientAudioLoop=function(){
 #call-overlay[data-speaking-effect="off"] .call-participant .speaking-ring,
 #call-overlay[data-speaking-effect="off"] .call-participant .speaking-ring-2{display:none!important}
 #call-overlay[data-speaking-effect="off"] .call-participant.is-speaking{border-color:rgba(255,255,255,.06)!important;box-shadow:none!important}
-.ymm-call-person-style .call-part-av{border-radius:var(--ymm-avatar-radius,14px)!important}
-.ymm-call-person-style .call-part-av img{object-position:var(--ymm-avatar-position,50% 50%)!important;transform:scale(var(--ymm-avatar-zoom,1));transform-origin:center}
+#call-overlay .call-participant.ymm-call-person-style .call-part-av{border-radius:var(--ymm-avatar-radius,14px)!important}
+#call-overlay .call-participant.ymm-call-person-style .call-part-av img{object-position:var(--ymm-avatar-position,50% 50%)!important;border-radius:var(--ymm-avatar-radius,14px)!important;transform:scale(var(--ymm-avatar-zoom,1))!important;transform-origin:center}
+#call-overlay .call-participant.ymm-avatar-tile-rectangular{flex:1 1 320px!important;width:auto!important;min-width:170px!important;max-width:455px!important;aspect-ratio:16/9!important;padding:0!important;overflow:hidden!important;border-radius:16px!important}
+#call-overlay .call-participant.ymm-avatar-tile-rectangular .call-part-av-wrap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;border-radius:16px!important;z-index:1}
+#call-overlay .call-participant.ymm-avatar-tile-rectangular .call-part-av{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0!important;border-radius:16px!important;overflow:hidden!important}
+#call-overlay .call-participant.ymm-avatar-tile-rectangular .call-part-av img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:var(--ymm-avatar-position,50% 50%)!important;border-radius:16px!important;transform:scale(var(--ymm-avatar-zoom,1))!important;transform-origin:center}
+#call-overlay .call-participant.ymm-avatar-tile-rectangular .call-part-video{width:100%!important;height:100%!important;object-fit:cover!important;border-radius:16px!important}
 .ymm-stage-video{position:absolute;inset:10% 12%;z-index:80;background:#000;border:1px solid rgba(255,255,255,.22);border-radius:12px;box-shadow:0 12px 50px #000b;display:none}
 .ymm-stage-video iframe{width:100%;height:100%;border:0;border-radius:12px}
 .ymm-stage-video.ymm-tabletop-video{inset:auto;left:14px;bottom:14px;width:min(440px,42vw);height:auto;aspect-ratio:16/9;z-index:1001}
@@ -7035,6 +7052,9 @@ window.toggleAmbientAudioLoop=function(){
 .ymm-profile-gif-tools input{min-width:0}
 .ymm-item-catalog{margin:14px 0;padding:14px;border:1px solid rgba(126,224,255,.25);border-radius:12px;background:rgba(20,50,62,.14)}
 .ymm-item-catalog button,.ymm-item-catalog select{margin:4px;padding:8px;background:#202328;color:#fff;border:1px solid #59616b;border-radius:7px}
+.ymm-item-category-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ymm-item-category-filters button{padding:6px 10px;border:1px solid #59616b;border-radius:7px;background:#202328;color:#ddd;cursor:pointer}
+.ymm-item-category-filters button.active{border-color:#50c9e8;background:#145b6d;color:#fff}
 .ymm-item-preview{width:42px;height:42px;object-fit:cover;border-radius:8px;vertical-align:middle;border:1px solid rgba(255,255,255,.22)}
 .ymm-new-item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
 .ymm-new-item-card{padding:13px;border:1px solid rgba(126,224,255,.24);border-radius:10px;background:rgba(20,29,37,.72)}
@@ -7050,16 +7070,16 @@ window.toggleAmbientAudioLoop=function(){
 .ymm-gif-picker-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:62vh;overflow:auto}
 .ymm-gif-picker-result{padding:0;border:1px solid #454d56;border-radius:8px;background:#202328;overflow:hidden;cursor:pointer}
 .ymm-gif-picker-result:hover{border-color:#7ee0ff}.ymm-gif-picker-result img{display:block;width:100%;height:130px;object-fit:cover}
-.ymm-stage-video.ymm-stage-minimized{inset:auto;left:14px;bottom:14px;width:min(320px,45vw);height:auto;aspect-ratio:16/9}
+.ymm-stage-video.ymm-stage-minimized:not(.ymm-tabletop-video){inset:auto;left:14px;top:64px;right:auto;bottom:auto;width:min(320px,45vw);height:auto;aspect-ratio:16/9}
 .ymm-stage-video.ymm-tabletop-video.ymm-stage-minimized{inset:auto;left:14px;bottom:14px;width:min(320px,45vw);height:auto;aspect-ratio:16/9}
 .ymm-poll-template-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;margin:0 0 12px;padding:10px;border:1px solid #373c43;border-radius:10px;background:#1a1d21}
 .ymm-poll-template-tools select{margin:0}
-@media(max-width:620px){.ymm-stage-video{inset:12% 4%;}.ymm-live-poll{top:58px;right:8px;width:calc(100% - 32px)}.ymm-stage-video.ymm-tabletop-video{inset:auto;left:8px;bottom:8px;width:48vw}.ymm-stage-video.ymm-stage-minimized,.ymm-stage-video.ymm-tabletop-video.ymm-stage-minimized{inset:auto;left:8px;bottom:8px;width:min(280px,48vw)}.ymm-live-poll.ymm-tabletop-poll{top:58px;right:8px;width:48vw;max-height:70%}.ymm-poll-template-tools{grid-template-columns:1fr 1fr}.ymm-poll-template-tools select{grid-column:1/-1}}
+@media(max-width:620px){.ymm-stage-video{inset:12% 4%;}.ymm-live-poll{top:58px;right:8px;width:calc(100% - 32px)}.ymm-stage-video.ymm-tabletop-video{inset:auto;left:8px;bottom:8px;width:48vw}.ymm-stage-video.ymm-stage-minimized:not(.ymm-tabletop-video){inset:auto;left:8px;top:58px;right:auto;bottom:auto;width:min(280px,48vw)}.ymm-stage-video.ymm-tabletop-video.ymm-stage-minimized{inset:auto;left:8px;bottom:8px;width:min(280px,48vw)}.ymm-live-poll.ymm-tabletop-poll{top:58px;right:8px;width:48vw;max-height:70%}.ymm-poll-template-tools{grid-template-columns:1fr 1fr}.ymm-poll-template-tools select{grid-column:1/-1}}
 </style>
 <script id="ymm-call-stage-script">
 (function(){
   "use strict";
-  var speechKey="ymm_call_speaking_effect_v1",avatarKey="ymm_call_avatar_layout_v1",pollTemplatesKey="ymm_saved_poll_templates_v1",pollRef=null,stageRef=null,galleryRef=null,activeRoom="",lastPollId="",playedVotes={},galleryItems={},pollDraft={narration:"",options:[]},recording=null,stageVideoId="";
+  var speechKey="ymm_call_speaking_effect_v1",avatarKey="ymm_call_avatar_layout_v1",pollTemplatesKey="ymm_saved_poll_templates_v1",pollRef=null,stageRef=null,galleryRef=null,activeRoom="",lastPollId="",playedVotes={},galleryItems={},pollDraft={narration:"",options:[]},recording=null,stageVideoId="",newItemsCategory="all",itemCatalogCategory="all",selectedCatalogItemIds={};
   function notice(message,type){if(typeof window.showToast==="function")window.showToast(message,type||"info");else console.info("[Call tools]",message)}
   function safeRead(key,fallback){try{var value=JSON.parse(localStorage.getItem(key)||"null");return value&&typeof value==="object"?value:fallback}catch(error){console.warn("[Call tools] Nao foi possivel ler preferencia:",error);return fallback}}
   function identity(){var user=window.currentUser||{};return String(user.id||user.uid||user.username||"anon")}
@@ -7145,7 +7165,7 @@ window.toggleAmbientAudioLoop=function(){
       select.onchange=function(){var value=this.value;if(["glow","wave","ripple"].indexOf(value)>=0){if(typeof window.setCallSpeakingEffect==="function")window.setCallSpeakingEffect(value);return}document.getElementById("call-overlay").setAttribute("data-speaking-effect",value);try{localStorage.setItem(speechKey,value)}catch(error){console.warn("[Call tools] Falha ao salvar efeito de voz:",error);notice("O destaque foi aplicado, mas a preferencia nao pode ser salva.","warn")}};
     }
     if(!panel||document.getElementById("ymm-call-appearance"))return;
-    var block=document.createElement("div");block.id="ymm-call-appearance";block.innerHTML='<div class="call-music-sep">APARÊNCIA DO ÍCONE NA SUA TELA</div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Pessoa</div><div class="call-setting-sub">Essas preferências são locais: só mudam a forma como você vê a call.</div></div><select id="ymm-call-person" class="call-music-inp" aria-label="Pessoa para personalizar"></select></div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Formato do ícone</div></div><select id="ymm-call-shape" class="call-music-inp"><option value="round">Arredondado</option><option value="square">Retangular</option></select></div><div class="call-vol-row"><span class="call-vol-lbl">ZOOM</span><input id="ymm-call-zoom" class="call-range green" type="range" min="1" max="2.5" step=".05" value="1"><span class="call-range-val" id="ymm-call-zoom-value">100%</span></div><div class="call-vol-row"><span class="call-vol-lbl">HORIZONTAL</span><input id="ymm-call-x" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-x-value">50%</span></div><div class="call-vol-row"><span class="call-vol-lbl">VERTICAL</span><input id="ymm-call-y" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-y-value">50%</span></div><div class="call-music-sep">GIF DO ÍCONE</div><div class="call-setting-sub" style="margin-bottom:8px">Pesquise no Tenor, copie o endereço direto do GIF e confira a prévia antes de aplicar. Ou envie um arquivo.</div><div style="display:flex;gap:6px"><input id="ymm-call-gif-search" class="call-music-inp" placeholder="Pesquisar GIF..." style="flex:1"><button class="call-music-btn" type="button" id="ymm-call-gif-open">Pesquisar no Tenor</button></div><input id="ymm-call-gif-url" class="call-music-inp" placeholder="https://media.tenor.com/.../imagem.gif" style="margin-top:7px"><img id="ymm-call-gif-preview" class="ymm-call-gif-preview" alt="Prévia do GIF" hidden><div style="display:flex;gap:6px;margin:6px 0 12px"><button class="call-music-btn" type="button" id="ymm-call-gif-apply">Usar GIF</button><button class="call-music-btn" type="button" id="ymm-call-gif-file">Enviar arquivo</button><input id="ymm-call-gif-input" type="file" accept="image/gif,image/*" hidden></div>';
+    var block=document.createElement("div");block.id="ymm-call-appearance";block.innerHTML='<div class="call-music-sep">APARÊNCIA DO ÍCONE NA SUA TELA</div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Pessoa</div><div class="call-setting-sub">Essas preferências são locais: só mudam a forma como você vê a call.</div></div><select id="ymm-call-person" class="call-music-inp" aria-label="Pessoa para personalizar"></select></div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Formato do ícone</div><div class="call-setting-sub">Retangular: a foto/GIF cobre todo o cartão da pessoa.</div></div><select id="ymm-call-shape" class="call-music-inp"><option value="round">Arredondado</option><option value="square">Retangular</option></select></div><div class="call-vol-row"><span class="call-vol-lbl">ZOOM</span><input id="ymm-call-zoom" class="call-range green" type="range" min="1" max="2.5" step=".05" value="1"><span class="call-range-val" id="ymm-call-zoom-value">100%</span></div><div class="call-vol-row"><span class="call-vol-lbl">HORIZONTAL</span><input id="ymm-call-x" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-x-value">50%</span></div><div class="call-vol-row"><span class="call-vol-lbl">VERTICAL</span><input id="ymm-call-y" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-y-value">50%</span></div><div class="call-music-sep">GIF DO ÍCONE</div><div class="call-setting-sub" style="margin-bottom:8px">Pesquise no Tenor, copie o endereço direto do GIF e confira a prévia antes de aplicar. Ou envie um arquivo.</div><div style="display:flex;gap:6px"><input id="ymm-call-gif-search" class="call-music-inp" placeholder="Pesquisar GIF..." style="flex:1"><button class="call-music-btn" type="button" id="ymm-call-gif-open">Pesquisar no Tenor</button></div><input id="ymm-call-gif-url" class="call-music-inp" placeholder="https://media.tenor.com/.../imagem.gif" style="margin-top:7px"><img id="ymm-call-gif-preview" class="ymm-call-gif-preview" alt="Prévia do GIF" hidden><div style="display:flex;gap:6px;margin:6px 0 12px"><button class="call-music-btn" type="button" id="ymm-call-gif-apply">Usar GIF</button><button class="call-music-btn" type="button" id="ymm-call-gif-file">Enviar arquivo</button><input id="ymm-call-gif-input" type="file" accept="image/gif,image/*" hidden></div>';
     var heading=panel.querySelector(".call-panel-hd");panel.insertBefore(block,heading?heading.nextSibling:panel.firstChild);
     var menu=document.getElementById("call-more-menu");
     if(menu&&!document.getElementById("ymm-call-poll-open")){var pollEntry=document.createElement("div");pollEntry.id="ymm-call-poll-open";pollEntry.className="call-more-menu-item";pollEntry.innerHTML='<span class="cmi-ic">🗳️</span> Enquete para a call';pollEntry.onclick=function(){window.toggleCallMoreMenu();openPollEditor()};menu.appendChild(pollEntry);var stageEntry=document.createElement("div");stageEntry.className="call-more-menu-item";stageEntry.innerHTML='<span class="cmi-ic">📺</span> Vídeo para a call';stageEntry.onclick=function(){window.toggleCallMoreMenu();openStageEditor()};menu.appendChild(stageEntry)}
@@ -7163,7 +7183,7 @@ window.toggleAmbientAudioLoop=function(){
     }
     function applyAppearance(){
       var cards=document.querySelectorAll("#call-participants-area .call-participant"),data=safeRead(avatarKey,{});
-      Array.prototype.forEach.call(cards,function(card){var entry=data[card.getAttribute("data-uid")]||{shape:"round",zoom:1,x:50,y:50},avatar=card.querySelector(".call-part-av");if(!avatar)return;card.classList.add("ymm-call-person-style");card.style.setProperty("--ymm-avatar-radius",entry.shape==="square"?"7px":"50%");card.style.setProperty("--ymm-avatar-zoom",String(entry.zoom||1));card.style.setProperty("--ymm-avatar-position",(entry.x==null?50:entry.x)+"% "+(entry.y==null?50:entry.y)+"%")});
+      Array.prototype.forEach.call(cards,function(card){var entry=data[card.getAttribute("data-uid")]||{shape:"round",zoom:1,x:50,y:50},avatar=card.querySelector(".call-part-av");if(!avatar)return;card.classList.add("ymm-call-person-style");card.classList.toggle("ymm-avatar-tile-rectangular",entry.shape==="square");card.style.setProperty("--ymm-avatar-radius",entry.shape==="square"?"16px":"50%");card.style.setProperty("--ymm-avatar-zoom",String(entry.zoom||1));card.style.setProperty("--ymm-avatar-position",(entry.x==null?50:entry.x)+"% "+(entry.y==null?50:entry.y)+"%")});
     }
     function saveAppearance(){
       var id=currentId();if(!id)return;var data=safeRead(avatarKey,{});data[id]={shape:shape.value,zoom:+zoom.value,x:+x.value,y:+y.value};
@@ -7349,7 +7369,8 @@ window.toggleAmbientAudioLoop=function(){
     try{
       pollRef=ref("calls/"+room+"/poll");stageRef=ref("calls/"+room+"/stage");galleryRef=ref("calls/"+room+"/youtubeGallery");
       window._onValue(pollRef,function(snapshot){var poll=snapshot.val();if(!poll){openPollDisplay(null);return}var newPoll=poll.id!==lastPollId;if(newPoll){lastPollId=poll.id;playedVotes={};playRemoteAudio(poll.narrationAudio)}var votes=poll.votes||{};Object.keys(votes).forEach(function(voter){var marker=poll.id+":"+votes[voter];if(!newPoll&&playedVotes[voter]!==marker){var option=poll.options&&poll.options[votes[voter]];if(option&&option.audio)playRemoteAudio(option.audio)}playedVotes[voter]=marker});openPollDisplay(poll)});
-      window._onValue(stageRef,function(snapshot){showStage(snapshot.val())});
+      var ignoreInitialStage=true;
+      window._onValue(stageRef,function(snapshot){if(ignoreInitialStage){ignoreInitialStage=false;showStage(null);return}showStage(snapshot.val())});
       window._onValue(galleryRef,function(snapshot){var value=snapshot.val();galleryItems=value&&typeof value==="object"?value:{};renderStageGallery()});
     }catch(error){console.error("[Call tools] Falha ao acompanhar a sala:",error);notice("Não foi possível carregar as ferramentas sincronizadas da call.","err");stopRoom()}
   }
@@ -7375,35 +7396,39 @@ window.toggleAmbientAudioLoop=function(){
     ["Prisma de Vigília","realça pistas, inscrições e diferenças de temperatura; alternar filtros não altera o objeto observado."],
     ["Semente de Retorno","marca um local seguro e ajuda a reencontrá-lo; só mantém uma marca por vez."]
   ];
+  var artifactCategories=[{id:"all",label:"Todos"},{id:"arma",label:"Armas"},{id:"armadura",label:"Armaduras"},{id:"municao",label:"Munição"},{id:"yma",label:"YMA"},{id:"medico",label:"Médico"},{id:"geral",label:"Geral"}];
+  function artifactCategoryLabel(category){var match=artifactCategories.find(function(item){return item.id===category});return match?match.label:"Geral"}
+  function homebrewItemCategory(category){return category==="combate"?"arma":category==="octogono"?"yma":category==="armadura"||category==="municao"||category==="medico"?"geral":category==="cotidiano"?"geral":"geral"}
+  function artifactCategoryButtons(attribute,selected){return artifactCategories.map(function(category){return'<button type="button" data-'+attribute+'="'+category.id+'" class="'+(selected===category.id?"active":"")+'">'+category.label+'</button>'}).join("")}
   var artifactForms=[
-    ["Bússola dobrável","cotidiano","Ajuda em exploração e orientação; não depende de sinal ou bateria."],
-    ["Estojo de campo","cotidiano","Organiza três amostras e impede que se misturem durante a viagem."],
-    ["Lanterna de fenda","cotidiano","Projeta um feixe estreito e regulável, bom para busca sem ofuscar aliados."],
-    ["Broche de sinal","cotidiano","Emite um pulso luminoso combinado, reconhecível por aliados próximos."],
-    ["Luvas de precisão","cotidiano","Melhoram a manipulação delicada e protegem contra resíduos comuns."],
-    ["Fio de retorno","cotidiano","Marca um caminho tátil que pode ser seguido no escuro ou sob estresse."],
-    ["Lente articulada","cotidiano","Amplia detalhes distantes e pode filtrar reflexos fortes."],
-    ["Kit de sutura","cotidiano","Permite estabilizar um ferimento e registrar o que foi tratado."],
-    ["Disco de arremesso","combate","Ataque leve de curto alcance; retorna se a rota estiver desobstruída."],
-    ["Bastão telescópico","combate","Defesa e alavanca; oferece alcance curto sem ocupar muito espaço."]
+    ["Bússola dobrável","cotidiano","Ajuda em exploração e orientação; não depende de sinal ou bateria.","geral",0.25],
+    ["Estojo de campo","cotidiano","Organiza três amostras e impede que se misturem durante a viagem.","geral",0.4],
+    ["Lanterna de fenda","yma","Projeta um feixe estreito e regulável, bom para busca sem ofuscar aliados.","yma",0.35],
+    ["Broche de sinal","yma","Emite um pulso luminoso combinado, reconhecível por aliados próximos.","yma",0.15],
+    ["Luvas de precisão","armadura","Melhoram a manipulação delicada e protegem contra resíduos comuns.","armadura",0.3],
+    ["Cartucho de pulso","municao","Munição não letal para ferramentas compatíveis; deixa um clarão curto que denuncia a trajetória.","municao",0.2],
+    ["Lente articulada","yma","Amplia detalhes distantes e pode filtrar reflexos fortes.","yma",0.35],
+    ["Kit de sutura","medico","Permite estabilizar um ferimento e registrar o que foi tratado.","medico",0.4],
+    ["Disco de arremesso","combate","Ataque leve de curto alcance; retorna se a rota estiver desobstruída.","arma",1],
+    ["Bastão telescópico","combate","Defesa e alavanca; oferece alcance curto sem ocupar muito espaço.","arma",0.8]
   ];
   function makeArtifactCatalog(){
-    var result=[];artifactThemes.forEach(function(theme,themeIndex){artifactForms.forEach(function(form,formIndex){var id="ymm_art_"+themeIndex+"_"+formIndex;result.push({id:id,nome:form[0]+" — "+theme[0],preco:"R$ "+((themeIndex+1)*(formIndex+2)*125).toLocaleString("pt-BR"),dano:formIndex>=8?"1d6":"—",alcance:formIndex>=8?"Curto":"—",tipo:form[1],efeito:theme[1]+" "+form[2],emoji:["🧭","🧪","🔔","🛠️","📜","🌊","🔥","🔬","🪶","🫁","🧥","🧿","🔮","🌱"][(themeIndex+formIndex)%14]})})});return result;
+    var result=[];artifactThemes.forEach(function(theme,themeIndex){artifactForms.forEach(function(form,formIndex){var id="ymm_art_"+themeIndex+"_"+formIndex;result.push({id:id,nome:form[0]+" — "+theme[0],preco:"R$ "+((themeIndex+1)*(formIndex+2)*125).toLocaleString("pt-BR"),dano:form[1]==="combate"?"1d6":form[1]==="municao"?"1d4":"—",alcance:form[1]==="combate"?"Curto":form[1]==="municao"?"Médio":"—",tipo:form[1],categoria:form[3],peso:form[4],efeito:theme[1]+" "+form[2],emoji:["🧭","🧪","🔔","🛠️","📜","🌊","🔥","🔬","🪶","🫁","🧥","🧿","🔮","🌱"][(themeIndex+formIndex)%14]})})});return result;
   }
   function renderNewItemsList(filter){
     var host=document.getElementById("ymm-new-item-results"),count=document.getElementById("ymm-new-item-count");if(!host)return;
-    var query=String(filter||"").trim().toLowerCase(),items=makeArtifactCatalog().filter(function(item){return(item.nome+" "+item.efeito+" "+item.tipo).toLowerCase().indexOf(query)>=0});
+    var query=String(filter||"").trim().toLowerCase(),items=makeArtifactCatalog().filter(function(item){return(newItemsCategory==="all"||item.categoria===newItemsCategory)&&(item.nome+" "+item.efeito+" "+item.tipo+" "+artifactCategoryLabel(item.categoria)).toLowerCase().indexOf(query)>=0});
     if(count)count.textContent=items.length+" de 140 itens";
-    host.innerHTML=items.map(function(item){return'<article class="ymm-new-item-card"><strong>'+escapeHtml(item.emoji+" "+item.nome)+'</strong><span class="ymm-new-item-meta">'+escapeHtml(item.tipo+" · "+item.preco+" · Dano: "+item.dano)+'</span><p>'+escapeHtml(item.efeito)+'</p><button type="button" data-add-artifact="'+item.id+'">Adicionar a uma ficha</button><button type="button" class="btn btn-small" data-homebrew-artifact="'+item.id+'" style="margin-left:5px">Personalizar cópia</button></article>'}).join("")||'<p>Nenhum item encontrado.</p>';
-    host.querySelectorAll("[data-add-artifact]").forEach(function(button){button.onclick=function(){var selected=makeArtifactCatalog().find(function(item){return item.id===button.getAttribute("data-add-artifact")});if(!selected)return;openItemCatalog();var overlay=document.getElementById("ymm-item-overlay"),search=overlay.querySelector("#ymm-item-search");search.value=selected.nome;search.dispatchEvent(new Event("input",{bubbles:true}));Array.prototype.forEach.call(overlay.querySelectorAll('#ymm-item-list input[type="checkbox"]'),function(input){input.checked=input.value===selected.id})}});
+    host.innerHTML=items.map(function(item){return'<article class="ymm-new-item-card"><strong>'+escapeHtml(item.emoji+" "+item.nome)+'</strong><span class="ymm-new-item-meta">'+escapeHtml(artifactCategoryLabel(item.categoria)+" · "+item.preco+" · Dano: "+item.dano)+'</span><p>'+escapeHtml(item.efeito)+'</p><button type="button" data-add-artifact="'+item.id+'">Adicionar a uma ficha</button><button type="button" class="btn btn-small" data-homebrew-artifact="'+item.id+'" style="margin-left:5px">Personalizar cópia</button></article>'}).join("")||'<p>Nenhum item encontrado.</p>';
+    host.querySelectorAll("[data-add-artifact]").forEach(function(button){button.onclick=function(){var selected=makeArtifactCatalog().find(function(item){return item.id===button.getAttribute("data-add-artifact")});if(!selected)return;openItemCatalog();var overlay=document.getElementById("ymm-item-overlay"),search=overlay.querySelector("#ymm-item-search");search.value=selected.nome;search.dispatchEvent(new Event("input",{bubbles:true}));Array.prototype.forEach.call(overlay.querySelectorAll('#ymm-item-list input[type="checkbox"]'),function(input){input.checked=input.value===selected.id;if(input.checked)input.dispatchEvent(new Event("change",{bubbles:true}))})}});
     host.querySelectorAll("[data-homebrew-artifact]").forEach(function(button){button.onclick=function(){var selected=makeArtifactCatalog().find(function(item){return item.id===button.getAttribute("data-homebrew-artifact")});if(selected&&typeof window.createHomebrewCopy==="function")window.createHomebrewCopy("item",{name:selected.nome,description:selected.efeito,price:selected.preco,damage:selected.dano,reach:selected.alcance,category:"combate"})}});
   }
   function installCatalog(){
     var view=document.getElementById("view-equipamentos"),tabs=view&&view.querySelector(".tabs");if(!view||!tabs)return;
     if(!document.getElementById("ymm-new-items-tab")){
       var tab=document.createElement("button");tab.id="ymm-new-items-tab";tab.className="tab";tab.type="button";tab.textContent="✦ Novos (140)";tab.onclick=function(){if(typeof window.showTab==="function")window.showTab("equip","novos")};tabs.appendChild(tab);
-      var panel=document.createElement("div");panel.id="equip-tab-novos";panel.className="tab-content";panel.innerHTML='<div class="card"><div class="card-title">✦ 140 novos itens de campanha</div><p style="color:var(--c-muted);font-size:.82rem">Itens de exploração, combate, suporte e utilidade narrativa. Eles aparecem no catálogo; escolha os que quer colocar em cada ficha.</p><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><input id="ymm-new-item-search" type="search" placeholder="Filtrar por nome, categoria ou efeito" style="flex:1;min-width:220px"><span id="ymm-new-item-count" class="ymm-new-item-meta">140 de 140 itens</span></div><div id="ymm-new-item-results" class="ymm-new-item-grid"></div></div>';
-      view.appendChild(panel);panel.querySelector("#ymm-new-item-search").oninput=function(){renderNewItemsList(this.value)};renderNewItemsList("");
+      var panel=document.createElement("div");panel.id="equip-tab-novos";panel.className="tab-content";panel.innerHTML='<div class="card"><div class="card-title">✦ 140 novos itens de campanha</div><p style="color:var(--c-muted);font-size:.82rem">Itens de exploração, combate, suporte e utilidade narrativa. Eles aparecem no catálogo; escolha os que quer colocar em cada ficha.</p><div id="ymm-new-item-categories" class="ymm-item-category-filters">'+artifactCategoryButtons("new-item-category",newItemsCategory)+'</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><input id="ymm-new-item-search" type="search" placeholder="Filtrar por nome, categoria ou efeito" style="flex:1;min-width:220px"><span id="ymm-new-item-count" class="ymm-new-item-meta">140 de 140 itens</span></div><div id="ymm-new-item-results" class="ymm-new-item-grid"></div></div>';
+      view.appendChild(panel);panel.querySelector("#ymm-new-item-search").oninput=function(){renderNewItemsList(this.value)};panel.querySelectorAll("[data-new-item-category]").forEach(function(button){button.onclick=function(){newItemsCategory=button.getAttribute("data-new-item-category");panel.querySelectorAll("[data-new-item-category]").forEach(function(item){item.classList.toggle("active",item===button)});renderNewItemsList(panel.querySelector("#ymm-new-item-search").value)}});renderNewItemsList("");
     }
     var root=document.querySelector("#equip-tab-custom .card");if(!root||document.getElementById("ymm-item-catalog"))return;
     var block=document.createElement("section");block.id="ymm-item-catalog";block.className="ymm-item-catalog";block.innerHTML='<strong>Artefatos de campanha — 140 itens</strong><p style="font-size:.76rem;color:#c5ccd3">Um catálogo de utilidades narrativas e ferramentas táticas. Filtre e adicione só o que fizer sentido ao inventário da ficha.</p><div style="display:flex;gap:7px;flex-wrap:wrap"><button type="button" id="ymm-open-item-catalog">Explorar catálogo</button></div>';
@@ -7412,14 +7437,16 @@ window.toggleAmbientAudioLoop=function(){
   }
   function openItemCatalog(){
     var catalog=makeArtifactCatalog(),players=window.data&&data.players||[],privateEntries=typeof window._ymmGetPersonalHomebrew==="function"?window._ymmGetPersonalHomebrew().filter(function(entry){return entry.type==="item"}):[];
-    catalog=catalog.concat(privateEntries.map(function(entry){return{id:"homebrew_"+entry.id,homebrewId:entry.id,nome:entry.name,tipo:"Homebrew",efeito:entry.description||"",dano:entry.damage||"—",preco:entry.price||"—",alcance:entry.reach||"—",imagem:entry.image||"",emoji:"✦"}}));
-    var overlay=document.getElementById("ymm-item-overlay");if(!overlay){overlay=document.createElement("div");overlay.id="ymm-item-overlay";overlay.className="ymm-poll-overlay";overlay.innerHTML='<section class="ymm-poll-box" role="dialog" aria-modal="true"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1">Catálogo de artefatos</h2><button class="ymm-poll-btn" data-close>Fechar</button></div><label>Personagem<select id="ymm-item-player"></select></label><input id="ymm-item-search" placeholder="Pesquisar item ou efeito"><div id="ymm-item-list" style="max-height:55vh;overflow:auto"></div><div class="ymm-poll-actions"><button class="ymm-poll-btn" id="ymm-item-import">Importar catálogo para itens customizados</button><button class="ymm-poll-btn primary" id="ymm-item-assign">Adicionar selecionados à ficha</button></div></section>';document.body.appendChild(overlay)}
+    catalog=catalog.concat(privateEntries.map(function(entry){return{id:"homebrew_"+entry.id,homebrewId:entry.id,nome:entry.name,tipo:"Homebrew",categoria:homebrewItemCategory(entry.category),efeito:entry.description||"",dano:entry.damage||"—",preco:entry.price||"—",alcance:entry.reach||"—",imagem:entry.image||"",emoji:"✦"}}));
+    var overlay=document.getElementById("ymm-item-overlay");if(!overlay){overlay=document.createElement("div");overlay.id="ymm-item-overlay";overlay.className="ymm-poll-overlay";overlay.innerHTML='<section class="ymm-poll-box" role="dialog" aria-modal="true"><div style="display:flex;gap:8px;align-items:center"><h2 style="flex:1">Catálogo de artefatos</h2><button class="ymm-poll-btn" data-close>Fechar</button></div><label>Personagem<select id="ymm-item-player"></select></label><div id="ymm-item-category-filters" class="ymm-item-category-filters">'+artifactCategoryButtons("item-category","all")+'</div><input id="ymm-item-search" placeholder="Pesquisar item ou efeito"><div id="ymm-item-count" class="ymm-new-item-meta"></div><div id="ymm-item-list" style="max-height:55vh;overflow:auto"></div><div class="ymm-poll-actions"><button class="ymm-poll-btn" id="ymm-item-import">Importar catálogo para itens customizados</button><button class="ymm-poll-btn primary" id="ymm-item-assign">Adicionar selecionados à ficha</button></div></section>';document.body.appendChild(overlay)}
+    itemCatalogCategory="all";selectedCatalogItemIds={};
     var playerSelect=overlay.querySelector("#ymm-item-player");playerSelect.innerHTML=players.map(function(player){return'<option value="'+escapeHtml(player.id)+'">'+escapeHtml(player.nome)+" — "+escapeHtml(player.player)+"</option>"}).join("");
-    function render(filter){var query=(filter||"").toLowerCase(),host=overlay.querySelector("#ymm-item-list");host.innerHTML=catalog.filter(function(item){return(item.nome+" "+item.efeito+" "+item.tipo).toLowerCase().indexOf(query)>=0}).map(function(item){return'<label style="display:flex;gap:9px;align-items:flex-start;padding:9px;border-bottom:1px solid #34383e"><input type="checkbox" value="'+item.id+'" style="width:auto;margin:3px"><span><strong>'+item.emoji+" "+escapeHtml(item.nome)+'</strong><br><small style="color:#c4cbd2">'+escapeHtml(item.efeito)+'</small></span></label>'}).join("")||'<p>Nenhum resultado.</p>'}
+    function render(filter){var query=(filter||"").toLowerCase(),host=overlay.querySelector("#ymm-item-list");host.querySelectorAll('input[type="checkbox"]:checked').forEach(function(input){selectedCatalogItemIds[input.value]=true});var items=catalog.filter(function(item){return(itemCatalogCategory==="all"||item.categoria===itemCatalogCategory)&&(item.nome+" "+item.efeito+" "+item.tipo+" "+artifactCategoryLabel(item.categoria)).toLowerCase().indexOf(query)>=0}),count=overlay.querySelector("#ymm-item-count");if(count)count.textContent=items.length+" itens";host.innerHTML=items.map(function(item){return'<label style="display:flex;gap:9px;align-items:flex-start;padding:9px;border-bottom:1px solid #34383e"><input type="checkbox" value="'+escapeHtml(item.id)+'" '+(selectedCatalogItemIds[item.id]?"checked":"")+' style="width:auto;margin:3px"><span><strong>'+item.emoji+" "+escapeHtml(item.nome)+'</strong><br><small style="color:#c4cbd2">'+escapeHtml(artifactCategoryLabel(item.categoria)+" · "+item.efeito)+'</small></span></label>'}).join("")||'<p>Nenhum resultado.</p>';host.querySelectorAll('input[type="checkbox"]').forEach(function(input){input.onchange=function(){if(this.checked)selectedCatalogItemIds[this.value]=true;else delete selectedCatalogItemIds[this.value]}});overlay.querySelectorAll("[data-item-category]").forEach(function(button){button.classList.toggle("active",button.getAttribute("data-item-category")===itemCatalogCategory)})}
     overlay.querySelector("#ymm-item-search").oninput=function(){render(this.value)};render("");
+    overlay.querySelectorAll("[data-item-category]").forEach(function(button){button.onclick=function(){itemCatalogCategory=button.getAttribute("data-item-category");render(overlay.querySelector("#ymm-item-search").value)}});
     overlay.querySelector("[data-close]").onclick=function(){overlay.classList.remove("open")};
     overlay.querySelector("#ymm-item-import").onclick=function(){var user=window.currentUser||{};if(user.role!=="mestre"&&user.role!=="ambos"&&!(typeof window._currentUserIsMestreOfActiveCamp==="function"&&window._currentUserIsMestreOfActiveCamp()))return notice("Somente o Mestre pode importar itens para o catálogo da campanha.","err");if(!window.data||!Array.isArray(data.customItems))return notice("O catálogo de itens não está disponível.","err");var sharedCatalog=catalog.filter(function(item){return!item.homebrewId}),ids=new Set(data.customItems.map(function(item){return item.id}));sharedCatalog.forEach(function(item){if(!ids.has(item.id))data.customItems.push(item)});if(typeof window.save==="function")window.save();if(typeof window.renderCustomItems==="function")window.renderCustomItems();notice("Os itens oficiais do catálogo estão disponíveis para a campanha. Homebrew privado não foi compartilhado.","ok")};
-    overlay.querySelector("#ymm-item-assign").onclick=function(){var player=(window.data.players||[]).find(function(item){return item.id===playerSelect.value}),ids=Array.prototype.slice.call(overlay.querySelectorAll('#ymm-item-list input[type="checkbox"]:checked')).map(function(input){return input.value});if(!player){notice("Selecione uma ficha de personagem.","warn");return}var user=window.currentUser||{},campaign=(window.data.campanhas||[]).find(function(item){return item.id===player.campanha}),canEdit=typeof window._fichaEhMinha==="function"&&window._fichaEhMinha(player)||campaign&&typeof window.isMestreDa==="function"&&window.isMestreDa(campaign)||user.authorizedFor&&user.authorizedFor.indexOf(player.id)>=0||!campaign&&(user.role==="mestre"||user.role==="ambos");if(!canEdit){notice("Você não tem permissão para alterar o inventário desta ficha.","err");return}if(!ids.length){notice("Marque pelo menos um item.","warn");return}player.opInventario=Array.isArray(player.opInventario)?player.opInventario:[];var existing=new Set(player.opInventario.map(function(item){return item.nome})),added=0;catalog.filter(function(item){return ids.indexOf(item.id)>=0}).forEach(function(item){if(existing.has(item.nome))return;var formIndex=Number(item.id.split("_").pop());player.opInventario.push({nome:item.nome,categoria:item.homebrewId?"arma":formIndex>=8?"arma":formIndex===7?"medico":"yma",peso:[.25,.4,.7,.15,.3,.2,.35,.4,1,.8][formIndex]||.3,dano:item.damage|| (item.dano==="—"?"":item.dano),preco:item.price||item.preco,alcance:item.reach||item.alcance,desc:item.efeito||item.description,qty:1,equipado:false,imagem:item.imagem||""});added++});if(typeof window.save==="function")window.save();if(typeof window.renderFichaView==="function"&&document.getElementById("ficha-select")&&document.getElementById("ficha-select").value===player.id)window.renderFichaView();notice(added+" item(ns) adicionados ao inventário de "+player.nome+".","ok");overlay.classList.remove("open")};
+    overlay.querySelector("#ymm-item-assign").onclick=function(){var player=(window.data.players||[]).find(function(item){return item.id===playerSelect.value}),ids=Object.keys(selectedCatalogItemIds);if(!player){notice("Selecione uma ficha de personagem.","warn");return}var user=window.currentUser||{},campaign=(window.data.campanhas||[]).find(function(item){return item.id===player.campanha}),canEdit=typeof window._fichaEhMinha==="function"&&window._fichaEhMinha(player)||campaign&&typeof window.isMestreDa==="function"&&window.isMestreDa(campaign)||user.authorizedFor&&user.authorizedFor.indexOf(player.id)>=0||!campaign&&(user.role==="mestre"||user.role==="ambos");if(!canEdit){notice("Você não tem permissão para alterar o inventário desta ficha.","err");return}if(!ids.length){notice("Marque pelo menos um item.","warn");return}player.opInventario=Array.isArray(player.opInventario)?player.opInventario:[];var existing=new Set(player.opInventario.map(function(item){return item.nome})),added=0;catalog.filter(function(item){return ids.indexOf(item.id)>=0}).forEach(function(item){if(existing.has(item.nome))return;player.opInventario.push({nome:item.nome,categoria:item.categoria||"geral",peso:item.peso||.3,dano:item.dano==="—"?"":item.dano,preco:item.preco,alcance:item.alcance,desc:item.efeito,qty:1,equipado:false,imagem:item.imagem||""});added++});if(typeof window.save==="function")window.save();if(typeof window.renderFichaView==="function"&&document.getElementById("ficha-select")&&document.getElementById("ficha-select").value===player.id)window.renderFichaView();notice(added+" item(ns) adicionados ao inventário de "+player.nome+".","ok");overlay.classList.remove("open")};
     overlay.classList.add("open");
   }
   function installPersonalHomebrew(){
@@ -7674,6 +7701,135 @@ window.toggleAmbientAudioLoop=function(){
   function tick(){if(!document.body)return;installCallSettings();installMediaAndIcons();installCatalog();installTabletopBroadcastControls();observeTabletopLayers();watchRoom();syncPresentationWidgets()}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){tick();setInterval(tick,1200)},{once:true});else{tick();setInterval(tick,1200)}
   window.addEventListener("beforeunload",stopRoom);
+})();
+</script>
+<script id="ymm-call-controls-fix">
+(function(){
+  "use strict";
+  var ambientKey="ymm_call_ambient_autoplay_v1";
+  var nativePlay=HTMLMediaElement.prototype.play;
+  var ambientPreference=false;
+  try{ambientPreference=localStorage.getItem(ambientKey)==="1"}
+  catch(error){console.warn("[Call] Não foi possível ler a preferência de áudio ambiente:",error)}
+  function ambientEnabled(){
+    return ambientPreference;
+  }
+  function syncAmbientAudio(){
+    var audio=document.getElementById("call-remote-music-audio");
+    if(!audio)return;
+    var allowed=ambientEnabled();
+    audio.autoplay=allowed;
+    audio.muted=!allowed||!!(window.callState&&window.callState.deafened);
+    if(!allowed){audio.pause();return}
+    if(audio.srcObject&&typeof nativePlay==="function")nativePlay.call(audio).catch(function(error){console.warn("[Call] Não foi possível iniciar o áudio ambiente:",error)});
+  }
+  window.setCallAmbientAutoplay=function(enabled){
+    ambientPreference=!!enabled;
+    try{localStorage.setItem(ambientKey,ambientPreference?"1":"0")}
+    catch(error){console.warn("[Call] Não foi possível salvar a preferência de áudio ambiente:",error)}
+    var checkbox=document.getElementById("call-ambient-autoplay");
+    if(checkbox)checkbox.checked=ambientPreference;
+    syncAmbientAudio();
+  };
+  if(typeof nativePlay==="function"){
+    HTMLMediaElement.prototype.play=function(){
+      if(this.id==="call-remote-music-audio"&&!ambientEnabled()){
+        this.muted=true;
+        this.pause();
+        return Promise.resolve();
+      }
+      return nativePlay.apply(this,arguments);
+    };
+  }
+  document.addEventListener("play",function(event){
+    if(event.target&&event.target.id==="call-remote-music-audio"&&!ambientEnabled()){
+      event.target.muted=true;
+      event.target.pause();
+    }
+  },true);
+  if(typeof MutationObserver!=="undefined"){
+    new MutationObserver(function(){
+      if(ambientEnabled())return;
+      var audio=document.getElementById("call-remote-music-audio");
+      if(audio){audio.autoplay=false;audio.muted=true;audio.pause()}
+    }).observe(document.documentElement,{childList:true,subtree:true});
+  }
+  var ambientCheckbox=document.getElementById("call-ambient-autoplay");
+  if(ambientCheckbox)ambientCheckbox.checked=ambientEnabled();
+
+  function populateCameraMenu(){
+    var select=document.getElementById("call-cam-quick-select");
+    if(!select||!navigator.mediaDevices||typeof navigator.mediaDevices.enumerateDevices!=="function")return;
+    navigator.mediaDevices.enumerateDevices().then(function(devices){
+      var cameras=devices.filter(function(device){return device.kind==="videoinput"});
+      select.innerHTML="";
+      var fallback=document.createElement("option");
+      fallback.value="";
+      fallback.textContent="Padrão do sistema";
+      select.appendChild(fallback);
+      cameras.forEach(function(camera,index){
+        var option=document.createElement("option");
+        option.value=camera.deviceId;
+        option.textContent=camera.label||("Câmera "+(index+1));
+        select.appendChild(option);
+      });
+      select.value=window.callState&&window.callState.camDeviceId||"";
+    }).catch(function(error){console.warn("[Call] Não foi possível listar câmeras:",error)});
+  }
+  window.toggleCallCamMenu=function(){
+    var menu=document.getElementById("call-cam-menu");
+    if(!menu)return;
+    menu.classList.toggle("open");
+    if(menu.classList.contains("open"))populateCameraMenu();
+  };
+  var originalChangeCamera=window.callChangeCamDevice;
+  if(typeof originalChangeCamera==="function"){
+    window.callChangeCamDevice=function(deviceId){
+      var result=originalChangeCamera(deviceId);
+      var menu=document.getElementById("call-cam-menu");
+      if(menu)menu.classList.remove("open");
+      return result;
+    };
+  }
+  document.addEventListener("click",function(event){
+    var menu=document.getElementById("call-cam-menu");
+    if(menu&&menu.classList.contains("open")&&!event.target.closest("#call-cam-menu")&&!event.target.closest("#pill-cam"))menu.classList.remove("open");
+  });
+
+  window.startScreenShareFromMenu=function(event,withAudio){
+    if(event)event.stopPropagation();
+    var menu=document.getElementById("screen-share-menu");
+    if(menu)menu.classList.remove("open");
+    ["music","settings","perm"].forEach(function(name){
+      var panel=document.getElementById("call-panel-"+name);
+      if(panel)panel.classList.remove("open");
+    });
+    if(typeof window.callToggleScreen==="function")return window.callToggleScreen(!!withAudio);
+  };
+
+  var wasInCall=false;
+  var skipInitialMusicState=false;
+  function detectCallTransition(){
+    var active=!!(window.callState&&window.callState.active);
+    if(active&&!wasInCall)skipInitialMusicState=true;
+    if(!active)skipInitialMusicState=false;
+    wasInCall=active;
+  }
+  var originalApplyMusicState=window._applyRemoteMusicState;
+  if(typeof originalApplyMusicState==="function"){
+    window._applyRemoteMusicState=function(state){
+      detectCallTransition();
+      if(skipInitialMusicState){
+        skipInitialMusicState=false;
+        if(state&&state.active)return originalApplyMusicState({active:false});
+      }
+      return originalApplyMusicState(state);
+    };
+  }
+  window.setInterval(detectCallTransition,200);
+  window.addEventListener("beforeunload",function(){
+    if(typeof nativePlay==="function")HTMLMediaElement.prototype.play=nativePlay;
+  });
 })();
 </script>
 </body>
