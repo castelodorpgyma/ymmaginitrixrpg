@@ -26,7 +26,7 @@ iss<!DOCTYPE html>
 (function(){try{var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8,r=matchMedia("(prefers-reduced-motion:reduce)").matches,sd=navigator.connection&&navigator.connection.saveData,u=localStorage.getItem("ymm_lite");
 if(u==="1"||(u!=="0"&&(c<=4||m<=4||r||sd)))document.documentElement.classList.add("lite");
 if(localStorage.getItem("ymm_px")!=="0")document.documentElement.classList.add("px")}catch(e){document.documentElement.classList.add("px")}})();
-window.addEventListener("load",function(){var go=function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:wght@300;400;600;700&family=Audiowide&family=Major+Mono+Display&family=Cinzel:wght@400;600;700&family=Black+Ops+One&family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Marcellus&family=Nunito+Sans:wght@400;600;700;800&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap";document.head.appendChild(l)};
+window.addEventListener("load",function(){var go=function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:wght@300;400;600;700&family=Audiowide&family=Major+Mono+Display&family=Cinzel:wght@400;600;700&family=Black+Ops+One&family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Marcellus&family=Nunito+Sans:wght@400;600;700;800&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700&family=Bungee&family=Merriweather:wght@400;700&family=Comfortaa:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600;700&family=Special+Elite&display=swap";document.head.appendChild(l)};
 window.requestIdleCallback?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500)});
 window.lucide=window.lucide||{createIcons:function(){}};
 </script>
@@ -7187,6 +7187,35 @@ window.toggleAmbientAudioLoop=function(){
     picker.querySelector("[data-gif-key]").onclick=function(){if(typeof window._tenorPromptKey==="function")window._tenorPromptKey("");else notice("Configure a chave GIPHY pela busca de GIFs do chat.","warn");setTimeout(search,150)};
     input.value=String(query||"");picker.classList.toggle("ymm-tabletop-gif-picker",tabletopIsOpen());picker.classList.add("open");search();
   }
+  var callBackgroundDb=null,callBackgroundDbPromise=null;
+  function openCallBackgroundDb(){
+    if(callBackgroundDb)return Promise.resolve(callBackgroundDb);
+    if(callBackgroundDbPromise)return callBackgroundDbPromise;
+    if(!window.indexedDB)return Promise.reject(new Error("O navegador não oferece armazenamento local para o fundo da call."));
+    callBackgroundDbPromise=new Promise(function(resolve,reject){
+      var request=window.indexedDB.open("ymm-call-backgrounds",1);
+      request.onupgradeneeded=function(){var db=request.result;if(!db.objectStoreNames.contains("backgrounds"))db.createObjectStore("backgrounds")};
+      request.onsuccess=function(){callBackgroundDb=request.result;callBackgroundDb.onversionchange=function(){callBackgroundDb.close();callBackgroundDb=null;callBackgroundDbPromise=null};resolve(callBackgroundDb)};
+      request.onerror=function(){reject(request.error||new Error("Não foi possível abrir o armazenamento local do fundo da call."))};
+    }).then(function(db){return db},function(error){callBackgroundDbPromise=null;throw error});
+    return callBackgroundDbPromise;
+  }
+  function readCallBackground(){
+    return openCallBackgroundDb().then(function(db){return new Promise(function(resolve,reject){
+      var transaction=db.transaction("backgrounds","readonly"),request=transaction.objectStore("backgrounds").get(identity());
+      request.onsuccess=function(){resolve(typeof request.result==="string"?request.result:"")};
+      request.onerror=function(){reject(request.error||new Error("Não foi possível ler o fundo salvo da call."))};
+    })});
+  }
+  function writeCallBackground(value){
+    return openCallBackgroundDb().then(function(db){return new Promise(function(resolve,reject){
+      var transaction=db.transaction("backgrounds","readwrite"),store=transaction.objectStore("backgrounds");
+      if(value)store.put(value,identity());else store.delete(identity());
+      transaction.oncomplete=function(){resolve()};
+      transaction.onerror=function(){reject(transaction.error||new Error("Não foi possível salvar o fundo da call."))};
+      transaction.onabort=function(){reject(transaction.error||new Error("O armazenamento do fundo da call foi cancelado."))};
+    })});
+  }
   function installCallSettings(){
     var panel=document.getElementById("call-panel-settings"),select=document.getElementById("call-speaking-effect");
     if(select&&!select.querySelector('option[value="subtle"]')){
@@ -7199,8 +7228,43 @@ window.toggleAmbientAudioLoop=function(){
     if(!panel||document.getElementById("ymm-call-appearance"))return;
     var block=document.createElement("div");block.id="ymm-call-appearance";block.innerHTML='<div class="call-music-sep">APARÊNCIA DO ÍCONE NA SUA TELA</div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Pessoa</div><div class="call-setting-sub">Essas preferências são locais: só mudam a forma como você vê a call.</div></div><select id="ymm-call-person" class="call-music-inp" aria-label="Pessoa para personalizar"></select></div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Formato do ícone</div><div class="call-setting-sub">Retangular: a foto/GIF cobre todo o cartão da pessoa.</div></div><select id="ymm-call-shape" class="call-music-inp"><option value="round">Arredondado</option><option value="square">Retangular</option></select></div><div class="call-vol-row"><span class="call-vol-lbl">ZOOM</span><input id="ymm-call-zoom" class="call-range green" type="range" min="1" max="2.5" step=".05" value="1"><span class="call-range-val" id="ymm-call-zoom-value">100%</span></div><div class="call-vol-row"><span class="call-vol-lbl">HORIZONTAL</span><input id="ymm-call-x" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-x-value">50%</span></div><div class="call-vol-row"><span class="call-vol-lbl">VERTICAL</span><input id="ymm-call-y" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-y-value">50%</span></div><div class="call-music-sep">GIF DO ÍCONE</div><div class="call-setting-sub" style="margin-bottom:8px">Pesquise no Tenor, copie o endereço direto do GIF e confira a prévia antes de aplicar. Ou envie um arquivo.</div><div style="display:flex;gap:6px"><input id="ymm-call-gif-search" class="call-music-inp" placeholder="Pesquisar GIF..." style="flex:1"><button class="call-music-btn" type="button" id="ymm-call-gif-open">Pesquisar no Tenor</button></div><input id="ymm-call-gif-url" class="call-music-inp" placeholder="https://media.tenor.com/.../imagem.gif" style="margin-top:7px"><img id="ymm-call-gif-preview" class="ymm-call-gif-preview" alt="Prévia do GIF" hidden><div style="display:flex;gap:6px;margin:6px 0 12px"><button class="call-music-btn" type="button" id="ymm-call-gif-apply">Usar GIF</button><button class="call-music-btn" type="button" id="ymm-call-gif-file">Enviar arquivo</button><input id="ymm-call-gif-input" type="file" accept="image/gif,image/*" hidden></div>';
     var heading=panel.querySelector(".call-panel-hd");panel.insertBefore(block,heading?heading.nextSibling:panel.firstChild);
+    var backgroundTools=document.createElement("section");backgroundTools.id="ymm-call-background-tools";backgroundTools.innerHTML='<div class="call-music-sep">FUNDO PERSONALIZADO DA CALL</div><div class="call-setting-sub" style="margin-bottom:8px">Imagem ou GIF visível só para você. Escolha um arquivo da galeria ou busque no GIPHY.</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="call-music-btn" type="button" id="ymm-call-bg-gallery">Escolher da galeria</button><button class="call-music-btn" type="button" id="ymm-call-bg-giphy">Buscar no GIPHY</button><button class="call-music-btn" type="button" id="ymm-call-bg-clear">Remover fundo</button><input id="ymm-call-bg-file" type="file" accept="image/gif,image/png,image/jpeg,image/webp,image/avif" hidden></div><img id="ymm-call-bg-preview" alt="Prévia do fundo da call" hidden style="max-width:100%;max-height:160px;object-fit:contain;margin-top:8px;border:1px solid #ffffff24;border-radius:6px">';
+    block.appendChild(backgroundTools);
     var menu=document.getElementById("call-more-menu");
     if(menu&&!document.getElementById("ymm-call-poll-open")){var pollEntry=document.createElement("div");pollEntry.id="ymm-call-poll-open";pollEntry.className="call-more-menu-item";pollEntry.innerHTML='<span class="cmi-ic">🗳️</span> Enquete para a call';pollEntry.onclick=function(){window.toggleCallMoreMenu();openPollEditor()};menu.appendChild(pollEntry);var stageEntry=document.createElement("div");stageEntry.className="call-more-menu-item";stageEntry.innerHTML='<span class="cmi-ic">📺</span> Vídeo para a call';stageEntry.onclick=function(){window.toggleCallMoreMenu();openStageEditor()};menu.appendChild(stageEntry)}
+    var backgroundFile=document.getElementById("ymm-call-bg-file"),backgroundPreview=document.getElementById("ymm-call-bg-preview");
+    function normalizeCallBackground(value){
+      if(typeof value!=="string")return "";
+      var source=value.trim();
+      if(source.length>11000000)return "";
+      if(/^data:image\/(?:gif|png|jpeg|webp|avif);base64,[A-Za-z0-9+/=]+$/i.test(source))return source;
+      try{var parsed=new URL(source,location.href);return parsed.protocol==="https:"||parsed.protocol==="http:"?parsed.href:""}catch(error){return ""}
+    }
+    function applyCallBackground(source){
+      var zone=document.getElementById("call-video-zone");if(!zone)return;
+      if(!source){zone.style.removeProperty("background-image");zone.style.removeProperty("background-size");zone.style.removeProperty("background-position");zone.style.removeProperty("background-repeat");backgroundPreview.hidden=true;backgroundPreview.removeAttribute("src");return}
+      var safe=source.replace(/["\\\n\r]/g,"\\$&");
+      zone.style.setProperty("background-image",'linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)),url("'+safe+'")');
+      zone.style.setProperty("background-size","cover");zone.style.setProperty("background-position","center");zone.style.setProperty("background-repeat","no-repeat");
+      backgroundPreview.src=source;backgroundPreview.hidden=false;
+    }
+    function saveCallBackground(value){
+      var source=value?normalizeCallBackground(value):"";
+      if(value&&!source){notice("O arquivo ou link do fundo não é compatível ou é grande demais.","warn");return}
+      applyCallBackground(source);
+      writeCallBackground(source).then(function(){notice(source?"Fundo da call salvo só neste dispositivo.":"Fundo personalizado removido.","ok")}).catch(function(error){console.error("[Call appearance] Falha ao salvar fundo:",error);notice("O fundo foi aplicado, mas não pôde ser salvo neste dispositivo.","err")});
+    }
+    document.getElementById("ymm-call-bg-gallery").onclick=function(){backgroundFile.click()};
+    document.getElementById("ymm-call-bg-giphy").onclick=function(){openGifPicker("",saveCallBackground)};
+    document.getElementById("ymm-call-bg-clear").onclick=function(){saveCallBackground("")};
+    backgroundPreview.onerror=function(){notice("Não foi possível carregar essa imagem/GIF de fundo.","err")};
+    backgroundFile.onchange=function(event){
+      var file=event.target.files&&event.target.files[0];if(!file)return;
+      if(!/^image\/(?:gif|png|jpeg|webp|avif)$/i.test(file.type)){notice("Escolha um arquivo GIF, PNG, JPEG, WebP ou AVIF.","warn");event.target.value="";return}
+      if(file.size>8388608){notice("O arquivo do fundo deve ter até 8 MB.","warn");event.target.value="";return}
+      var reader=new FileReader();reader.onload=function(){saveCallBackground(String(reader.result||""))};reader.onerror=function(error){console.error("[Call appearance] Falha ao ler fundo:",error);notice("Não foi possível ler esse arquivo.","err")};reader.readAsDataURL(file);
+    };
+    readCallBackground().then(function(source){if(source)applyCallBackground(source)}).catch(function(error){console.error("[Call appearance] Falha ao restaurar fundo:",error);notice("Não foi possível carregar o fundo salvo da call.","err")});
     var person=document.getElementById("ymm-call-person"),shape=document.getElementById("ymm-call-shape"),zoom=document.getElementById("ymm-call-zoom"),x=document.getElementById("ymm-call-x"),y=document.getElementById("ymm-call-y");
     shape.innerHTML='<option value="round">Redondo</option><option value="square">Quadrado</option><option value="rectangular">Retangular (16:9)</option>';
     var personRow=person.closest(".call-setting-row"),shapeRow=shape.closest(".call-setting-row");
@@ -8587,7 +8651,7 @@ setInterval(function(){installCompactTools();injectFichaPhobia();installCallGame
 installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForCall();
 })();
 </script>
-<style id="ymm-call-reference-sprite">
+<style id="ymm-call-reference-sprite" media="not all">
 #call-controls{
   position:relative;
   height:72px!important;
@@ -8763,7 +8827,6 @@ installCompactTools();injectFichaPhobia();installCallGameTools();syncJackpotForC
 #ymm-call-phobia .cmi-ic{background-position:0 -168px!important}
 @media(max-width:640px){#call-more-menu .call-more-menu-item .cmi-ic{flex-basis:26px!important;width:26px!important;height:26px!important;background-size:52px 182px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('music')"] .cmi-ic{background-position:-26px 0!important}#call-more-menu .call-more-menu-item[onclick*="toggleSoundboard"] .cmi-ic{background-position:0 -26px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallReactions"] .cmi-ic{background-position:-26px -26px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallSideChat"] .cmi-ic{background-position:0 -52px!important}#call-more-menu .call-more-menu-item[onclick*="toggleCallPanel('settings')"] .cmi-ic{background-position:-26px -52px!important}#ymm-call-poll-open .cmi-ic{background-position:0 -78px!important}#ymm-call-poll-open+.call-more-menu-item .cmi-ic{background-position:-26px -78px!important}#ymm-call-dice .cmi-ic{background-position:0 -104px!important}#ymm-call-jackpot .cmi-ic{background-position:-26px -104px!important}#ymm-call-luck .cmi-ic{background-position:0 -130px!important}#ymm-call-bad .cmi-ic{background-position:-26px -130px!important}#ymm-call-phobia .cmi-ic{background-position:0 -156px!important}}
 #sidebar .nav-btn .ni-icon,#bottom-nav .bn-emoji,#call-more-menu .call-more-menu-item .cmi-ic{opacity:1!important;filter:brightness(1.55) contrast(1.18) saturate(1.2)!important}
-html body #call-overlay #call-controls.call-controls{background-image:url("call-toolbar-reference.png")!important;background-repeat:no-repeat!important;background-position:center center!important;background-size:520px auto!important}
 </style>
 </body>
 </html>

@@ -145,6 +145,9 @@
     html.px #call-party-status-hud,html.px #call-activities-modal{backdrop-filter:none!important;box-shadow:none!important}
     body.ymm-site-custom .card,body.ymm-site-custom .modal,body.ymm-site-custom .call-panel,body.ymm-site-custom .campaign-card,body.ymm-site-custom .player-card,body.ymm-site-custom .mine-card{border-radius:var(--ymm-site-radius)!important}
     body.ymm-site-font-custom,body.ymm-site-font-custom :not(i):not(svg):not([class*="icon"]):not(.lucide):not(.fa),html.px body.ymm-site-font-custom :not(i):not(svg):not([class*="icon"]):not(.lucide):not(.fa){font-family:var(--ymm-site-font,inherit)!important}
+    body .mine-card .cc-mestre,body .mine-card .cc-desc,body .mine-card .cc-stat-pill{color:#d5d9e3!important;opacity:1!important;font-family:Rajdhani,system-ui,sans-serif!important;font-size:.74rem!important;font-weight:600!important;letter-spacing:.025em!important}
+    body .mine-card .cc-desc span{color:#d5d9e3!important;opacity:1!important}
+    body .mine-card .cc-stat-pill:not([style*="color"]){color:#d5d9e3!important}
     body.ymm-site-custom .card,body.ymm-site-custom .campaign-card,body.ymm-site-custom .player-card,body.ymm-site-custom .mine-card{border-color:color-mix(in srgb,var(--c-accent) 24%,var(--c-border))!important}
     body.ymm-site-custom .btn-primary,body.ymm-site-custom .nav-item.active,body.ymm-site-custom .tab.active{border-color:color-mix(in srgb,var(--c-accent) 56%,transparent)!important}
     body.ymm-site-custom.ymm-site-sharp .card,body.ymm-site-custom.ymm-site-sharp .modal,body.ymm-site-custom.ymm-site-sharp .btn,body.ymm-site-custom.ymm-site-sharp .campaign-card,body.ymm-site-custom.ymm-site-sharp .player-card{border-radius:4px!important}
@@ -351,7 +354,25 @@
     "IM Fell English SC":'"IM Fell English SC",serif',
     "Pirata One":'"Pirata One",serif',
     "Rye":'"Rye",serif',
-    "Uncial Antiqua":'"Uncial Antiqua",serif'
+    "Uncial Antiqua":'"Uncial Antiqua",serif',
+    "Inter":'"Inter",system-ui,sans-serif',
+    "Roboto":'"Roboto",Arial,sans-serif',
+    "Montserrat":'"Montserrat",system-ui,sans-serif',
+    "Poppins":'"Poppins",system-ui,sans-serif',
+    "Oswald":'"Oswald",system-ui,sans-serif',
+    "Fira Sans":'"Fira Sans",system-ui,sans-serif',
+    "Fira Code":'"Fira Code",monospace',
+    "Oxanium":'"Oxanium",system-ui,sans-serif',
+    "Bungee":'"Bungee",system-ui,sans-serif',
+    "Merriweather":'"Merriweather",Georgia,serif',
+    "Comfortaa":'"Comfortaa",system-ui,sans-serif',
+    "Josefin Sans":'"Josefin Sans",system-ui,sans-serif',
+    "Special Elite":'"Special Elite",serif',
+    "Exo 2":'"Exo 2",system-ui,sans-serif',
+    "Major Mono Display":'"Major Mono Display",monospace',
+    "Audiowide":'"Audiowide",system-ui,sans-serif',
+    "Orbitron":'"Orbitron",system-ui,sans-serif',
+    "Black Ops One":'"Black Ops One",system-ui,sans-serif'
   };
   var callAppearance=Object.assign({},defaultCallAppearance);
   var chessState = null, chessMoves = [], audioCtx = null, lastClickCell = null;
@@ -1431,6 +1452,10 @@
     modal.style.maxWidth="760px";modal.style.width="min(760px,94vw)";modal.style.maxHeight="88vh";modal.style.overflowY="auto";
     var panel=document.createElement("section");panel.id="ymm-appearance-controls";
     panel.innerHTML='<div class="ymm-appearance-title">🎀 Temas e aparência</div><div class="ymm-appearance-help">Escolha entre o visual Clássico, Pixel ou o novo tema Kawaii &amp; Cute. Preferências salvas só neste dispositivo.</div><label class="wide">Tema do site<select id="ymm-site-preset"><option value="classic">🌙 Clássico</option><option value="pixel">🕹️ Pixel</option><option value="kawaii">🎀 Kawaii &amp; Cute</option></select></label><label class="wide"><span>Ativar personalização de cores e cartões</span><input id="ymm-site-enabled" type="checkbox"></label><label>Cor principal<input id="ymm-site-accent" type="color"></label><label>Cor de fundo<input id="ymm-site-background" type="color"></label><label>Cor dos painéis<input id="ymm-site-surface" type="color"></label><label>Arredondamento<select id="ymm-site-radius"><option value="8">Discreto</option><option value="12">Suave</option><option value="14">Elegante</option><option value="16">Arredondado</option><option value="20">Bem arredondado</option><option value="24">Extra arredondado</option></select></label><label>Estilo dos cartões<select id="ymm-site-shape"><option value="soft">Elegante</option><option value="clean">Limpo</option><option value="sharp">Arcade</option></select></label><label>Fundo ambiente<select id="ymm-site-ambience"><option value="aurora">Aurora</option><option value="calm">Brilho sutil</option><option value="none">Sem brilho</option></select></label><label>Fonte do site<select id="ymm-site-font"><option value="">Padrão do tema</option><option value="Rajdhani">Rajdhani</option><option value="Share Tech Mono">Share Tech Mono</option><option value="Cinzel">Cinzel</option><option value="Cormorant Garamond">Cormorant Garamond</option><option value="DM Sans">DM Sans</option><option value="IBM Plex Mono">IBM Plex Mono</option><option value="Lora">Lora</option><option value="Manrope">Manrope</option><option value="Marcellus">Marcellus</option><option value="Nunito Sans">Nunito Sans</option><option value="Outfit">Outfit</option><option value="Playfair Display">Playfair Display</option><option value="Space Grotesk">Space Grotesk</option><option value="Bebas Neue">Bebas Neue</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="system-ui">Padrão do sistema</option></select></label><label>Contornos Pixel<select id="ymm-site-pixelBorder"><option value="0.25">Extra fino</option><option value="0.35">Fino</option><option value="0.5">Suave</option></select></label><label>Densidade da interface<select id="ymm-site-density"><option value="compact">Compacta</option><option value="comfortable">Confortável</option><option value="spacious">Espaçosa</option></select></label><label class="wide"><span><input id="ymm-site-reduceMotion" type="checkbox"> Reduzir animações</span></label><button type="button" id="ymm-site-reset">Restaurar aparência padrão</button>';
+    var extraFonts=["Inter","Roboto","Montserrat","Poppins","Oswald","Fira Sans","Fira Code","Oxanium","Bungee","Merriweather","Comfortaa","Josefin Sans","Special Elite","Exo 2","Major Mono Display","Audiowide","Orbitron","Black Ops One"];
+    var extraGroup=document.createElement("optgroup");extraGroup.label="Mais fontes: legíveis e gamer";
+    extraFonts.forEach(function(font){var option=document.createElement("option");option.value=font;option.textContent=font;extraGroup.appendChild(option)});
+    panel.querySelector("#ymm-site-font").appendChild(extraGroup);
     var fantasyFonts=["Almendra Display","Cinzel Decorative","Ewert","Grenze Gotisch","IM Fell English SC","Pirata One","Rye","Uncial Antiqua"];
     var fantasyGroup=document.createElement("optgroup");fantasyGroup.label="Fantasia e extravagantes";
     fantasyFonts.forEach(function(font){var option=document.createElement("option");option.value=font;option.textContent=font;fantasyGroup.appendChild(option)});
