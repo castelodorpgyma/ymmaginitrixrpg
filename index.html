@@ -130,6 +130,11 @@ html.px #call-mic-test-meter-wrap{border:1px solid rgba(255,255,255,.65)!importa
   };
 
   window.callUnlockCallAudio=async function(){
+    if(window.callState&&window.callState.deafened){
+      var mutedStatus=document.getElementById('call-mic-test-status');
+      if(mutedStatus)mutedStatus.textContent='Áudio permanece silenciado enquanto você estiver ensurdecido';
+      showToast('🔇 Desative “ensurdecer” para ouvir a call','warn');return
+    }
     var count=0,ctx=window._callSharedAudioCtx&&_callSharedAudioCtx();
     if(ctx&&ctx.state==='suspended'){try{await ctx.resume()}catch(e){}}
     var els=[];
@@ -140,7 +145,10 @@ html.px #call-mic-test-meter-wrap{border:1px solid rgba(255,255,255,.65)!importa
     showToast(count?'🔊 Áudio da call ativado':'🔊 Toque novamente após entrar na call',''+(count?'ok':'warn'));
   };
 
-  function unlockRemoteMedia(){
+  function unlockRemoteMedia(event){
+    var target=event&&event.target,state=window.callState;
+    if(state&&state.deafened)return;
+    if(target&&typeof target.closest==='function'&&(target.closest('#ctrl-deafen,#cvs-deafen')||(state&&state.micState!=='muted'&&target.closest('#ctrl-mic,#cvs-mic'))))return;
     var els=[];try{if(typeof _remoteAudioEls!=='undefined')Object.values(_remoteAudioEls).forEach(function(el){if(el)els.push(el)})}catch(e){}document.querySelectorAll('audio,video').forEach(function(el){if(el.srcObject&&el.srcObject.active&&el!==test.audio)els.push(el)});
     els.forEach(function(el){try{el.muted=false;if(typeof callState!== 'undefined')el.volume=Math.max(.1,Math.min(2,callState.outVol||1));var p=el.play&&el.play();if(p&&p.catch)p.catch(function(){})}catch(e){}});
   }
@@ -10129,6 +10137,238 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       if(callState.deafened)callToggleDeafen();
     }
     return result;
+  };
+})();
+</script>
+<script id="call-master-deafen">
+(function(){
+  "use strict";
+  var mediaMutedBeforeDeafen=new Map();
+  var audioContexts=new Set();
+  var contextsToResume=new Set();
+  var mediaPlay=HTMLMediaElement.prototype.play;
+  var audioContextType=window.AudioContext||window.webkitAudioContext;
+  var audioContextPrototype=audioContextType&&audioContextType.prototype;
+  var nativeResume=audioContextPrototype&&audioContextPrototype.resume;
+  var nativeSuspend=audioContextPrototype&&audioContextPrototype.suspend;
+  var youtubeWasMuted=true;
+
+  function isDeafened(){
+    return !!(window.callState&&window.callState.deafened);
+  }
+
+  function collectMedia(){
+    var elements=Array.prototype.slice.call(document.querySelectorAll("audio,video"));
+    if(window._remoteAudioEls){
+      Object.keys(window._remoteAudioEls).forEach(function(id){
+        var element=window._remoteAudioEls[id];
+        if(element&&elements.indexOf(element)<0)elements.push(element);
+      });
+    }
+    return elements;
+  }
+
+  function muteMedia(element){
+    if(!mediaMutedBeforeDeafen.has(element)){
+      mediaMutedBeforeDeafen.set(element,!!element.muted);
+    }
+    element.muted=true;
+  }
+
+  function setYoutubeMuted(muted){
+    var player=window._ytPlayer;
+    if(muted){
+      guardYoutubeUnmute();
+      youtubeWasMuted=true;
+      if(player&&typeof player.isMuted==="function"){
+        try{youtubeWasMuted=player.isMuted()}catch(error){console.warn("[Call] Não foi possível consultar o estado do áudio do YouTube:",error)}
+      }else if(window._musicActiveSource==="youtube"||window._musicActiveSource==="youtube-fallback"){
+        youtubeWasMuted=!window._ytSoundUnlocked;
+      }
+      if(player&&typeof player.mute==="function"){
+        try{player.mute()}catch(error){console.warn("[Call] Não foi possível silenciar o YouTube:",error)}
+      }
+      if(window._musicActiveSource==="youtube-fallback"&&typeof window._ytFallbackPost==="function"){
+        try{window._ytFallbackPost(null,"mute")}catch(error){console.warn("[Call] Não foi possível silenciar o vídeo do YouTube:",error)}
+      }
+      return;
+    }
+    if(youtubeWasMuted)return;
+    if(player&&typeof player.unMute==="function"){
+      try{
+        player.unMute();
+        var volume=document.getElementById("call-music-vol");
+        if(volume&&typeof player.setVolume==="function")player.setVolume(parseInt(volume.value,10)||0);
+      }catch(error){console.warn("[Call] Não foi possível reativar o áudio do YouTube:",error)}
+    }
+    if(window._musicActiveSource==="youtube-fallback"&&typeof window._ytFallbackPost==="function"){
+      try{window._ytFallbackPost(null,"unMute")}catch(error){console.warn("[Call] Não foi possível reativar o vídeo do YouTube:",error)}
+    }
+  }
+
+  function guardYoutubeUnmute(){
+    var player=window._ytPlayer;
+    if(player&&typeof player.unMute==="function"&&!player.unMute._ymmDeafenGuard){
+      var unMute=player.unMute;
+      var guardedUnMute=function(){
+        if(isDeafened())return;
+        return unMute.apply(this,arguments);
+      };
+      guardedUnMute._ymmDeafenGuard=true;
+      player.unMute=guardedUnMute;
+    }
+  }
+
+  var createYoutubePlayer=window._ytCreatePlayer;
+  if(typeof createYoutubePlayer==="function"){
+    window._ytCreatePlayer=function(){
+      var result=createYoutubePlayer.apply(this,arguments);
+      guardYoutubeUnmute();
+      return result;
+    };
+  }
+
+  var postYoutubeFallback=window._ytFallbackPost;
+  if(typeof postYoutubeFallback==="function"){
+    window._ytFallbackPost=function(frame,method,args){
+      if(isDeafened()&&method==="unMute")return;
+      return postYoutubeFallback.apply(this,arguments);
+    };
+  }
+
+  function rememberAudioContext(context){
+    var micContext=window.callState&&window.callState.audioCtx;
+    if(context&&context!==micContext)audioContexts.add(context);
+  }
+
+  function muteAudioContexts(){
+    rememberAudioContext(window._callAudioCtxInst);
+    rememberAudioContext(window.diceAudioContext);
+    audioContexts.forEach(function(context){
+      if(context.state!=="running"||!nativeSuspend)return;
+      contextsToResume.add(context);
+      try{
+        var suspended=nativeSuspend.call(context);
+        if(suspended&&typeof suspended.catch==="function"){
+          suspended.catch(function(error){console.warn("[Call] Não foi possível silenciar um efeito Web Audio:",error)});
+        }
+      }catch(error){console.warn("[Call] Não foi possível silenciar um efeito Web Audio:",error)}
+    });
+  }
+
+  function resumeAudioContexts(){
+    contextsToResume.forEach(function(context){
+      if(context.state==="closed"||!nativeResume)return;
+      try{
+        var resumed=nativeResume.call(context);
+        if(resumed&&typeof resumed.catch==="function"){
+          resumed.catch(function(error){console.warn("[Call] Não foi possível reativar um efeito Web Audio:",error)});
+        }
+      }catch(error){console.warn("[Call] Não foi possível reativar um efeito Web Audio:",error)}
+    });
+    contextsToResume.clear();
+  }
+
+  function applyDeafen(){
+    if(isDeafened()){
+      collectMedia().forEach(muteMedia);
+      setYoutubeMuted(true);
+      muteAudioContexts();
+      return;
+    }
+    mediaMutedBeforeDeafen.forEach(function(wasMuted,element){
+      element.muted=wasMuted;
+    });
+    mediaMutedBeforeDeafen.clear();
+    setYoutubeMuted(false);
+    resumeAudioContexts();
+  }
+
+  if(typeof mediaPlay==="function"){
+    HTMLMediaElement.prototype.play=function(){
+      if(isDeafened())muteMedia(this);
+      return mediaPlay.apply(this,arguments);
+    };
+  }
+
+  if(audioContextPrototype&&typeof nativeResume==="function"){
+    audioContextPrototype.resume=function(){
+      rememberAudioContext(this);
+      var micContext=window.callState&&window.callState.audioCtx;
+      if(isDeafened()&&this!==micContext){
+        contextsToResume.add(this);
+        if(this.state==="running"&&nativeSuspend){
+          try{nativeSuspend.call(this).catch(function(error){console.warn("[Call] Não foi possível silenciar um efeito Web Audio:",error)})}
+          catch(error){console.warn("[Call] Não foi possível silenciar um efeito Web Audio:",error)}
+        }
+        return Promise.resolve();
+      }
+      return nativeResume.apply(this,arguments);
+    };
+  }
+
+  var originalToggleDeafen=window.callToggleDeafen;
+  if(typeof originalToggleDeafen==="function"){
+    window.callToggleDeafen=function(){
+      if(!isDeafened()){
+        collectMedia().forEach(function(element){
+          if(!mediaMutedBeforeDeafen.has(element)){
+            mediaMutedBeforeDeafen.set(element,!!element.muted);
+          }
+        });
+      }
+      var result=originalToggleDeafen.apply(this,arguments);
+      applyDeafen();
+      return result;
+    };
+  }
+
+  document.addEventListener("play",function(event){
+    if(isDeafened()&&event.target instanceof HTMLMediaElement)muteMedia(event.target);
+  },true);
+  document.addEventListener("volumechange",function(event){
+    if(isDeafened()&&event.target instanceof HTMLMediaElement)muteMedia(event.target);
+  },true);
+  document.addEventListener("click",function(){
+    if(isDeafened())collectMedia().forEach(muteMedia);
+  },true);
+  if(typeof MutationObserver!=="undefined"){
+    new MutationObserver(function(){
+      if(isDeafened())collectMedia().forEach(muteMedia);
+    }).observe(document.documentElement,{childList:true,subtree:true});
+  }
+
+  var style=document.createElement("style");
+  style.id="call-deafen-mute-indicator";
+  style.textContent=[
+    "#ctrl-deafen.off,#ctrl-mic.off,#cvs-deafen.off,#cvs-mic.off{position:relative!important}",
+    "#ctrl-deafen.off::after,#ctrl-mic.off::after,#cvs-deafen.off::after,#cvs-mic.off::after{content:'';position:absolute;z-index:5;left:22%;top:48%;width:56%;height:3px;background:#ed4245;border:1px solid rgba(255,255,255,.9);border-radius:2px;box-shadow:0 0 5px rgba(237,66,69,.9);transform:rotate(-45deg);pointer-events:none}"
+  ].join("");
+  document.head.appendChild(style);
+})();
+</script>
+<script id="call-camera-publish-fix">
+(function(){
+  var originalToggleCam=window.callToggleCam;
+  if(typeof originalToggleCam!=="function"){
+    console.error("[WebRTC] Não foi possível instalar a publicação da câmera: callToggleCam não está disponível.");
+    return;
+  }
+  window.callToggleCam=function(){
+    var result=originalToggleCam.apply(this,arguments);
+    if(!result||typeof result.then!=="function")return result;
+    return result.then(function(value){
+      var state=window.callState;
+      if(state&&state.camState==="active"&&state.camStream){
+        if(typeof window._rtcAddMediaTrack==="function"){
+          window._rtcAddMediaTrack(state.camStream);
+        }else{
+          console.error("[WebRTC] Câmera ativada, mas o envio aos participantes não está disponível.");
+          if(typeof window.showToast==="function")window.showToast("⚠ A câmera foi ativada, mas não foi possível enviá-la para a call.","err");
+        }
+      }
+      return value;
+    });
   };
 })();
 </script>
