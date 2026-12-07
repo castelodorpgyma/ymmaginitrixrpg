@@ -9030,14 +9030,15 @@ function mergeCallRollHistory(room,remoteRolls,localRolls){
  var merged=Object.create(null);
  (remoteRolls||[]).forEach(function(roll){if(roll&&roll.id)merged[String(roll.id)]=roll});
  (localRolls||[]).forEach(function(roll){
-  if(!roll||String(roll.roomId||"")!==String(room)||!roll.id)return;
+  if(!roll||!roll.id||roll.roomId&&String(roll.roomId)!==String(room))return;
   var id=String(roll.id);merged[id]=Object.assign({},merged[id]||{},roll);
  });
  return Object.keys(merged).map(function(id){return merged[id]}).sort(function(a,b){return rollTimestamp(b)-rollTimestamp(a)}).slice(0,100);
 }
 function renderDiceRollHistory(){
  var list=document.querySelector("#ymm-roll-history-overlay .ymm-roll-history-list");if(!list)return;
- var rolls=(liveSession&&liveSession.rolls||[]).slice(0,100);
+ var active=typeof callState!=="undefined"&&callState&&callState.active,room=active&&typeof window._curCallRoom==="function"?window._curCallRoom():"";
+ var rolls=(room?mergeCallRollHistory(room,callRollHistory,liveSession&&liveSession.rolls):liveSession&&liveSession.rolls||[]).slice(0,100);
  if(!rolls.length){list.innerHTML='<div style="padding:20px;text-align:center;color:#ab9da0;font-size:.62rem">// nenhuma rolagem nesta call //</div>';return}
  list.innerHTML=rolls.map(function(roll){
   var total=roll.total!==undefined?roll.total:roll.result!==undefined?roll.result:"—";
@@ -9088,7 +9089,7 @@ if(typeof basePushRoll==="function"){
   if(!roll.ts)roll.ts=Date.now();
   var active=typeof callState!=="undefined"&&callState&&callState.active;
   var room=active&&typeof window._curCallRoom==="function"?window._curCallRoom():"";
-  if(room)roll.roomId=room;
+  if(room){roll.roomId=room;callRollHistory=mergeCallRollHistory(room,callRollHistory,[roll])}
   var result=basePushRoll(roll);
   renderDiceRollHistory();
   if(roll.source==="sorte")playDiceSuccessSound();
@@ -9148,12 +9149,12 @@ if(typeof window.rollPericia==="function"&&typeof basePushDicePanel==="function"
   return rollProfessionalSkillDice(skillRoll.rolls,name,recordSkillRoll).then(function(animated){if(!animated)recordSkillRoll();return result});
  };
 }
-var rollHistoryRoom="",rollHistoryRef=null,rollSyncWarnedRoom="",lastRollBadgeId="";
+var rollHistoryRoom="",rollHistoryRef=null,rollSyncWarnedRoom="",lastRollBadgeId="",callRollHistory=[];
 function syncRollHistoryForCall(){
  var active=typeof callState!=="undefined"&&callState&&callState.active,room=active&&typeof window._curCallRoom==="function"?window._curCallRoom():"";
  if(room!==rollHistoryRoom){
   if(rollHistoryRef&&window._off){try{window._off(rollHistoryRef)}catch(error){console.warn("[Rolagens] Não foi possível encerrar o listener anterior:",error)}}
-  rollHistoryRoom=room;rollHistoryRef=null;rollSyncWarnedRoom="";lastRollBadgeId="";
+  rollHistoryRoom=room;rollHistoryRef=null;rollSyncWarnedRoom="";lastRollBadgeId="";callRollHistory=room?mergeCallRollHistory(room,[],liveSession&&liveSession.rolls):[];
  }
  if(!room||rollHistoryRef||!window.db||!window._ref||!window._onValue)return;
  rollHistoryRef=window._ref(window.db,"calls/"+room+"/rolls");
@@ -9166,7 +9167,8 @@ function syncRollHistoryForCall(){
    if(lastRollBadgeId&&latest.id!==lastRollBadgeId&&typeof window._ymmShowCallRollBadge==="function")window._ymmShowCallRollBadge(latest);
    lastRollBadgeId=latest.id;
   }
-  liveSession.rolls=rolls.slice(0,100);saveLive();renderRollFeed();renderDiceRollHistory();
+  callRollHistory=mergeCallRollHistory(room,rolls,callRollHistory);
+  liveSession.rolls=mergeCallRollHistory(room,callRollHistory,liveSession&&liveSession.rolls).slice(0,100);saveLive();renderRollFeed();renderDiceRollHistory();
  },function(error){console.error("[Rolagens] Falha ao receber o histórico da call:",error);if(rollSyncWarnedRoom!==room){rollSyncWarnedRoom=room;showToast("Não foi possível carregar o histórico compartilhado. Verifique a conexão/permissões do Firebase.","err")}});
 }
 var baseSpinRoleta=window.spinRoleta;
