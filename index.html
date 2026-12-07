@@ -10388,7 +10388,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   style.textContent=[
     "#ctrl-deafen,#ctrl-mic,#cvs-deafen,#cvs-mic,#csv-mute-btn{overflow:visible!important}",
     "#cvs-deafen,#cvs-mic,#csv-mute-btn{position:relative!important}",
-    ".ymm-mute-strike{display:none;position:absolute;z-index:20;left:15%;top:calc(50% - 1.5px);width:70%;height:3px;background:#ed4245;border:1px solid rgba(255,255,255,.9);border-radius:2px;box-shadow:0 0 5px rgba(237,66,69,.9);transform:rotate(-45deg);pointer-events:none}",
+    ".ymm-mute-strike{display:none;position:absolute;z-index:20;left:15%;top:calc(50% - 1.25px);width:70%;height:2.5px;background:#ed4245;border-radius:2px;pointer-events:none}",
     "[data-ymm-muted='true']>.ymm-mute-strike{display:block!important}"
   ].join("");
   document.head.appendChild(style);
@@ -10398,7 +10398,9 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       var button=document.getElementById(id);if(!button)return;
       var muted=button.classList.contains("off")||button.classList.contains("muted");
       var strike=button.querySelector(".ymm-mute-strike");
-      if(!strike){
+      if(id==="ctrl-mic"){
+        if(strike)strike.remove();
+      }else if(!strike){
         strike=document.createElement("span");strike.className="ymm-mute-strike";strike.setAttribute("aria-hidden","true");button.appendChild(strike);
       }
       button.setAttribute("data-ymm-muted",muted?"true":"false");
@@ -10449,6 +10451,12 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   #call-overlay:not(.floating) .call-main:not(.has-screen) #call-participants-area .call-participant.ymm-avatar-tile-rectangular{
     aspect-ratio:16/9!important;
   }
+}
+</style>
+<style id="ymm-call-stage-layer-fix">
+.ymm-stage-video,
+.ymm-stage-video.ymm-tabletop-video{
+  z-index:9501!important;
 }
 </style>
 <script id="call-camera-publish-fix">
