@@ -7518,11 +7518,11 @@ window.toggleAmbientAudioLoop=function(){
       loadAppearance();
     }
     function loadAppearance(){
-      var data=safeRead(avatarKey,{}),entry=data[currentId()]||{shape:"round",zoom:1,x:50,y:50};
+      var data=safeRead(avatarKey,{}),entry=data[currentId()]||{shape:"square",zoom:1,x:50,y:50};
       var globalShape="";
       try{globalShape=localStorage.getItem(avatarShapeKey)||""}catch(error){console.warn("[Call tools] Formato global indisponivel:",error)}
       if(["round","square","rectangular"].indexOf(globalShape)<0){
-        globalShape=entry.shape==="square"?"rectangular":"round";
+        globalShape=["round","square","rectangular"].indexOf(entry.shape)>=0?entry.shape:"square";
         try{localStorage.setItem(avatarShapeKey,globalShape)}catch(error){console.warn("[Call tools] Falha ao migrar formato do ícone:",error)}
       }
       if(shape)shape.value=globalShape;if(zoom){zoom.value=entry.zoom||1;document.getElementById("ymm-call-zoom-value").textContent=Math.round((entry.zoom||1)*100)+"%"}if(x){x.value=entry.x==null?50:entry.x;document.getElementById("ymm-call-x-value").textContent=x.value+"%"}if(y){y.value=entry.y==null?50:entry.y;document.getElementById("ymm-call-y-value").textContent=y.value+"%"}applyAppearance();
@@ -10175,6 +10175,8 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   var nativeResume=audioContextPrototype&&audioContextPrototype.resume;
   var nativeSuspend=audioContextPrototype&&audioContextPrototype.suspend;
   var youtubeWasMuted=true;
+  var standaloneYoutubeFrames=new Map();
+  var youtubeMuteEnforcementTimer=null;
 
   function isDeafened(){
     return !!(window.callState&&window.callState.deafened);
@@ -10223,7 +10225,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       youtubeWasMuted=true;
       if(player&&typeof player.isMuted==="function"){
         try{youtubeWasMuted=player.isMuted()}catch(error){console.warn("[Call] Não foi possível consultar o estado do áudio do YouTube:",error)}
-      }else if(window._musicActiveSource==="youtube"||window._musicActiveSource==="youtube-fallback"){
+      }else if(["youtube","youtube-fallback","youtube-remote"].indexOf(window._musicActiveSource)>=0){
         youtubeWasMuted=!window._ytSoundUnlocked;
       }
       if(player&&typeof player.mute==="function"){
@@ -10258,6 +10260,61 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       guardedUnMute._ymmDeafenGuard=true;
       player.unMute=guardedUnMute;
     }
+  }
+
+  function isYoutubeIframe(frame){
+    return /(?:youtube(?:-nocookie)?\.com\/embed\/|youtube\.com\/v\/)/i.test(frame.src||"");
+  }
+
+  function getMainYoutubeFrame(){
+    try{
+      var player=window._ytPlayer;
+      if(player&&typeof player.getIframe==="function")return player.getIframe();
+    }catch(error){console.warn("[Call] Não foi possível identificar o player principal do YouTube:",error)}
+    return null;
+  }
+
+  function postYoutubeFrameCommand(frame,command){
+    if(!frame||!frame.isConnected||!frame.contentWindow)return;
+    try{
+      frame.contentWindow.postMessage(JSON.stringify({event:"command",func:command,args:[]}),"*");
+    }catch(error){console.warn("[Call] Não foi possível controlar o áudio de um vídeo incorporado:",error)}
+  }
+
+  function muteStandaloneYoutubeFrames(){
+    var mainFrame=getMainYoutubeFrame();
+    Array.prototype.forEach.call(document.querySelectorAll("iframe"),function(frame){
+      if(frame===mainFrame||!isYoutubeIframe(frame))return;
+      if(!standaloneYoutubeFrames.has(frame)){
+        standaloneYoutubeFrames.set(frame,frame.id==="call-yt-iframe"?youtubeWasMuted:false);
+      }
+      postYoutubeFrameCommand(frame,"mute");
+    });
+  }
+
+  function restoreStandaloneYoutubeFrames(){
+    standaloneYoutubeFrames.forEach(function(wasMuted,frame){
+      if(!wasMuted)postYoutubeFrameCommand(frame,"unMute");
+    });
+    standaloneYoutubeFrames.clear();
+  }
+
+  function enforceYoutubeMute(){
+    if(youtubeMuteEnforcementTimer)return;
+    youtubeMuteEnforcementTimer=setInterval(function(){
+      if(!isDeafened()){
+        clearInterval(youtubeMuteEnforcementTimer);
+        youtubeMuteEnforcementTimer=null;
+        return;
+      }
+      muteStandaloneYoutubeFrames();
+    },300);
+  }
+
+  function stopYoutubeMuteEnforcement(){
+    if(!youtubeMuteEnforcementTimer)return;
+    clearInterval(youtubeMuteEnforcementTimer);
+    youtubeMuteEnforcementTimer=null;
   }
 
   var createYoutubePlayer=window._ytCreatePlayer;
@@ -10317,14 +10374,18 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     if(isDeafened()){
       collectMedia().forEach(muteMedia);
       setYoutubeMuted(true);
+      muteStandaloneYoutubeFrames();
+      enforceYoutubeMute();
       muteAudioContexts();
       return;
     }
+    stopYoutubeMuteEnforcement();
     mediaMutedBeforeDeafen.forEach(function(wasMuted,element){
       element.muted=wasMuted;
     });
     mediaMutedBeforeDeafen.clear();
     setYoutubeMuted(false);
+    restoreStandaloneYoutubeFrames();
     resumeAudioContexts();
   }
 
@@ -10375,12 +10436,21 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     if(isDeafened()&&event.target instanceof HTMLMediaElement)muteMedia(event.target);
   },true);
   document.addEventListener("click",function(){
-    if(isDeafened())collectMedia().forEach(muteMedia);
+    if(isDeafened()){
+      collectMedia().forEach(muteMedia);
+      muteStandaloneYoutubeFrames();
+    }
+  },true);
+  document.addEventListener("load",function(event){
+    if(isDeafened()&&event.target instanceof HTMLIFrameElement)muteStandaloneYoutubeFrames();
   },true);
   if(typeof MutationObserver!=="undefined"){
     new MutationObserver(function(){
-      if(isDeafened())collectMedia().forEach(muteMedia);
-    }).observe(document.documentElement,{childList:true,subtree:true});
+      if(isDeafened()){
+        collectMedia().forEach(muteMedia);
+        muteStandaloneYoutubeFrames();
+      }
+    }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
   }
 
   var style=document.createElement("style");
@@ -10388,7 +10458,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   style.textContent=[
     "#ctrl-deafen,#ctrl-mic,#cvs-deafen,#cvs-mic,#csv-mute-btn{overflow:visible!important}",
     "#cvs-deafen,#cvs-mic,#csv-mute-btn{position:relative!important}",
-    ".ymm-mute-strike{display:none;position:absolute;z-index:20;left:15%;top:calc(50% - 1.25px);width:70%;height:2.5px;background:#ed4245;border-radius:2px;pointer-events:none}",
+    ".ymm-mute-strike{display:none;position:absolute;z-index:20;left:15%;top:15%;width:70%;height:70%;background:#ed454b;-webkit-clip-path:polygon(78% 0,96% 0,22% 100%,4% 100%);clip-path:polygon(78% 0,96% 0,22% 100%,4% 100%);pointer-events:none}",
     "[data-ymm-muted='true']>.ymm-mute-strike{display:block!important}"
   ].join("");
   document.head.appendChild(style);
