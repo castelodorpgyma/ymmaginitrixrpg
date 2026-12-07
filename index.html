@@ -10341,7 +10341,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   var style=document.createElement("style");
   style.id="call-deafen-mute-indicator";
   style.textContent=[
-    "#ctrl-deafen.off,#ctrl-mic.off,#cvs-deafen.off,#cvs-mic.off{position:relative!important}",
+    "#cvs-deafen.off,#cvs-mic.off{position:relative!important}",
     "#ctrl-deafen.off::after,#ctrl-mic.off::after,#cvs-deafen.off::after,#cvs-mic.off::after{content:'';position:absolute;z-index:5;left:22%;top:48%;width:56%;height:3px;background:#ed4245;border:1px solid rgba(255,255,255,.9);border-radius:2px;box-shadow:0 0 5px rgba(237,66,69,.9);transform:rotate(-45deg);pointer-events:none}"
   ].join("");
   document.head.appendChild(style);
