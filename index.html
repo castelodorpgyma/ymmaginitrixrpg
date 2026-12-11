@@ -2720,6 +2720,13 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <span class="call-panel-title">// ÁUDIO AMBIENTE</span>
       <button class="call-panel-close" onclick="toggleCallPanel('music')">✕</button>
     </div>
+    <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;margin:10px 0 12px;border:1px solid rgba(87,242,135,.22);border-radius:9px;background:linear-gradient(135deg,rgba(87,242,135,.09),rgba(87,242,135,.025))">
+      <span style="font-size:1rem;line-height:1">🔄</span>
+      <div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:.57rem;letter-spacing:.08em;color:#9af7b3;font-weight:700">SALA SINCRONIZADA</div>
+        <div style="margin-top:3px;font-size:.67rem;line-height:1.45;color:rgba(255,255,255,.7)">A faixa, a reprodução e as pausas são compartilhadas com quem está na call.</div>
+      </div>
+    </div>
     
     <div style="font-family:'Share Tech Mono',monospace;font-size:.52rem;color:rgba(255,255,255,0.72);margin-bottom:6px;letter-spacing:.1em">🎬 YOUTUBE</div>
     <div class="call-music-row">
@@ -2757,8 +2764,8 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <span class="call-range-val" id="call-music-vol-val">60%</span>
     </div>
     <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-family:'Share Tech Mono',monospace;font-size:.57rem;line-height:1.45;color:rgba(255,255,255,.78)">
-      <input type="checkbox" id="call-ambient-autoplay" onchange="setCallAmbientAutoplay(this.checked)" style="margin-top:2px;accent-color:#57f287">
-      Reproduzir automaticamente o áudio ambiente de arquivos compartilhados
+      <input type="checkbox" id="call-ambient-autoplay" checked onchange="setCallAmbientAutoplay(this.checked)" style="margin-top:2px;accent-color:#57f287">
+      <span>Ouvir automaticamente as músicas compartilhadas<small style="display:block;margin-top:3px;color:rgba(255,255,255,.48);font-size:.52rem">Desative para silenciar a música sem ensurdecer a call.</small></span>
     </label>
     
     <div style="display:flex;gap:7px;margin-top:10px;justify-content:center">
@@ -8114,8 +8121,8 @@ window.toggleAmbientAudioLoop=function(){
   "use strict";
   var ambientKey="ymm_call_ambient_autoplay_v1";
   var nativePlay=HTMLMediaElement.prototype.play;
-  var ambientPreference=false;
-  try{ambientPreference=localStorage.getItem(ambientKey)==="1"}
+  var ambientPreference=true;
+  try{ambientPreference=localStorage.getItem(ambientKey)!=="0"}
   catch(error){console.warn("[Call] Não foi possível ler a preferência de áudio ambiente:",error)}
   function ambientEnabled(){
     return ambientPreference;
@@ -8213,29 +8220,126 @@ window.toggleAmbientAudioLoop=function(){
     if(typeof window.callToggleScreen==="function")return window.callToggleScreen(!!withAudio);
   };
 
-  var wasInCall=false;
-  var skipInitialMusicState=false;
-  function detectCallTransition(){
-    var active=!!(window.callState&&window.callState.active);
-    if(active&&!wasInCall)skipInitialMusicState=true;
-    if(!active)skipInitialMusicState=false;
-    wasInCall=active;
-  }
-  var originalApplyMusicState=window._applyRemoteMusicState;
-  if(typeof originalApplyMusicState==="function"){
-    window._applyRemoteMusicState=function(state){
-      detectCallTransition();
-      if(skipInitialMusicState){
-        skipInitialMusicState=false;
-        if(state&&state.active)return originalApplyMusicState({active:false});
-      }
-      return originalApplyMusicState(state);
-    };
-  }
-  window.setInterval(detectCallTransition,200);
   window.addEventListener("beforeunload",function(){
     if(typeof nativePlay==="function")HTMLMediaElement.prototype.play=nativePlay;
   });
+})();
+</script>
+<script id="ymm-ambient-audio-sync">
+(function(){
+  "use strict";
+  var playback=null,userAction=false;
+  var broadcast=window._broadcastMusicState;
+  var stopBroadcast=window._broadcastMusicStop;
+  var applyMusicState=window._applyRemoteMusicState;
+  var loadYoutube=window.callLoadYoutube;
+  var audioControl=window.callAudioControl;
+  var startFallback=window._ytStartFallbackEmbed;
+
+  function localOwner(){return window._myCallSessionId||window._myCallId||null}
+  function youtubeSource(source){return["youtube","youtube-remote","youtube-fallback"].indexOf(source)>=0}
+  function currentPosition(){
+    if(!playback)return 0;
+    return Math.max(0,playback.position+(playback.playing?(Date.now()-playback.updatedAt)/1000:0));
+  }
+  function remember(state,remote){
+    if(!state||state.active===false||state.type==="localfile"){playback=null;return}
+    if(state.type!=="youtube"||!state.videoId)return;
+    var now=Date.now(),playing=state.playing!==false,position=Number(state.posAtPause)||0;
+    if(playing&&Number(state.startedAt)>0)position+=Math.max(0,now-Number(state.startedAt))/1000;
+    else if(playing&&playback&&playback.videoId===state.videoId)position=currentPosition();
+    var owner=remote?(state.bySession||state.by||playback&&playback.ownerSession):(userAction?localOwner():playback&&playback.ownerSession||localOwner());
+    playback={videoId:state.videoId,playing:playing,position:Math.max(0,position),updatedAt:now,name:state.name||playback&&playback.name||"",loop:typeof state.loop==="boolean"?state.loop:!!(playback&&playback.loop),ownerSession:owner};
+  }
+  function applyLoopPreference(state){
+    if(!state||state.type!=="youtube")return;
+    window._musicLoopEnabled=!!state.loop;
+    var button=document.getElementById("call-loop-btn");
+    if(button)button.textContent="🔁 Loop:"+(window._musicLoopEnabled?"ON":"OFF");
+  }
+  function publishPlayback(playing,position){
+    if(!playback||typeof broadcast!=="function")return;
+    var state={type:"youtube",videoId:playback.videoId,playing:!!playing,name:playback.name||"",loop:!!window._musicLoopEnabled};
+    if(playing){state.startedAt=Date.now()-Math.max(0,position)*1000;state.posAtPause=0}
+    else{state.posAtPause=Math.max(0,position)}
+    playback.ownerSession=localOwner();
+    remember(state,false);
+    broadcast.call(window,state);
+  }
+  function syncFallback(){
+    if(!playback||window._musicActiveSource!=="youtube-fallback"||typeof window._ytFallbackPost!=="function")return;
+    window._ytFallbackPost(null,"seekTo",[currentPosition(),true]);
+    window._ytFallbackPost(null,playback.playing?"playVideo":"pauseVideo");
+  }
+  function stopYoutubePlayback(){
+    if(!youtubeSource(window._musicActiveSource))return;
+    if(window._musicActiveSource==="youtube-fallback"&&typeof window._ytFallbackPost==="function")window._ytFallbackPost(null,"stopVideo");
+    if(window._ytPlayer&&typeof window._ytPlayer.stopVideo==="function"){
+      try{window._ytPlayer.stopVideo()}catch(error){console.warn("[Áudio ambiente] Não foi possível parar a faixa anterior do YouTube:",error)}
+    }
+    window._musicActiveSource=null;
+  }
+
+  if(typeof broadcast==="function"){
+    window._broadcastMusicState=function(state){
+      if(state&&state.type==="youtube"){
+        var owner=playback&&playback.ownerSession,me=localOwner();
+        if(!userAction&&owner&&me&&owner!==me)return;
+        remember(state,false);
+      }else if(state&&state.type==="localfile")playback=null;
+      return broadcast.apply(this,arguments);
+    };
+  }
+  if(typeof stopBroadcast==="function"){
+    window._broadcastMusicStop=function(){
+      playback=null;
+      return stopBroadcast.apply(this,arguments);
+    };
+  }
+  if(typeof applyMusicState==="function"){
+    window._applyRemoteMusicState=function(state){
+      var previousVideo=playback&&playback.videoId;
+      var wasYoutube=youtubeSource(window._musicActiveSource);
+      remember(state,true);
+      applyLoopPreference(state);
+      var incomingYoutube=!!(state&&state.active&&state.type==="youtube"&&state.videoId);
+      if(wasYoutube&&(!incomingYoutube||previousVideo&&previousVideo!==state.videoId))stopYoutubePlayback();
+      var result=applyMusicState.apply(this,arguments);
+      if(incomingYoutube)setTimeout(syncFallback,900);
+      return result;
+    };
+  }
+  if(typeof loadYoutube==="function"){
+    window.callLoadYoutube=function(){
+      userAction=true;
+      try{return loadYoutube.apply(this,arguments)}
+      finally{userAction=false}
+    };
+  }
+  if(typeof audioControl==="function"){
+    window.callAudioControl=function(action){
+      var wasFallback=window._musicActiveSource==="youtube-fallback";
+      var wasYoutube=youtubeSource(window._musicActiveSource);
+      var position=currentPosition(),result;
+      userAction=true;
+      try{result=audioControl.apply(this,arguments)}
+      finally{userAction=false}
+      if(wasFallback&&(action==="play"||action==="pause")){
+        if(playback)publishPlayback(action==="play",position);
+        setTimeout(syncFallback,100);
+      }else if(wasYoutube&&action==="loop"&&playback){
+        publishPlayback(playback.playing,position);
+      }
+      return result;
+    };
+  }
+  if(typeof startFallback==="function"){
+    window._ytStartFallbackEmbed=function(){
+      var result=startFallback.apply(this,arguments);
+      setTimeout(syncFallback,900);
+      return result;
+    };
+  }
 })();
 </script>
 <style id="ymm-professional-game-tools">
