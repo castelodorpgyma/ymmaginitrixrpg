@@ -2227,6 +2227,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <button class="call-ctrl-chevron" onclick="toggleScreenShareMenu()" title="Opções de compartilhamento">▾</button>
     </div>
     <button class="call-ctrl-btn" id="ctrl-tabletop" onclick="openPreferredTabletop()" title="Abrir a tabletop no modo escolhido nas configurações" style="color:#7ee0ff">🗺️</button>
+    <button class="call-ctrl-btn" id="ctrl-token-studio" onclick="window.openYmmTokenStudio&&window.openYmmTokenStudio(null,{standalone:true})" title="Abrir o Ateliê de Tokens">🎨</button>
     <div class="call-more-wrap" id="call-screen-menu-wrap">
       <div class="call-more-menu" id="screen-share-menu">
         <div class="call-more-menu-item" onclick="startScreenShareFromMenu(event,false)"><span class="cmi-ic">🖥</span> Compartilhar sem áudio</div>
@@ -9109,18 +9110,19 @@ function installCallGameTools(){
   var title=button.title||button.getAttribute("aria-label")||"",icon=button.textContent.trim();
   if(button.classList.contains("call-game-tool")||/^ymm-call-dock-/.test(button.id)||/^(Dados profissionais|Roleta jackpot|Rolagem de sorte|Rolagem de azar|Sorteio de fobia|Rolar dados|Abrir roleta jackpot|Abrir roleta da mesa|Rolar tabela de azar)$/i.test(title)||/^(◆|◉|✦|☠|⚠)$/.test(icon))button.remove();
  });
- ["ymm-call-dice","ymm-call-jackpot","ymm-call-luck","ymm-call-bad","ymm-call-phobia","ymm-call-history"].forEach(function(id){if(document.getElementById(id))document.getElementById(id).remove()});
+ ["ymm-call-dice","ymm-call-jackpot","ymm-call-luck","ymm-call-bad","ymm-call-phobia","ymm-call-history","ymm-call-token-studio"].forEach(function(id){if(document.getElementById(id))document.getElementById(id).remove()});
  var items=[
  ["ymm-call-dice","◆","Dados profissionais","openProfessionalDice"],
   ["ymm-call-history","▤","Histórico de rolagens","openDiceRollHistory"],
   ["ymm-call-jackpot","◉","Roleta jackpot","openJackpot"],
   ["ymm-call-luck","✦","Rolagem de sorte","openTabelaDestino"],
   ["ymm-call-bad","☠","Rolagem de azar","rollTabelaAzar"],
-  ["ymm-call-phobia","⚠","Sorteio de fobia","openPhobiaTool"]
+  ["ymm-call-phobia","⚠","Sorteio de fobia","openPhobiaTool"],
+  ["ymm-call-token-studio","🎨","Ateliê de Tokens","openYmmTokenStudio"]
  ];
  items.forEach(function(x){
   var b=document.createElement("div");b.id=x[0];b.className="call-more-menu-item";b.setAttribute("role","button");b.tabIndex=0;b.innerHTML='<span class="cmi-ic">'+x[1]+'</span> '+x[2];
-  b.onclick=function(){toggleCallMoreMenu&&toggleCallMoreMenu();if(x[0]==="ymm-call-history"){openDiceRollHistory()}else if(x[0]==="ymm-call-luck"){if(typeof openTabelaDestino==="function")openTabelaDestino("sorte")}else if(x[0]==="ymm-call-bad"){if(typeof rollTabelaAzar==="function")rollTabelaAzar()}else{window[x[3]]&&window[x[3]]()}};
+  b.onclick=function(){toggleCallMoreMenu&&toggleCallMoreMenu();if(x[0]==="ymm-call-history"){openDiceRollHistory()}else if(x[0]==="ymm-call-luck"){if(typeof openTabelaDestino==="function")openTabelaDestino("sorte")}else if(x[0]==="ymm-call-bad"){if(typeof rollTabelaAzar==="function")rollTabelaAzar()}else if(x[0]==="ymm-call-token-studio"){if(typeof window.openYmmTokenStudio==="function")window.openYmmTokenStudio(null,{standalone:true})}else{window[x[3]]&&window[x[3]]()}};
   b.onkeydown=function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();b.click()}};
   menu.appendChild(b);
  });
@@ -11001,10 +11003,28 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     root.querySelector("[data-ts-layer-opacity]").value=String(Math.round(selected.opacity*100));
     root.querySelector("[data-ts-layer-opacity-val]").textContent=Math.round(selected.opacity*100)+"%";
   }
+  function fallbackToLocal(error){
+    if(error)console.warn("[Estúdio de tokens] Colaboração indisponível; mantendo o Ateliê em modo individual:",error);
+    if(studio.refs){
+      var refs=studio.refs;
+      if(window._off)[refs.strokes,refs.live,refs.settings].filter(Boolean).forEach(function(ref){try{window._off(ref)}catch(offError){console.warn("[Estúdio de tokens] Falha ao encerrar uma assinatura:",offError)}});
+      if(refs.live&&typeof refs.live.child==="function"){
+        try{Promise.resolve(window._remove(refs.live.child(uid))).catch(function(removeError){console.warn("[Estúdio de tokens] Não foi possível remover o traço temporário:",removeError)})}
+        catch(removeError){console.warn("[Estúdio de tokens] Não foi possível remover o traço temporário:",removeError)}
+      }
+    }
+    studio.refs=null;studio.collaborative=false;studio.room="";studio.live={};base="";
+    if(root){
+      var clearButton=root.querySelector("[data-ts-clear]");if(clearButton)clearButton.title="Limpar seu desenho";
+      setStatus("Modo individual · sincronização indisponível",false);
+    }
+    if(!studio.syncWarned){studio.syncWarned=true;notice("O Ateliê abriu em modo individual. Para desenhar em conjunto, verifique a conexão e as permissões Firebase da call.","warn")}
+  }
   function publishSettings(){
     if(!studio.refs)return;
     var value={layers:studio.layers,transparent:studio.transparent,background:studio.background};
-    window._set(studio.refs.settings,value).catch(function(error){fail("Falha ao sincronizar as configurações do estúdio",error)});
+    try{Promise.resolve(window._set(studio.refs.settings,value)).catch(fallbackToLocal)}
+    catch(error){fallbackToLocal(error)}
   }
   function syncHistoryControls(){
     if(!root)return;
@@ -11014,7 +11034,8 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   function publishLive(){
     if(!studio.current||!studio.refs||Date.now()-studio.lastLiveAt<45)return;
     studio.lastLiveAt=Date.now();
-    window._set(studio.refs.live.child(uid),{stroke:studio.current,sentAt:serverNow()}).catch(function(error){fail("Falha ao transmitir o traço em andamento",error)});
+    try{Promise.resolve(window._set(studio.refs.live.child(uid),{stroke:studio.current,sentAt:serverNow()})).catch(fallbackToLocal)}
+    catch(error){fallbackToLocal(error)}
   }
   function setStatus(text,ok){var status=root&&root.querySelector("#ymm-ts-status");if(status){status.textContent=text;status.parentElement.style.color=ok?"#b9f4d0":"#ffd28d"}}
   function stopSession(){
@@ -11028,35 +11049,38 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   }
   function openStudio(onApply,options){
     if(studio.open)closeStudio();
-    options=options||{};var standalone=options.standalone===true,state=window._tt2dState,api=window._tt2dApi,scene=api&&typeof api.scene==="function"?api.scene():null;
+    options=options||{};var standalone=options.standalone===true,state=window._tt2dState,api=window._tt2dApi,scene=null;
+    try{scene=api&&typeof api.scene==="function"?api.scene():null}catch(error){console.warn("[Estúdio de tokens] Não foi possível ler a cena atual:",error)}
     if(!window._activeCampanhaId){notice("Entre em uma campanha para abrir o Ateliê de Tokens.","warn");return}
     var firebaseReady=!!(window._fbReady&&window.db&&typeof window._ref==="function"&&typeof window._onValue==="function"&&typeof window._push==="function"&&typeof window._set==="function"&&typeof window._remove==="function");
-    var room=sanitizeId(typeof window._curCallRoom==="function"?window._curCallRoom():""),inCall=!!(window._myCallId&&room),canCollaborate=firebaseReady&&inCall;
-    if(!standalone&&(!firebaseReady||!inCall)){notice("Entre na call e aguarde a conexão com o Firebase para abrir o estúdio colaborativo.","warn");return}
+    var room="";try{room=sanitizeId(typeof window._curCallRoom==="function"?window._curCallRoom():"")}catch(error){console.warn("[Estúdio de tokens] Não foi possível identificar a sala da call:",error)}
+    var inCall=!!(window.callState&&window.callState.active&&window._myCallId&&room),canCollaborate=firebaseReady&&inCall;
     if(!standalone&&(!state||!scene)){notice("Abra a mesa 2D antes de criar um token.","warn");return}
     ensureUi();pendingApply=typeof onApply==="function"?onApply:null;
     studio.standalone=standalone;studio.collaborative=canCollaborate;studio.room=canCollaborate?room:"";studio.sceneId=standalone?"atelier":sanitizeId(state&&state.sceneId);
     if(!studio.sceneId){notice("Não foi possível identificar a cena atual da tabletop.","err");return}
     uid=sanitizeId(window._myCallSessionId||window._myCallId||"local_"+Math.random().toString(36).slice(2,10));
     if(!uid){notice("Não foi possível identificar esta sessão.","err");return}
-    base=canCollaborate?"calls/"+studio.room+"/tokenStudios/"+(studio.sceneId||"atelier"):"";studio.refs=null;studio.strokes={};studio.live={};studio.layers=defaultLayers();studio.layerId="ink";studio.undo=[];studio.redo=[];studio.tool="brush";studio.mirrorX=false;studio.mirrorY=false;studio.grid=false;studio.zoom=1;studio.open=true;
+    base=canCollaborate?"calls/"+studio.room+"/tokenStudios/"+(studio.sceneId||"atelier"):"";studio.refs=null;studio.strokes={};studio.live={};studio.layers=defaultLayers();studio.layerId="ink";studio.undo=[];studio.redo=[];studio.tool="brush";studio.mirrorX=false;studio.mirrorY=false;studio.grid=false;studio.zoom=1;studio.syncWarned=false;studio.open=true;
     root.classList.add("open");root.setAttribute("aria-hidden","false");root.querySelector("[data-ts-save]").textContent=pendingApply?"Aplicar ao token":standalone?"Salvar":"Criar token";root.querySelector("[data-ts-save]").title=pendingApply?"Aplicar desenho ao token selecionado":standalone?"Salvar desenho na galeria":"Criar token na tabletop";showStudioTab("editor");syncHistoryControls();
     syncAdvancedControls();syncToolControls();
     root.querySelector("[data-ts-clear]").title=canCollaborate?"Apagar os traços de todas as pessoas na sala":"Limpar seu desenho";
     setStatus(canCollaborate?"Conectando à sala…":"Modo local · sua galeria é privada",false);
     if(!canCollaborate){syncLayerControls();renderLayers();return true}
-    studio.refs={strokes:window._ref(window.db,base+"/strokes"),live:window._ref(window.db,base+"/live"),settings:window._ref(window.db,base+"/settings")};
     try{
-      window._onValue(studio.refs.strokes,function(snapshot){var value=snapshot.val(),keys=value&&typeof value==="object"?Object.keys(value).sort():[];studio.strokes={};keys.slice(-MAX_STROKES).forEach(function(key){var stroke=validStroke(value[key]);if(stroke)studio.strokes[key]=stroke});renderLayers()},function(error){fail("Não foi possível receber os desenhos da sala",error);setStatus("Sem conexão",false)});
-      window._onValue(studio.refs.live,function(snapshot){var value=snapshot.val();studio.live=value&&typeof value==="object"?value:{};renderLayers()},function(error){fail("Não foi possível receber os traços ao vivo",error)});
+      studio.refs={strokes:window._ref(window.db,base+"/strokes"),live:window._ref(window.db,base+"/live"),settings:window._ref(window.db,base+"/settings")};
+      var refs=studio.refs;
+      window._onValue(refs.strokes,function(snapshot){if(studio.refs!==refs)return;var value=snapshot.val(),keys=value&&typeof value==="object"?Object.keys(value).sort():[];studio.strokes={};keys.slice(-MAX_STROKES).forEach(function(key){var stroke=validStroke(value[key]);if(stroke)studio.strokes[key]=stroke});renderLayers()},function(error){if(studio.refs===refs)fallbackToLocal(error)});
+      window._onValue(refs.live,function(snapshot){if(studio.refs!==refs)return;var value=snapshot.val();studio.live=value&&typeof value==="object"?value:{};renderLayers()},function(error){if(studio.refs===refs)fallbackToLocal(error)});
       window._onValue(studio.refs.settings,function(snapshot){
+        if(studio.refs!==refs)return;
         var value=snapshot.val();
         if(value&&typeof value==="object"){studio.layers=safeLayers(value.layers);studio.transparent=value.transparent!==false;studio.background=/^#[0-9a-f]{6}$/i.test(value.background||"")?value.background:"#ffffff"}
         else publishSettings();
         root.querySelector("[data-ts-transparent]").checked=studio.transparent;root.querySelector("[data-ts-background]").value=studio.background;syncLayerControls();renderLayers();setStatus("Ao vivo · "+studio.room,true);
-      },function(error){fail("Não foi possível sincronizar camadas e fundo",error)});
-      window._remove(studio.refs.live.child(uid)).catch(function(error){console.warn("[Estúdio de tokens] Não foi possível limpar um traço antigo:",error)});
-    }catch(error){stopSession();root.classList.remove("open");root.setAttribute("aria-hidden","true");fail("Não foi possível conectar o estúdio à call",error)}
+      },function(error){if(studio.refs===refs)fallbackToLocal(error)});
+      Promise.resolve(window._remove(refs.live.child(uid))).catch(function(error){console.warn("[Estúdio de tokens] Não foi possível limpar um traço antigo:",error)});
+    }catch(error){fallbackToLocal(error);syncLayerControls();renderLayers()}
     return true;
   }
   window.openYmmTokenStudio=function(onApply,options){return openStudio(onApply,options)};
@@ -11075,9 +11099,15 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   function updateZoom(){
     if(!root)return;
     var checker=root.querySelector(".ymm-ts-checker");
-    checker.style.width="min("+Math.round(studio.zoom*100)+"%, "+Math.round(620*studio.zoom)+"px)";
+    var canvasWrap=checker.parentElement;
+    var availableSize=Math.min(canvasWrap.clientWidth,canvasWrap.clientHeight,620);
+    if(!availableSize)availableSize=512;
+    var size=Math.max(1,Math.round(availableSize*studio.zoom));
+    checker.style.width=size+"px";
+    checker.style.height=size+"px";
     root.querySelector("[data-ts-zoom-reset]").textContent=Math.round(studio.zoom*100)+"%";
   }
+  window.addEventListener("resize",function(){if(studio.open)updateZoom()});
   function syncAdvancedControls(){
     if(!root)return;
     root.querySelector("[data-ts-mirror-x]").setAttribute("aria-pressed",studio.mirrorX?"true":"false");
@@ -11126,26 +11156,41 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   function makeStroke(point,tool){
     return{tool:tool,color:studio.color,size:studio.size,opacity:tool==="eraser"?1:studio.opacity,points:[point],layerId:studio.layerId,author:uid,text:"",mirrorX:studio.mirrorX,mirrorY:studio.mirrorY};
   }
+  function saveStrokeLocally(stroke,key){
+    var localKey=key||"local_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
+    studio.strokes[localKey]=stroke;studio.undo.push({key:localKey,stroke:stroke});if(studio.undo.length>100)studio.undo.shift();studio.redo=[];syncHistoryControls();renderLayers();
+  }
   function commitStroke(stroke){
     var checked=validStroke(stroke);
     if(!checked||!studio.open)return;
     if(Object.keys(studio.strokes).length>=MAX_STROKES){notice(studio.refs?"A tela compartilhada chegou a 500 traços. Limpe a tela antes de continuar.":"Seu desenho chegou a 500 traços. Limpe a tela antes de continuar.","warn");return}
     if(!studio.refs){
-      var localKey="local_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
-      studio.strokes[localKey]=checked;studio.undo.push({key:localKey,stroke:checked});if(studio.undo.length>100)studio.undo.shift();studio.redo=[];syncHistoryControls();renderLayers();return;
+      saveStrokeLocally(checked);return;
     }
-    var child;
-    try{child=window._push(studio.refs.strokes)}catch(error){fail("Não foi possível criar o traço",error);return}
-    if(!child||!child.key){fail("O Firebase não retornou uma chave para o traço",new Error("Invalid push reference"));return}
-    window._set(child,checked).then(function(){
-      studio.strokes[child.key]=checked;studio.undo.push({key:child.key,stroke:checked});if(studio.undo.length>100)studio.undo.shift();studio.redo=[];syncHistoryControls();renderLayers();
-    }).catch(function(error){fail("Não foi possível salvar o traço compartilhado",error)}).finally(function(){window._remove(studio.refs.live.child(uid)).catch(function(error){console.warn("[Estúdio de tokens] Falha ao remover o traço temporário:",error)})});
+    var refs=studio.refs,child;
+    try{child=window._push(refs.strokes)}catch(error){fallbackToLocal(error);saveStrokeLocally(checked);return}
+    if(!child||!child.key){fallbackToLocal(new Error("Firebase não retornou uma chave para o traço"));saveStrokeLocally(checked);return}
+    try{
+      Promise.resolve(window._set(child,checked)).then(function(){
+        if(studio.refs===refs&&studio.open){studio.strokes[child.key]=checked;studio.undo.push({key:child.key,stroke:checked});if(studio.undo.length>100)studio.undo.shift();studio.redo=[];syncHistoryControls();renderLayers()}
+        else if(studio.open&&!studio.refs)saveStrokeLocally(checked,child.key);
+      }).catch(function(error){
+        if(studio.open){if(studio.refs===refs)fallbackToLocal(error);saveStrokeLocally(checked,child.key)}
+        else console.warn("[Estúdio de tokens] Não foi possível salvar o traço compartilhado:",error);
+      }).finally(function(){
+        if(studio.refs===refs&&refs.live&&typeof refs.live.child==="function")Promise.resolve(window._remove(refs.live.child(uid))).catch(function(error){console.warn("[Estúdio de tokens] Falha ao remover o traço temporário:",error)});
+      });
+    }catch(error){fallbackToLocal(error);saveStrokeLocally(checked,child.key)}
   }
   function finishDrawing(commit){
     if(!studio.current)return;
     var stroke=studio.current;studio.current=null;
     if(commit)commitStroke(stroke);
-    else if(studio.refs)window._remove(studio.refs.live.child(uid)).catch(function(error){console.warn("[Estúdio de tokens] Falha ao cancelar o traço temporário:",error)});
+    else if(studio.refs){
+      var refs=studio.refs;
+      try{Promise.resolve(window._remove(refs.live.child(uid))).catch(function(error){if(studio.refs===refs)fallbackToLocal(error)})}
+      catch(error){if(studio.refs===refs)fallbackToLocal(error)}
+    }
     renderLayers();
   }
   function startDrawing(event){
@@ -11175,7 +11220,8 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     var entry=studio.undo.pop();if(!entry||!studio.open)return;
     syncHistoryControls();
     if(!studio.refs){delete studio.strokes[entry.key];studio.redo.push(entry);syncHistoryControls();renderLayers();return}
-    window._remove(window._ref(window.db,base+"/strokes/"+entry.key)).then(function(){delete studio.strokes[entry.key];studio.redo.push(entry);syncHistoryControls();renderLayers()}).catch(function(error){studio.undo.push(entry);syncHistoryControls();fail("Não foi possível desfazer o traço",error)});
+    try{Promise.resolve(window._remove(window._ref(window.db,base+"/strokes/"+entry.key))).then(function(){delete studio.strokes[entry.key];studio.redo.push(entry);syncHistoryControls();renderLayers()}).catch(function(error){if(studio.open){fallbackToLocal(error);delete studio.strokes[entry.key];studio.redo.push(entry);syncHistoryControls();renderLayers()}else{studio.undo.push(entry);syncHistoryControls()}})}
+    catch(error){fallbackToLocal(error);delete studio.strokes[entry.key];studio.redo.push(entry);syncHistoryControls();renderLayers()}
   }
   function redoStroke(){
     var entry=studio.redo.pop();if(!entry||!studio.open)return;
@@ -11185,12 +11231,18 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     }
     var child=window._push(studio.refs.strokes);
     syncHistoryControls();
-    window._set(child,entry.stroke).then(function(){studio.strokes[child.key]=entry.stroke;studio.undo.push({key:child.key,stroke:entry.stroke});syncHistoryControls();renderLayers()}).catch(function(error){studio.redo.push(entry);syncHistoryControls();fail("Não foi possível refazer o traço",error)});
+    try{Promise.resolve(window._set(child,entry.stroke)).then(function(){studio.strokes[child.key]=entry.stroke;studio.undo.push({key:child.key,stroke:entry.stroke});syncHistoryControls();renderLayers()}).catch(function(error){if(studio.open){fallbackToLocal(error);saveStrokeLocally(entry.stroke)}else{studio.redo.push(entry);syncHistoryControls()}})}
+    catch(error){fallbackToLocal(error);saveStrokeLocally(entry.stroke)}
+  }
+  function clearLocalCanvas(){
+    studio.strokes={};studio.live={};studio.undo=[];studio.redo=[];syncHistoryControls();renderLayers();
   }
   function clearSharedCanvas(){
     if(!studio.open||!window.confirm(studio.refs?"Apagar o desenho compartilhado para todos nesta cena?":"Limpar seu desenho?"))return;
-    if(!studio.refs){studio.strokes={};studio.live={};studio.undo=[];studio.redo=[];syncHistoryControls();renderLayers();return}
-    Promise.all([window._set(studio.refs.strokes,null),window._set(studio.refs.live,null)]).then(function(){studio.strokes={};studio.live={};studio.undo=[];studio.redo=[];syncHistoryControls();renderLayers()}).catch(function(error){fail("Não foi possível limpar a tela compartilhada",error)});
+    if(!studio.refs){clearLocalCanvas();return}
+    var refs=studio.refs;
+    try{Promise.all([window._set(refs.strokes,null),window._set(refs.live,null)]).then(function(){if(studio.refs===refs)clearLocalCanvas()}).catch(function(error){if(studio.open){if(studio.refs===refs)fallbackToLocal(error);clearLocalCanvas()}else console.warn("[Estúdio de tokens] Não foi possível limpar a tela compartilhada:",error)})}
+    catch(error){fallbackToLocal(error);clearLocalCanvas()}
   }
   function addLayer(){
     if(studio.layers.length>=10){notice("O estúdio permite até 10 camadas compartilhadas.","warn");return}
@@ -11309,6 +11361,13 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
         });
       };
       fields.insertBefore(drawButton,fields.firstChild);
+    }
+    var bar=document.querySelector("#tt2d-overlay .tt2d-bar");
+    if(bar&&!bar.querySelector("#ymm-tt2d-token-studio")){
+      var studioButton=document.createElement("button");studioButton.type="button";studioButton.id="ymm-tt2d-token-studio";studioButton.className="tt2d-btn";studioButton.textContent="🎨 Ateliê";studioButton.title="Abrir o Ateliê de Tokens";studioButton.setAttribute("aria-label","Abrir o Ateliê de Tokens");
+      studioButton.style.cssText="flex:0 0 auto;min-width:94px;height:36px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(135deg,#3b3264,#1e4150);border:1px solid rgba(160,139,255,.55);box-shadow:0 3px 14px rgba(104,82,218,.22);color:#fff;font-weight:700";
+      studioButton.onclick=function(){if(typeof window.openYmmTokenStudio==="function")window.openYmmTokenStudio(null,{standalone:true})};
+      var anchor=bar.querySelector("#tt2d-scene")||bar.firstChild;bar.insertBefore(studioButton,anchor);
     }
   }
   function watchOverlay(){
