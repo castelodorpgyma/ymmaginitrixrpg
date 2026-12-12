@@ -12904,7 +12904,15 @@ html:not(.px) ::-webkit-scrollbar-thumb:hover{
     if(button)button.textContent="Use regras específicas por caminho";
     console.warn("[Firebase] Não aplique permissões globais de leitura e escrita.")
   };
+  var showToast=window.showToast;
+  if(typeof showToast==="function")window.showToast=function(message){
+    if(typeof message==="string"&&message.indexOf("Sem permissão para ver outros jogadores")>=0){
+      console.warn("[usersSync] A leitura da lista de usuários foi negada; recursos de permissão de call podem ficar incompletos. A captura local de áudio continua disponível.");
+      return
+    }
+    return showToast.apply(this,arguments)
+  };
 })();
 </script>
-</body>
+corr</body>
 </html>
