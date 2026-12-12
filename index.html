@@ -3275,6 +3275,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     <button onclick="document.getElementById('soundboard-panel').classList.remove('visible')" style="background:none;border:none;color:rgba(255,255,255,0.72);cursor:pointer;font-size:.8rem">✕</button>
   </div>
   <div id="sb-tabs" style="display:flex;gap:4px;margin-bottom:8px"></div>
+  <div id="sb-custom-tabs" style="display:flex;gap:4px;margin:0 0 8px"></div>
   <div style="margin:6px 0 8px;padding:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:7px">
     <label for="sb-volume" style="display:flex;justify-content:space-between;align-items:center;font: .48rem 'Share Tech Mono',monospace;color:rgba(220,215,240,.78)">VOLUME COMPARTILHADO <output id="sb-volume-value">60%</output></label>
     <input id="sb-volume" type="range" min="0" max="100" step="1" value="60" aria-label="Volume dos efeitos para todos na chamada" oninput="_setSoundboardVolume(this.value,false)" onchange="_setSoundboardVolume(this.value,true)" style="width:100%;margin:6px 0 0;accent-color:#aa91ff">
@@ -12107,7 +12108,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     });
   }
   function ensureCustomTabs(){
-    var tabs=document.getElementById("sb-tabs");
+    var tabs=document.getElementById("sb-custom-tabs");
     if(!tabs)return;
     [
       {id:"sb-pad-tab",label:"🎛 PAD",aria:"Abrir sound pad visual",view:"pad"},
@@ -12134,7 +12135,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     var presetPanel=document.getElementById("sb-pad-presets");if(presetPanel)presetPanel.hidden=!presets;
     var voicePanel=document.getElementById("sb-voice-panel");if(voicePanel)voicePanel.hidden=!voice;
     if(voice)updateVoiceUI(window._ymmVoiceEffect||"normal");
-    document.querySelectorAll("#sb-tabs .sb-tab-btn").forEach(function(button){
+    document.querySelectorAll("#sb-custom-tabs .sb-tab-btn").forEach(function(button){
       var customView=button.id==="sb-pad-tab"?"pad":button.id==="sb-presets-tab"?"presets":button.id==="sb-voice-tab"?"voice":null;
       if(customView)button.classList.toggle("active",activeView===customView);
       else if(!standard)button.classList.remove("active");
