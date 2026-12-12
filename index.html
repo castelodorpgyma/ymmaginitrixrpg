@@ -12914,5 +12914,57 @@ html:not(.px) ::-webkit-scrollbar-thumb:hover{
   };
 })();
 </script>
+<script id="ymm-firebase-login-feedback">
+(function(){
+  var pendingFirebaseError=null;
+  var messages={
+    "auth/invalid-credential":"Firebase não aceitou o e-mail e a senha. No OBS, use o e-mail completo da conta; o nome de usuário pode existir apenas no navegador normal.",
+    "auth/user-not-found":"Não há conta Firebase com esse e-mail. Confira o endereço ou use o botão Google se sua conta foi criada com Google.",
+    "auth/wrong-password":"Senha Firebase incorreta. Confira a senha da conta.",
+    "auth/invalid-email":"O e-mail informado não é válido.",
+    "auth/network-request-failed":"O OBS não conseguiu conectar ao Firebase. Verifique a internet e recarregue a fonte.",
+    "auth/too-many-requests":"O Firebase limitou as tentativas. Aguarde alguns minutos antes de tentar novamente.",
+    "auth/operation-not-allowed":"O login por e-mail/senha está desativado no Firebase. Use o método habilitado para sua conta.",
+    "auth/web-storage-unsupported":"O armazenamento da sessão está bloqueado no navegador do OBS.",
+    "auth/unauthorized-domain":"O domínio do site precisa estar autorizado em Firebase Authentication."
+  };
+  var localSignIn=window._localSignIn;
+  if(typeof localSignIn==="function"){
+    window._localSignIn=function(){
+      var previousUser=window.currentUser;
+      var result=localSignIn.apply(this,arguments);
+      if(window.currentUser===previousUser){
+        var input=document.getElementById("login-gmail");
+        var value=input?input.value.trim():"";
+        var error=pendingFirebaseError;
+        var code=error&&error.code||"";
+        var message=error?(messages[code]||("Falha no login Firebase ("+(code||"erro desconhecido")+"). Verifique os dados da conta.")):(!value.includes("@")?"Nesta sessão, use o e-mail da conta. O login por nome de usuário só funciona se esse perfil já estiver salvo neste navegador.":(!window._fbReady?"O Firebase ainda não carregou neste navegador. Verifique a conexão e tente novamente.":""));
+        if(message){
+          var errorField=document.getElementById("login-err");
+          if(errorField)errorField.textContent="// "+message;
+          if(typeof window.showToast==="function")window.showToast("✕ "+message,"err");
+          if(error)console.error("[Firebase email login]",code,error.message||error);
+        }
+      }
+      pendingFirebaseError=null;
+      return result;
+    };
+  }
+  function wrapFirebaseSignIn(){
+    if(window.__ymmFirebaseLoginFeedbackAttached||typeof window._fbSignIn!=="function")return;
+    var firebaseSignIn=window._fbSignIn;
+    window._fbSignIn=function(){
+      pendingFirebaseError=null;
+      return Promise.resolve(firebaseSignIn.apply(this,arguments)).catch(function(error){
+        pendingFirebaseError=error;
+        throw error;
+      });
+    };
+    window.__ymmFirebaseLoginFeedbackAttached=true;
+  }
+  document.addEventListener("ymm-fb-ready",wrapFirebaseSignIn);
+  wrapFirebaseSignIn();
+})();
+</script>
 corr</body>
 </html>
