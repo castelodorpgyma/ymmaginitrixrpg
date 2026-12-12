@@ -12962,6 +12962,53 @@ html:not(.px) ::-webkit-scrollbar-thumb:hover{
     };
     window.__ymmFirebaseLoginFeedbackAttached=true;
   }
+  function setLoginError(message){
+    var form=document.getElementById("form-login");
+    var errorField=document.getElementById("login-err");
+    if(form&&form.classList.contains("active")&&errorField&&!errorField.textContent.trim()){
+      errorField.textContent="// "+message;
+    }
+  }
+  function wrapGoogleErrorFeedback(){
+    if(window.__ymmGoogleErrorFeedbackAttached||typeof window.showToast!=="function")return;
+    var originalShowToast=window.showToast;
+    window.showToast=function(message,type){
+      if((type==="err"||type==="warn")&&typeof message==="string"){
+        var detail=message.replace(/^[✕⚠]\s*/,"");
+        if(/disallowed_useragent|operation-not-supported-in-this-environment|not supported in this environment/i.test(detail)){
+          detail="O Google não permite esse login no navegador embutido do OBS. Configure uma senha Firebase no navegador normal e entre com seu e-mail + essa senha.";
+        }else if(/popup bloqueado pelo navegador/i.test(detail)){
+          detail="O OBS bloqueou a janela do Google. Tentar de novo pode não resolver; use seu e-mail e uma senha Firebase configurada no navegador normal.";
+        }
+        setLoginError(detail);
+      }
+      return originalShowToast.apply(this,arguments);
+    };
+    window.__ymmGoogleErrorFeedbackAttached=true;
+  }
+  var pendingGoogleRedirect=false;
+  try{pendingGoogleRedirect=sessionStorage.getItem("_gRedirect")==="1"}catch(error){}
+  if(pendingGoogleRedirect){
+    var redirectStartedAt=Date.now();
+    var redirectWatch=window.setInterval(function(){
+      if(window.currentUser||window.auth&&window.auth.currentUser){
+        window.clearInterval(redirectWatch);
+        return;
+      }
+      if(window._fbReady&&!window._gAuthLock){
+        window.clearInterval(redirectWatch);
+        window.setTimeout(function(){
+          if(!window.currentUser&&!(window.auth&&window.auth.currentUser)){
+            setLoginError("O Google voltou sem concluir a sessão no OBS. O navegador embutido pode bloquear esse login; use o e-mail completo e uma senha Firebase configurada no navegador normal.");
+          }
+        },600);
+      }else if(Date.now()-redirectStartedAt>30000){
+        window.clearInterval(redirectWatch);
+        setLoginError("O OBS não recebeu a confirmação do Google. Recarregue a fonte e, para entrar no OBS, use seu e-mail e uma senha Firebase.");
+      }
+    },250);
+  }
+  wrapGoogleErrorFeedback();
   document.addEventListener("ymm-fb-ready",wrapFirebaseSignIn);
   wrapFirebaseSignIn();
 })();
