@@ -3277,15 +3277,17 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   <div id="sb-hint" style="font-family:'Share Tech Mono',monospace;font-size:.44rem;color:rgba(200,205,225,0.6);margin-bottom:6px;line-height:1.5"></div>
   <div id="sb-list"></div>
   <section id="sb-openverse" aria-label="Busca de áudios no Openverse">
-    <div class="sb-ov-heading">BUSCAR ÁUDIOS LIVRES</div>
+    <div class="sb-ov-heading">BUSCAR ÁUDIOS, EFEITOS E MEMES</div>
     <form id="sb-ov-form" onsubmit="searchOpenverseAudio(event)">
-      <input id="sb-ov-query" type="search" maxlength="200" placeholder="Ex.: chuva, passos, magia..." autocomplete="off" aria-label="Buscar sons">
+      <input id="sb-ov-query" type="search" maxlength="200" placeholder="Ex.: meme, chuva, passos, magia..." autocomplete="off" aria-label="Buscar sons">
       <button id="sb-ov-search" type="submit">BUSCAR</button>
     </form>
+    <button class="sb-ov-quick-search" type="button" onclick="document.getElementById('sb-ov-query').value='meme';searchOpenverseAudio(null)">🎭 BUSCAR ÁUDIOS DE MEMES</button>
+    <button class="sb-ov-quick-search" type="button" onclick="document.getElementById('sb-ov-query').value='';searchOpenverseAudio(null)">🌐 EXPLORAR TODOS OS ÁUDIOS</button>
     <label class="sb-ov-filter">Licença
       <select id="sb-ov-license">
+        <option value="" selected>Todas as licenças abertas</option>
         <option value="cc0,by,pdm">CC0, CC BY e domínio público</option>
-        <option value="">Todas as licenças abertas</option>
       </select>
     </label>
     <div id="sb-ov-status" role="status" aria-live="polite">Pesquise prévias de áudio no Openverse.</div>
@@ -11628,14 +11630,18 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
 #sb-ov-query,#sb-ov-license{min-width:0;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.14);border-radius:6px;color:#eee;padding:7px;font: .55rem 'Share Tech Mono',monospace}
 #sb-ov-query{flex:1}
 #sb-ov-query::placeholder{color:rgba(225,225,240,.42)}
-#sb-ov-search,#sb-ov-more{background:rgba(150,125,255,.18);border:1px solid rgba(175,150,255,.35);border-radius:6px;color:#e5dcff;padding:6px 8px;font:.5rem 'Share Tech Mono',monospace;cursor:pointer}
+#sb-ov-search,#sb-ov-more,.sb-ov-quick-search{background:rgba(150,125,255,.18);border:1px solid rgba(175,150,255,.35);border-radius:6px;color:#e5dcff;padding:6px 8px;font:.5rem 'Share Tech Mono',monospace;cursor:pointer}
+.sb-ov-quick-search{width:100%;margin-top:5px}
 #sb-ov-search:disabled,#sb-ov-more:disabled{opacity:.55;cursor:wait}
 .sb-ov-filter{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;color:rgba(220,215,240,.72);font:.48rem 'Share Tech Mono',monospace}
 #sb-ov-license{flex:1;padding:5px}
 #sb-ov-license option{background:#171326;color:#eee}
 #sb-ov-status,.sb-ov-note{margin-top:6px;color:rgba(220,220,235,.65);font:.46rem 'Share Tech Mono',monospace;line-height:1.5}
 .sb-ov-card{margin-top:6px;padding:7px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);border-radius:7px}
-.sb-ov-title{color:#f2efff;font:.55rem 'Share Tech Mono',monospace;line-height:1.4;overflow-wrap:anywhere}
+.sb-ov-heading-row{display:flex;align-items:flex-start;gap:7px}
+.sb-ov-title{flex:1;min-width:0;color:#f2efff;font:.55rem 'Share Tech Mono',monospace;line-height:1.4;overflow-wrap:anywhere}
+.sb-ov-thumb{position:relative;flex:0 0 42px;width:42px;height:42px;overflow:hidden;border-radius:6px;background:rgba(150,125,255,.16);display:grid;place-items:center;color:#d9ceff;font:1.1rem sans-serif}
+.sb-ov-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sb-ov-credit{margin-top:3px;color:rgba(220,215,240,.68);font:.45rem 'Share Tech Mono',monospace;line-height:1.45;overflow-wrap:anywhere}
 .sb-ov-links,.sb-ov-actions{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
 .sb-ov-links a{color:#c7b5ff;font:.46rem 'Share Tech Mono',monospace}
@@ -11693,10 +11699,30 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
 
     var card=document.createElement("article");
     card.className="sb-ov-card";
+    var heading=document.createElement("div");
+    heading.className="sb-ov-heading-row";
     var title=document.createElement("div");
     title.className="sb-ov-title";
     title.textContent=String(item.title||"Áudio sem título").slice(0,160);
-    card.appendChild(title);
+    heading.appendChild(title);
+    var thumbnail=document.createElement("div");
+    thumbnail.className="sb-ov-thumb";
+    thumbnail.setAttribute("role","img");
+    thumbnail.setAttribute("aria-label","Imagem do áudio");
+    var thumbnailFallback=document.createElement("span");
+    thumbnailFallback.textContent="♫";
+    thumbnail.appendChild(thumbnailFallback);
+    var thumbnailUrl=safeHttpsUrl(item.thumbnail);
+    if(thumbnailUrl){
+      var thumbnailImage=document.createElement("img");
+      thumbnailImage.src=thumbnailUrl;
+      thumbnailImage.alt="";
+      thumbnailImage.loading="lazy";
+      thumbnailImage.onerror=function(){thumbnailImage.remove()};
+      thumbnail.appendChild(thumbnailImage);
+    }
+    heading.appendChild(thumbnail);
+    card.appendChild(heading);
 
     var creator=String(item.creator||"Criador não informado").slice(0,100);
     var license=licenseLabel(item);
@@ -11757,7 +11783,6 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   window.searchOpenverseAudio=async function(event,loadMore){
     if(event)event.preventDefault();
     var term=(queryInput&&queryInput.value||"").trim();
-    if(!term){setStatus("Digite o nome ou tipo de som que deseja procurar.");if(queryInput)queryInput.focus();return}
     if(!loadMore){searchTerm=term;page=0;totalResults=0;resultBox.textContent="";stopPreview()}
     if(term!==searchTerm)return;
     var targetPage=page+1;
@@ -11765,8 +11790,9 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     searchButton.disabled=true;
     moreButton.disabled=true;
     moreButton.hidden=true;
-    setStatus("Buscando áudios…");
-    var params=new URLSearchParams({q:searchTerm,page:String(targetPage),page_size:"6",extension:"mp3",filter_dead:"true",mature:"false"});
+    setStatus(searchTerm?"Buscando áudios…":"Explorando o catálogo de áudios…");
+    var params=new URLSearchParams({page:String(targetPage),page_size:"20",filter_dead:"true",mature:"false"});
+    if(searchTerm)params.set("q",searchTerm);
     var licenseFilter=document.getElementById("sb-ov-license");
     if(licenseFilter&&licenseFilter.value)params.set("license",licenseFilter.value);
     try{
