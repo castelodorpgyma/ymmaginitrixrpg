@@ -12989,14 +12989,14 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
   if(passwordPanel&&!document.getElementById("ymm-firebase-password-help")){
     var note=document.createElement("p");
     note.id="ymm-firebase-password-help";
-    note.textContent="Para entrar no OBS sem depender do Google dentro do navegador embutido, configure uma senha Firebase. Se sua conta foi criada com Google, deixe “Senha Atual” vazia; se já usa senha, informe a atual.";
+    note.textContent="O Google pode bloquear o login dentro do navegador embutido do OBS. Para usar esta mesma conta no OBS, entre no Firebase pelo navegador normal e configure uma senha aqui. Se a conta foi criada com Google, deixe “Senha Atual” vazia; se já usa senha, informe a atual. Se você entrou apenas com uma conta local, esta senha não será compartilhada com o OBS.";
     note.style.cssText="margin:0 0 12px;color:rgba(190,205,235,.78);font-size:.7rem;line-height:1.55";
     passwordPanel.insertBefore(note,passwordPanel.firstChild);
     var oldPasswordField=document.getElementById("prof-pass-old");
     if(oldPasswordField)oldPasswordField.placeholder="Senha atual (somente se já tiver uma)";
   }
   var loginHint=document.querySelector("#form-login .auth-hint");
-  if(loginHint)loginHint.textContent="// OBS tem sessão própria: use e-mail + senha Firebase ou Google //";
+  if(loginHint)loginHint.textContent="// OBS: o Google pode bloquear o login embutido. Configure uma senha Firebase no navegador normal e entre aqui com seu e-mail + senha //";
   if(typeof originalChangePassword!=="function")return;
   function updatePasswordButtonLabel(){
     var button=passwordPanel&&passwordPanel.querySelector("button");
