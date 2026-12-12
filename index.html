@@ -3317,15 +3317,15 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     </div>
     <div class="ymm-voice-monitor">
       <div class="ymm-voice-heading">OBS SEM CABO VIRTUAL</div>
-      <p class="ymm-voice-note">No OBS, adicione uma fonte “Navegador”, marque “Arquivo local” e escolha este index.html. Ative “Controlar áudio via OBS” nas propriedades da fonte. Em “Interagir”, abra VOZ, permita o microfone e clique “Ouvir prévia da voz”; o OBS captura a voz processada como áudio da fonte, sem VB-CABLE. Isso não cria um microfone selecionável no Windows. Se o OBS não permitir o acesso ao microfone, use a opção de cabo virtual abaixo.</p>
+      <p class="ymm-voice-note">Sem instalar VB-CABLE: deixe a saída em “Padrão do sistema”, ative “Enviar minha voz processada para uma saída de áudio” e, no OBS, adicione “Captura de áudio de aplicativo (BETA)” para capturar Chrome/Edge. Desative o Mic/Aux normal do OBS para não duplicar a voz sem efeito. Durante uma chamada, deixe “Ouvir prévia da voz” desligada; o monitoramento grava sua voz modificada e mantém o envio aos participantes. Fora da chamada, use a prévia. Se sua versão do OBS não tiver captura de aplicativo, use “Áudio do desktop” (também pode capturar outros sons do PC). Isso vira uma fonte de áudio no OBS, não um microfone do Windows.</p>
     </div>
     <div class="ymm-voice-monitor">
       <label class="ymm-voice-monitor-toggle"><input id="sb-voice-monitor" type="checkbox"> Enviar minha voz processada para uma saída de áudio</label>
-      <label class="ymm-voice-output-label" for="sb-voice-output-device">Dispositivo de saída para gravação no OBS
+      <label class="ymm-voice-output-label" for="sb-voice-output-device">Saída de áudio do monitor
         <select id="sb-voice-output-device" aria-label="Dispositivo de saída de áudio para o OBS" disabled><option value="">Padrão do sistema</option></select>
       </label>
       <button id="sb-voice-refresh-devices" type="button" class="ymm-voice-refresh">Escolher/atualizar saída</button>
-      <p class="ymm-voice-note">Para o OBS, escolha aqui a saída de um cabo virtual (por exemplo, VB-CABLE) e adicione no OBS uma fonte “Captura de entrada de áudio” usando a entrada correspondente do cabo. O navegador não cria um microfone próprio. Use um cabo virtual ou fones para evitar eco; os demais sons da sessão precisam de fontes próprias no OBS.</p>
+      <p class="ymm-voice-note">O OBS captura o áudio reproduzido pelo navegador como uma fonte de áudio; isso não cria um microfone selecionável no Windows. Use fones para evitar eco e configure fontes próprias no OBS para os outros sons da sessão.</p>
       <div id="sb-voice-monitor-status" class="ymm-voice-status" role="status" aria-live="polite">Monitoramento desligado.</div>
       <audio id="sb-voice-monitor-audio" playsinline></audio>
     </div>
