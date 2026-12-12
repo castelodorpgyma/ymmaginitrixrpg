@@ -202,18 +202,11 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 
 <div id="fb-rules-banner" style="display:none;position:fixed;right:14px;bottom:14px;left:auto;top:auto;transform:none;z-index:10300;width:min(340px,88vw);max-height:70vh;overflow-y:auto;background:rgba(20,4,4,.97);border:1px solid rgba(255,70,70,.5);border-radius:10px;padding:12px 14px;box-shadow:0 12px 40px rgba(0,0,0,.6);font-family:'Share Tech Mono',monospace;color:rgba(255,210,210,.95)">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px">
-    <div style="font-size:.68rem;font-weight:700;color:#ff8888">⚠ Regra do Firebase está bloqueando parte do app</div>
+    <div style="font-size:.68rem;font-weight:700;color:#ff8888">⚠ Permissões de recursos compartilhados do Firebase</div>
     <button onclick="document.getElementById('fb-rules-banner').style.display='none';document.getElementById('fb-rules-banner').dataset.dismissedAt=String(Date.now())" style="background:none;border:none;color:rgba(255,210,210,.7);cursor:pointer;font-size:1rem;line-height:1;padding:0 2px;flex-shrink:0">✕</button>
   </div>
   <div id="fb-rules-banner-detail" style="font-size:.58rem;line-height:1.7;color:rgba(255,220,220,.85);margin-bottom:10px"></div>
-  <div style="font-size:.55rem;line-height:1.5;color:rgba(255,220,220,.75);margin-bottom:6px">Quem administra o projeto no Firebase precisa colar isso em Realtime Database → Regras → Publicar:</div>
-  <pre style="background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:8px 10px;font-size:.58rem;overflow-x:auto;margin-bottom:8px">{
-  "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
-  }
-}</pre>
-  <button onclick="_copyFbRulesJson(this)" style="background:rgba(255,80,80,.15);border:1px solid rgba(255,80,80,.4);color:#ffbcbc;border-radius:6px;padding:6px 12px;font-family:inherit;font-size:.58rem;cursor:pointer">📋 Copiar regra</button>
+  <div style="font-size:.55rem;line-height:1.5;color:rgba(255,220,220,.75)">Antes do login, uma leitura negada pode ser normal. Este aviso não impede o login nem a captura local de áudio no OBS. Se continuar depois de entrar, o administrador deve revisar as regras específicas desses caminhos. Não use permissões globais de leitura e escrita.</div>
 </div>
 
 
@@ -3302,21 +3295,21 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     <div class="ymm-preset-hint">Toque numa situação para buscar efeitos livres relacionados no catálogo.</div>
   </section>
   <section id="sb-voice-panel" hidden aria-label="Modificador de voz do microfone">
-    <div class="ymm-voice-heading">MODIFICADOR DE VOZ DA CALL</div>
-    <p class="ymm-voice-note">O efeito escolhido é aplicado ao microfone enviado para a chamada. A mudança vale para você; cada participante pode escolher seu próprio efeito.</p>
+    <div class="ymm-voice-heading">MODIFICADOR DE VOZ</div>
+    <p class="ymm-voice-note">Processamento em tempo real para a call e para a gravação no OBS. Natural preserva a voz; os demais efeitos mudam o timbre com intensidade ajustável, sem saturação artificial. Um limitador suave protege apenas os picos.</p>
     <div id="sb-voice-options" class="ymm-voice-grid">
       <button type="button" class="ymm-voice-option" data-voice-effect="normal"><span>🎙️</span><strong>Natural</strong><small>Sem efeito</small></button>
-      <button type="button" class="ymm-voice-option" data-voice-effect="radio"><span>📻</span><strong>Rádio</strong><small>Faixa estreita</small></button>
-      <button type="button" class="ymm-voice-option" data-voice-effect="telephone"><span>☎️</span><strong>Telefone</strong><small>Som comprimido</small></button>
-      <button type="button" class="ymm-voice-option" data-voice-effect="robot"><span>🤖</span><strong>Robô</strong><small>Modulação metálica</small></button>
-      <button type="button" class="ymm-voice-option" data-voice-effect="echo"><span>🌀</span><strong>Eco</strong><small>Repetição ambiente</small></button>
+      <button type="button" class="ymm-voice-option" data-voice-effect="radio"><span>📻</span><strong>Rádio</strong><small>Faixa de voz equilibrada</small></button>
+      <button type="button" class="ymm-voice-option" data-voice-effect="telephone"><span>☎️</span><strong>Telefone</strong><small>Filtro telefônico limpo</small></button>
+      <button type="button" class="ymm-voice-option" data-voice-effect="robot"><span>🤖</span><strong>Robô</strong><small>Modulação suave</small></button>
+      <button type="button" class="ymm-voice-option" data-voice-effect="echo"><span>🌀</span><strong>Eco</strong><small>Eco curto e controlado</small></button>
     </div>
     <div class="ymm-voice-levels" aria-label="Intensidade individual dos efeitos">
       <label class="ymm-voice-level" for="sb-voice-level-normal"><span>Volume natural <output id="sb-voice-value-normal">100%</output></span><input id="sb-voice-level-normal" type="range" min="0" max="100" step="1" value="100" data-voice-level="normal"></label>
-      <label class="ymm-voice-level" for="sb-voice-level-radio"><span>Intensidade do rádio <output id="sb-voice-value-radio">70%</output></span><input id="sb-voice-level-radio" type="range" min="0" max="100" step="1" value="70" data-voice-level="radio"></label>
-      <label class="ymm-voice-level" for="sb-voice-level-telephone"><span>Intensidade do telefone <output id="sb-voice-value-telephone">70%</output></span><input id="sb-voice-level-telephone" type="range" min="0" max="100" step="1" value="70" data-voice-level="telephone"></label>
-      <label class="ymm-voice-level" for="sb-voice-level-robot"><span>Intensidade do robô <output id="sb-voice-value-robot">60%</output></span><input id="sb-voice-level-robot" type="range" min="0" max="100" step="1" value="60" data-voice-level="robot"></label>
-      <label class="ymm-voice-level" for="sb-voice-level-echo"><span>Intensidade do eco <output id="sb-voice-value-echo">35%</output></span><input id="sb-voice-level-echo" type="range" min="0" max="100" step="1" value="35" data-voice-level="echo"></label>
+      <label class="ymm-voice-level" for="sb-voice-level-radio"><span>Intensidade do rádio <output id="sb-voice-value-radio">48%</output></span><input id="sb-voice-level-radio" type="range" min="0" max="100" step="1" value="48" data-voice-level="radio"></label>
+      <label class="ymm-voice-level" for="sb-voice-level-telephone"><span>Intensidade do telefone <output id="sb-voice-value-telephone">42%</output></span><input id="sb-voice-level-telephone" type="range" min="0" max="100" step="1" value="42" data-voice-level="telephone"></label>
+      <label class="ymm-voice-level" for="sb-voice-level-robot"><span>Intensidade do robô <output id="sb-voice-value-robot">35%</output></span><input id="sb-voice-level-robot" type="range" min="0" max="100" step="1" value="35" data-voice-level="robot"></label>
+      <label class="ymm-voice-level" for="sb-voice-level-echo"><span>Intensidade do eco <output id="sb-voice-value-echo">24%</output></span><input id="sb-voice-level-echo" type="range" min="0" max="100" step="1" value="24" data-voice-level="echo"></label>
     </div>
     <div class="ymm-voice-preview">
       <button id="sb-voice-preview" type="button" aria-pressed="false">▶ Ouvir prévia da voz</button>
@@ -3324,7 +3317,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     </div>
     <div class="ymm-voice-monitor">
       <div class="ymm-voice-heading">GRAVAÇÃO NO OBS SEM SE OUVIR</div>
-      <p class="ymm-voice-note">Adicione este index.html como fonte “Navegador” no OBS, marque “Controlar áudio via OBS” e abra a fonte em “Interagir”. Permita o microfone e ative o áudio processado por este botão; confira o medidor no mixer do OBS. Deixe o monitoramento da fonte desligado para não ouvir sua própria voz. Não use “Captura de áudio de aplicativo” neste modo. Se o OBS bloquear a permissão do microfone, o navegador incorporado não consegue gravar e será necessário um cabo virtual.</p>
+      <p class="ymm-voice-note">Na fonte “Navegador” do OBS, clique com o botão direito e escolha “Interagir”. Como a fonte usa uma sessão própria, passe pela senha do anfitrião se for solicitada e entre na sua conta Ymmaginitrix; não é necessário entrar em uma conta do OBS. Permita o microfone nessa janela, mantenha “Controlar áudio via OBS” marcado e clique em “Enviar voz processada ao OBS”. Confira o medidor do mixer e deixe o monitoramento de áudio desligado para não ouvir sua própria voz. Use fones para evitar retorno.</p>
     </div>
     <div id="sb-voice-status" class="ymm-voice-status" role="status" aria-live="polite"></div>
   </section>
@@ -12075,7 +12068,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       ["Aplausos da plateia","crowd applause sound"],["Comemoração animada","celebration party ambience"],["Chuva tranquila","gentle rain ambience"],["Café movimentado","busy cafe ambience"],["Lounge descontraído","jazz lounge ambience"],["Piano melancólico","sad piano instrumental"],["Comédia pastelão","cartoon boing sound effect"],["Brilho mágico","magical sparkle sound effect"],["Momento romântico","romantic ambience"],["Sino de conquista","achievement success chime"],["Torcida vibrando","crowd cheering sound"],["Revelação dramática","dramatic reveal sound effect"]
     ]
   };
-  var activeView="list",voiceEffectLabels={normal:"Natural",radio:"Rádio",telephone:"Telefone",robot:"Robô",echo:"Eco"},voiceEffectLevels={normal:100,radio:70,telephone:70,robot:60,echo:35},voicePreview={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,graph:null,callTrack:null,callMicButtonWasDisabled:null};
+  var activeView="list",voiceEffectLabels={normal:"Natural",radio:"Rádio",telephone:"Telefone",robot:"Robô",echo:"Eco"},voiceEffectLevels={normal:100,radio:48,telephone:42,robot:35,echo:24},voicePreview={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,graph:null,callTrack:null,callMicButtonWasDisabled:null};
   function artwork(key){
     var seed=5381;for(var charIndex=0;charIndex<key.length;charIndex++)seed=(Math.imul(seed,33)+key.charCodeAt(charIndex))>>>0;
     var colors=palettes[seed%palettes.length],bars="";
@@ -12198,17 +12191,34 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     window._ymmVoiceEffectNodes=[];
     window._ymmVoiceEffectControls=null;
   }
+  function setVoiceAudioParam(param,value,context){
+    if(!param)return;
+    if(context&&context.state!=="closed"){
+      param.cancelScheduledValues(context.currentTime);
+      param.setTargetAtTime(value,context.currentTime,.035);
+    }else param.value=value;
+  }
+  function interpolateVoiceFrequency(start,end,amount){
+    return start*Math.pow(end/start,amount);
+  }
   function updateVoiceGraphControls(controls,value,amount){
     if(!controls||controls.effect!==value)return;
-    if(value==="normal")controls.level.gain.value=amount;
-    else if(value==="echo"){
-      controls.dry.gain.value=1-.35*amount;
-      controls.wet.gain.value=.55*amount;
-      controls.feedback.gain.value=.42*amount;
-    }else{
-      controls.dry.gain.value=1-amount;
-      controls.wet.gain.value=amount;
-      if(value==="robot")controls.depth.gain.value=.28*amount;
+    var context=controls.context,strength=Math.pow(Math.max(0,Math.min(1,amount)),.8);
+    if(value==="normal")setVoiceAudioParam(controls.level.gain,amount,context);
+    else if(value==="radio"||value==="telephone"||value==="robot"){
+      var highTarget=value==="telephone"?300:value==="robot"?280:220;
+      var lowTarget=value==="telephone"?3400:value==="robot"?4400:4800;
+      var maxFrequency=context?Math.min(22000,context.sampleRate*.49):20000;
+      setVoiceAudioParam(controls.high.frequency,interpolateVoiceFrequency(10,highTarget,strength),context);
+      setVoiceAudioParam(controls.low.frequency,interpolateVoiceFrequency(maxFrequency,Math.min(lowTarget,maxFrequency),strength),context);
+      if(value==="robot"){
+        setVoiceAudioParam(controls.modulation.gain,1-.42*strength,context);
+        setVoiceAudioParam(controls.depth.gain,.42*strength,context);
+      }
+    }else if(value==="echo"){
+      setVoiceAudioParam(controls.dry.gain,1-.18*amount,context);
+      setVoiceAudioParam(controls.wet.gain,.12*amount,context);
+      setVoiceAudioParam(controls.feedback.gain,.15*amount,context);
     }
   }
   function updateVoiceEffectAmount(value){
@@ -12217,43 +12227,41 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     if(voicePreview.graph)updateVoiceGraphControls(voicePreview.graph.controls,value,amount);
     updateVoicePreviewStatus();
   }
-  function createSaturationCurve(drive){
-    var size=2048,curve=new Float32Array(size),normalizer=Math.tanh(drive);
-    for(var index=0;index<size;index++){
-      var sample=index*2/(size-1)-1;
-      curve[index]=Math.tanh(sample*drive)/normalizer;
-    }
-    return curve;
-  }
   function createVoiceEffectGraph(input,destination,context,value){
     var amount=voiceEffectLevels[value]/100,nodes=[],oscillator=null,controls;
+    var limiter=context.createDynamicsCompressor(),outputTrim=context.createGain();
+    limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20;
+    limiter.attack.value=.003;limiter.release.value=.12;outputTrim.gain.value=.82;
+    limiter.connect(outputTrim);outputTrim.connect(destination);
+    nodes.push(limiter,outputTrim);
     if(value==="normal"){
       var natural=context.createGain();natural.gain.value=amount;
-      input.connect(natural);natural.connect(destination);
-      nodes=[natural];controls={effect:value,level:natural};
+      input.connect(natural);natural.connect(limiter);
+      nodes.unshift(natural);controls={effect:value,context:context,level:natural};
     }else if(value==="radio"||value==="telephone"){
-      var dry=context.createGain(),high=context.createBiquadFilter(),low=context.createBiquadFilter(),compressor=context.createDynamicsCompressor(),saturation=context.createWaveShaper(),wet=context.createGain();
-      high.type="highpass";high.frequency.value=value==="radio"?330:280;high.Q.value=.72;
-      low.type="lowpass";low.frequency.value=value==="radio"?2900:3400;low.Q.value=.72;
-      compressor.threshold.value=value==="radio"?-26:-20;compressor.knee.value=8;compressor.ratio.value=value==="radio"?8:5;compressor.attack.value=.004;compressor.release.value=.16;
-      saturation.curve=createSaturationCurve(value==="radio"?9:4);saturation.oversample="4x";
-      dry.gain.value=1-amount;wet.gain.value=amount;
-      input.connect(dry);dry.connect(destination);input.connect(high);high.connect(low);low.connect(compressor);compressor.connect(saturation);saturation.connect(wet);wet.connect(destination);
-      nodes=[dry,high,low,compressor,saturation,wet];controls={effect:value,dry:dry,wet:wet};
+      var high=context.createBiquadFilter(),low=context.createBiquadFilter();
+      high.type="highpass";high.Q.value=Math.SQRT1_2;
+      low.type="lowpass";low.Q.value=Math.SQRT1_2;
+      input.connect(high);high.connect(low);low.connect(limiter);
+      nodes.unshift(high,low);controls={effect:value,context:context,high:high,low:low};
     }else if(value==="robot"){
-      var dry=context.createGain(),band=context.createBiquadFilter(),saturation=context.createWaveShaper(),modulation=context.createGain(),depth=context.createGain(),wet=context.createGain();
-      oscillator=context.createOscillator();band.type="bandpass";band.frequency.value=1000;band.Q.value=1.25;
-      saturation.curve=createSaturationCurve(12);saturation.oversample="4x";
-      dry.gain.value=1-amount;wet.gain.value=amount;modulation.gain.value=.55;depth.gain.value=.5*amount;oscillator.frequency.value=38;
-      input.connect(dry);dry.connect(destination);input.connect(band);band.connect(saturation);saturation.connect(modulation);modulation.connect(wet);wet.connect(destination);
+      var robotHigh=context.createBiquadFilter(),robotLow=context.createBiquadFilter(),modulation=context.createGain(),depth=context.createGain();
+      oscillator=context.createOscillator();robotHigh.type="highpass";robotHigh.Q.value=Math.SQRT1_2;
+      robotLow.type="lowpass";robotLow.Q.value=Math.SQRT1_2;oscillator.frequency.value=32;
+      input.connect(robotHigh);robotHigh.connect(robotLow);robotLow.connect(modulation);modulation.connect(limiter);
       oscillator.connect(depth);depth.connect(modulation.gain);oscillator.start();
-      nodes=[dry,band,saturation,modulation,depth,wet];controls={effect:value,dry:dry,wet:wet,depth:depth};
+      nodes.unshift(robotHigh,robotLow,modulation,depth);controls={effect:value,context:context,high:robotHigh,low:robotLow,modulation:modulation,depth:depth};
     }else{
-      var dry=context.createGain(),delay=context.createDelay(1),wet=context.createGain(),feedback=context.createGain();
-      dry.gain.value=1-.35*amount;delay.delayTime.value=.34;wet.gain.value=.55*amount;feedback.gain.value=.42*amount;
-      input.connect(dry);dry.connect(destination);input.connect(delay);delay.connect(wet);wet.connect(destination);delay.connect(feedback);feedback.connect(delay);
-      nodes=[dry,delay,wet,feedback];controls={effect:value,dry:dry,wet:wet,feedback:feedback};
+      var dry=context.createGain(),delay=context.createDelay(.6),wet=context.createGain(),feedback=context.createGain();
+      var feedbackHigh=context.createBiquadFilter(),feedbackLow=context.createBiquadFilter();
+      delay.delayTime.value=.28;feedbackHigh.type="highpass";feedbackHigh.frequency.value=120;
+      feedbackLow.type="lowpass";feedbackLow.frequency.value=4800;
+      input.connect(dry);dry.connect(limiter);input.connect(delay);delay.connect(wet);wet.connect(limiter);
+      delay.connect(feedback);feedback.connect(feedbackHigh);feedbackHigh.connect(feedbackLow);feedbackLow.connect(delay);
+      nodes.unshift(dry,delay,wet,feedback,feedbackHigh,feedbackLow);
+      controls={effect:value,context:context,dry:dry,wet:wet,feedback:feedback};
     }
+    updateVoiceGraphControls(controls,value,amount);
     return{nodes:nodes,oscillator:oscillator,controls:controls};
   }
   function setVoiceEffectLevel(value,amount,persist){
@@ -12311,7 +12319,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     var status=document.getElementById("sb-voice-preview-status"),button=document.getElementById("sb-voice-preview");
     var effect=voiceEffectLabels[window._ymmVoiceEffect]?window._ymmVoiceEffect:"normal";
     var obsSource=!!window.obsstudio;
-    if(status)status.textContent=message||(voicePreview.active?obsSource?"Áudio processado enviado à fonte do OBS. Confira o medidor do mixer e deixe o monitoramento desligado.":"Prévia local ativa: "+voiceEffectLabels[effect]+" a "+voiceEffectLevels[effect]+"%. O microfone da chamada fica temporariamente mudo. Clique para parar.":"A prévia só fica ativa enquanto o botão estiver ligado. Durante uma chamada, o microfone enviado aos participantes fica temporariamente mudo.");
+    if(status)status.textContent=message||(voicePreview.active?obsSource?"Áudio processado enviado à fonte do OBS; o microfone da call continua ativo. Confira o medidor do mixer e deixe o monitoramento desligado.":"Prévia local ativa: "+voiceEffectLabels[effect]+" a "+voiceEffectLevels[effect]+"%. O microfone da chamada fica temporariamente mudo. Clique para parar.":"A prévia só fica ativa enquanto o botão estiver ligado. Durante uma chamada, o microfone enviado aos participantes fica temporariamente mudo.");
     if(button){button.textContent=voicePreview.active?"■ Parar áudio":obsSource?"▶ Enviar voz processada ao OBS":"▶ Ouvir prévia da voz";button.setAttribute("aria-pressed",voicePreview.active?"true":"false");button.disabled=voicePreview.starting}
   }
   function clearVoicePreviewGraph(){
@@ -12360,7 +12368,9 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     var existingTracks=existing&&existing.getAudioTracks?existing.getAudioTracks():[];
     var liveExisting=existingTracks.some(function(track){return track.readyState==="live"});
     var micSelect=document.getElementById("call-mic-device-sel"),deviceId=micSelect&&micSelect.value||call&&call.micDeviceId||"";
-    var streamPromise=liveExisting?Promise.resolve({stream:existing,owned:false}):navigator.mediaDevices.getUserMedia({audio:deviceId?{deviceId:{exact:deviceId}}:true,video:false}).then(function(stream){return{stream:stream,owned:true}});
+    var obsSource=!!window.obsstudio,audioConstraints={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+    if(deviceId)audioConstraints.deviceId={exact:deviceId};
+    var streamPromise=liveExisting?Promise.resolve({stream:existing,owned:false}):navigator.mediaDevices.getUserMedia({audio:audioConstraints,video:false}).then(function(stream){return{stream:stream,owned:true}});
     streamPromise.then(function(result){
       if(!voicePreview.starting){if(result.owned)result.stream.getTracks().forEach(function(track){track.stop()});return}
       voicePreview.stream=result.stream;voicePreview.ownsStream=result.owned;voicePreview.context=new AudioContextType();
@@ -12371,7 +12381,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
         voicePreview.graph=createVoiceEffectGraph(voicePreview.source,context.destination,context,window._ymmVoiceEffect||"normal");
         var callState=window.callState,callTracks=callState&&callState.micStream&&callState.micStream.getAudioTracks?callState.micStream.getAudioTracks():[];
         var callTrack=callTracks.filter(function(track){return track.readyState==="live"})[0];
-        if(callTrack){
+        if(callTrack&&!obsSource){
           voicePreview.callTrack=callTrack;voicePreview.callTrackWasEnabled=callTrack.enabled;callTrack.enabled=false;
           var micButton=document.getElementById("ctrl-mic");
           voicePreview.callMicButtonWasDisabled=micButton?micButton.disabled:null;
@@ -12875,5 +12885,26 @@ html:not(.px) ::-webkit-scrollbar-thumb:hover{
 #sb-tabbar .sb-tab-btn{flex:1;min-width:0;padding:6px 2px;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:.43rem}
 @media(max-width:360px){#sb-tabbar .sb-tab-btn{padding:5px 1px;font-size:.39rem}}
 </style>
+<script id="ymm-firebase-auth-banner-guard">
+(function(){
+  var banner=document.getElementById("fb-rules-banner");
+  var authScreen=document.getElementById("auth-screen");
+  function waitingForLogin(){return !!authScreen&&!authScreen.classList.contains("gone")}
+  var showBanner=window._showFbRulesBanner;
+  if(typeof showBanner==="function")window._showFbRulesBanner=function(){
+    if(waitingForLogin()){if(banner)banner.style.display="none";return}
+    return showBanner.apply(this,arguments)
+  };
+  var bannerActive=window._fbRulesBannerActiveOrDismissed;
+  window._fbRulesBannerActiveOrDismissed=function(){
+    if(waitingForLogin())return true;
+    return typeof bannerActive==="function"?bannerActive.apply(this,arguments):false
+  };
+  window._copyFbRulesJson=function(button){
+    if(button)button.textContent="Use regras específicas por caminho";
+    console.warn("[Firebase] Não aplique permissões globais de leitura e escrita.")
+  };
+})();
+</script>
 </body>
 </html>
