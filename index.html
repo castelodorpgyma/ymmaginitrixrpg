@@ -12966,5 +12966,84 @@ html:not(.px) ::-webkit-scrollbar-thumb:hover{
   wrapFirebaseSignIn();
 })();
 </script>
+<script type="module" id="ymm-firebase-password-auth">
+import{EmailAuthProvider,linkWithCredential,reauthenticateWithCredential,updatePassword}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+window._fbSetPasswordForObs=async function(currentPassword,newPassword){
+  var auth=window.auth,user=auth&&auth.currentUser;
+  if(!user||!user.email)throw Object.assign(new Error("Entre novamente na conta Firebase antes de configurar uma senha."),{code:"auth/no-current-user"});
+  var hasPasswordProvider=user.providerData.some(function(provider){return provider.providerId==="password"});
+  if(hasPasswordProvider){
+    if(!currentPassword)throw Object.assign(new Error("Informe a senha Firebase atual."),{code:"auth/missing-current-password"});
+    await reauthenticateWithCredential(user,EmailAuthProvider.credential(user.email,currentPassword));
+    await updatePassword(user,newPassword);
+    return"updated";
+  }
+  await linkWithCredential(user,EmailAuthProvider.credential(user.email,newPassword));
+  return"linked";
+};
+</script>
+<script id="ymm-firebase-obs-password-ui">
+(function(){
+  var originalChangePassword=window.changePassword;
+  var passwordPanel=document.getElementById("ptab-content-pass");
+  if(passwordPanel&&!document.getElementById("ymm-firebase-password-help")){
+    var note=document.createElement("p");
+    note.id="ymm-firebase-password-help";
+    note.textContent="Para entrar no OBS sem depender do Google dentro do navegador embutido, configure uma senha Firebase. Se sua conta foi criada com Google, deixe “Senha Atual” vazia; se já usa senha, informe a atual.";
+    note.style.cssText="margin:0 0 12px;color:rgba(190,205,235,.78);font-size:.7rem;line-height:1.55";
+    passwordPanel.insertBefore(note,passwordPanel.firstChild);
+    var oldPasswordField=document.getElementById("prof-pass-old");
+    if(oldPasswordField)oldPasswordField.placeholder="Senha atual (somente se já tiver uma)";
+  }
+  var loginHint=document.querySelector("#form-login .auth-hint");
+  if(loginHint)loginHint.textContent="// OBS tem sessão própria: use e-mail + senha Firebase ou Google //";
+  if(typeof originalChangePassword!=="function")return;
+  function updatePasswordButtonLabel(){
+    var button=passwordPanel&&passwordPanel.querySelector("button");
+    var user=window.auth&&window.auth.currentUser;
+    if(button)button.textContent=user?"[ SALVAR SENHA FIREBASE ]":"[ ALTERAR SENHA ]";
+  }
+  document.addEventListener("ymm-fb-ready",updatePasswordButtonLabel);
+  updatePasswordButtonLabel();
+  window.changePassword=async function(){
+    var auth=window.auth,user=auth&&auth.currentUser;
+    if(!user)return originalChangePassword.apply(this,arguments);
+    var oldPassword=document.getElementById("prof-pass-old").value;
+    var newPassword=document.getElementById("prof-pass-new").value;
+    var confirmPassword=document.getElementById("prof-pass-confirm").value;
+    if(!newPassword||!confirmPassword)return showToast("⚠ Preencha e confirme a nova senha","warn");
+    if(newPassword.length<6)return showToast("⚠ A senha precisa ter pelo menos 6 caracteres","warn");
+    if(newPassword!==confirmPassword)return showToast("⚠ As senhas não coincidem","err");
+    var hasPasswordProvider=user.providerData.some(function(provider){return provider.providerId==="password"});
+    if(hasPasswordProvider&&!oldPassword)return showToast("⚠ Informe sua senha Firebase atual","warn");
+    if(typeof window._fbSetPasswordForObs!=="function")return showToast("⚠ O módulo de senha Firebase não carregou. Verifique a conexão e tente novamente.","err");
+    var button=passwordPanel&&passwordPanel.querySelector("button");
+    if(button){button.disabled=true;button.textContent="⏳ SALVANDO NO FIREBASE..."}
+    try{
+      var result=await window._fbSetPasswordForObs(oldPassword,newPassword);
+      document.getElementById("prof-pass-old").value="";
+      document.getElementById("prof-pass-new").value="";
+      document.getElementById("prof-pass-confirm").value="";
+      showToast(result==="linked"?"✓ Senha Firebase configurada. No OBS, entre com seu e-mail e essa senha.":"✓ Senha Firebase atualizada.","ok");
+    }catch(error){
+      console.error("[Firebase password]",error&&error.code,error&&error.message);
+      var messages={
+        "auth/weak-password":"A senha é fraca. Use pelo menos 6 caracteres.",
+        "auth/email-already-in-use":"Esse e-mail já pertence a outra conta Firebase. Não foi feita nenhuma alteração.",
+        "auth/credential-already-in-use":"Essa senha já está vinculada a outra conta Firebase. Não foi feita nenhuma alteração.",
+        "auth/account-exists-with-different-credential":"Já existe outra forma de login vinculada a esse e-mail. Não foi feita nenhuma alteração.",
+        "auth/provider-already-linked":"Esta conta já tem senha Firebase. Informe a senha atual para trocá-la.",
+        "auth/requires-recent-login":"Por segurança, saia e entre novamente nesta conta no navegador normal; depois tente de novo.",
+        "auth/wrong-password":"A senha Firebase atual está incorreta.",
+        "auth/invalid-credential":"A senha atual não foi aceita pelo Firebase.",
+        "auth/network-request-failed":"Não foi possível conectar ao Firebase. Verifique a internet e tente novamente."
+      };
+      showToast("✕ "+(messages[error&&error.code]||("Não foi possível configurar a senha Firebase ("+((error&&error.code)||"erro desconhecido")+").")),"err");
+    }finally{
+      if(button){button.disabled=false;button.textContent="[ SALVAR SENHA FIREBASE ]"}
+    }
+  };
+})();
+</script>
 corr</body>
 </html>
