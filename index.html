@@ -2056,6 +2056,23 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     <div class="form-group"><label class="lbl">status</label>
       <select id="ec-status"><option value="planejando">◉ Planejando</option><option value="ativa">● Ativa</option><option value="pausada">◐ Pausada</option><option value="concluida">○ Concluída</option></select>
     </div>
+    <section class="ai-campaign-key-manager" id="ec-campaign-ai-key-manager" aria-label="Chaves Gemini da campanha">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+        <strong style="color:#f5f0ff">🔑 Chaves Gemini da campanha</strong>
+        <button type="button" class="btn btn-small" onclick="refreshCampaignAiKeysFromEdit()">Atualizar</button>
+      </div>
+      <p class="ai-campaign-key-note">As chaves são criptografadas no servidor e compartilhadas com quem usa a IA da campanha. O valor completo nunca será exibido novamente. O uso pode consumir créditos da conta Google.</p>
+      <div id="ec-campaign-ai-key-access" class="ai-campaign-keys-status" role="status">Verificando permissão...</div>
+      <div id="ec-campaign-ai-key-content" hidden>
+        <div class="ai-campaign-key-form">
+          <input id="ec-campaign-ai-key-label" type="text" maxlength="40" autocomplete="off" placeholder="Nome para identificar a chave" aria-label="Nome da chave Gemini">
+          <input id="ec-campaign-ai-key-value" type="password" maxlength="512" autocomplete="new-password" spellcheck="false" placeholder="Cole uma chave da Gemini API" aria-label="Chave da Gemini API">
+          <button type="button" id="ec-campaign-ai-key-add" onclick="addCampaignAiKeyFromEdit()">Adicionar</button>
+        </div>
+        <div class="ai-campaign-key-list" id="ec-campaign-ai-key-list"></div>
+        <div class="ai-campaign-keys-status" id="ec-campaign-ai-key-status" role="status"></div>
+      </div>
+    </section>
     <div class="form-group">
       <label class="lbl">🔒 senha da campanha</label>
       <input type="password" id="ec-senha" placeholder="Deixe vazio para remover senha..." autocomplete="new-password">
@@ -2098,6 +2115,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <span class="cc-status-badge" id="cd-status-badge">—</span>
       </div>
       <div style="font-family:'Exo 2',sans-serif;font-size:.78rem;color:rgba(210,215,235,0.85);margin-top:10px;line-height:1.5" id="cd-desc"></div>
+      <button type="button" class="btn btn-small" style="margin-top:12px" onclick="openCampaignSunoManager(window._activeCampanhaId)">🎵 Contas Suno da campanha</button>
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:20px;margin-bottom:10px">
         <label class="lbl" style="margin:0">🎭 Personagens nesta Campanha</label>
@@ -2108,6 +2126,24 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-campaign-suno" onclick="if(event.target===this)closeModal('modal-campaign-suno')">
+  <div class="modal" style="max-width:620px">
+    <button class="modal-close" onclick="closeModal('modal-campaign-suno')">✕</button>
+    <div class="modal-title">🎵 Contas Suno da campanha</div>
+    <p class="ai-campaign-key-note">O dono, os subdonos e os ajudantes podem conectar suas próprias contas Suno. Esta etapa de protótipo valida o OAuth oficial e descobre as ferramentas disponíveis; geração no site e leitura do saldo ainda não estão ativadas. A conexão usa OAuth e nunca pede que você cole sua senha ou token.</p>
+    <div id="campaign-suno-status" class="ai-campaign-keys-status" role="status">Carregando conexões...</div>
+    <div id="campaign-suno-manager-controls" hidden style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
+      <button type="button" class="btn btn-small btn-primary" id="campaign-suno-connect" onclick="connectCampaignSunoAccount()">Conectar minha conta Suno</button>
+      <button type="button" class="btn btn-small" onclick="refreshCampaignSunoStatus()">Atualizar</button>
+    </div>
+    <div class="ai-campaign-key-list" id="campaign-suno-account-list"></div>
+    <section id="campaign-suno-tool-panel" class="ai-campaign-key-manager" hidden style="margin:12px 0 0">
+      <strong>Ferramentas descobertas no Suno MCP</strong>
+      <p class="ai-campaign-key-note">Esta etapa confirma quais operações a conexão oficial oferece. A criação e a leitura do saldo só serão ativadas depois de validar os parâmetros e a resposta de áudio reais.</p>
+      <div id="campaign-suno-tools" class="ai-campaign-keys-status"></div>
+    </section>
+  </div>
+</div>
 
 <div class="modal-overlay" id="modal-campanha-senha" onclick="if(event.target===this)closeModal('modal-campanha-senha')">
   <div class="modal" style="max-width:380px">
@@ -4793,8 +4829,13 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 try {
   const functions = getFunctions(getApp(), "us-central1");
   const campaignAi = httpsCallable(functions, "campaignAi");
+  const campaignSuno = httpsCallable(functions, "campaignSuno");
   window._ymmCampaignAiRequest = async function(data) {
     const response = await campaignAi(data);
+    return response.data;
+  };
+  window._ymmCampaignSunoRequest = async function(data) {
+    const response = await campaignSuno(data);
     return response.data;
   };
 } catch (error) {
@@ -4802,7 +4843,272 @@ try {
   window._ymmCampaignAiRequest = async function() {
     throw new Error("Não foi possível conectar ao serviço da IA da campanha.");
   };
+  window._ymmCampaignSunoRequest = async function() {
+    throw new Error("Não foi possível conectar ao serviço Suno da campanha.");
+  };
 }
+</script>
+
+<script id="campaign-ai-keys-in-edit-campaign">
+(function(){
+  "use strict";
+  var activeCampaignId="",busy=false;
+  function node(id){return document.getElementById(id)}
+  function setStatus(message){var statusNode=node("ec-campaign-ai-key-status");if(statusNode)statusNode.textContent=message}
+  function currentCampaignId(){return activeCampaignId||String(node("ec-id")&&node("ec-id").value||"")}
+  function clearDraft(){
+    var key=node("ec-campaign-ai-key-value"),label=node("ec-campaign-ai-key-label");
+    if(key)key.value="";
+    if(label)label.value="";
+  }
+  function renderKeys(keys){
+    var list=node("ec-campaign-ai-key-list");
+    if(!list)return;
+    list.replaceChildren();
+    if(!keys.length){
+      var empty=document.createElement("div");
+      empty.className="ai-campaign-key-note";
+      empty.textContent="Nenhuma chave cadastrada.";
+      list.appendChild(empty);
+      return;
+    }
+    keys.forEach(function(key){
+      var row=document.createElement("div");
+      row.className="ai-campaign-key-row";
+      var label=document.createElement("span");
+      label.textContent=String(key.label||"Chave Gemini")+" · ••••"+String(key.lastFour||"")+(key.active?" · usada primeiro":"");
+      var remove=document.createElement("button");
+      remove.type="button";
+      remove.textContent="Remover";
+      remove.disabled=busy;
+      remove.setAttribute("aria-label","Remover "+String(key.label||"chave Gemini"));
+      remove.addEventListener("click",function(){window.removeCampaignAiKeyFromEdit(key.id)});
+      row.append(label,remove);
+      list.appendChild(row);
+    });
+  }
+  window.refreshCampaignAiKeysFromEdit=async function(){
+    var campaignId=currentCampaignId(),access=node("ec-campaign-ai-key-access"),content=node("ec-campaign-ai-key-content");
+    if(!campaignId){if(access)access.textContent="Não foi possível identificar esta campanha.";return}
+    activeCampaignId=campaignId;
+    if(access)access.textContent="Carregando as chaves...";
+    if(content)content.hidden=true;
+    try{
+      if(typeof window._ymmCampaignAiRequest!=="function")throw new Error("O serviço da IA ainda não está disponível. Publique a função do Firebase.");
+      var result=await window._ymmCampaignAiRequest({action:"listKeys",campaignId:campaignId});
+      if(currentCampaignId()!==campaignId)return;
+      var keys=Array.isArray(result.keys)?result.keys:[];
+      renderKeys(keys);
+      if(content)content.hidden=false;
+      if(access)access.textContent="Somente o dono original da campanha pode gerenciar as chaves. Limite: 5.";
+      var addButton=node("ec-campaign-ai-key-add");
+      if(addButton)addButton.disabled=keys.length>=5||busy;
+      setStatus(keys.length?keys.length+"/5 chaves cadastradas.":"Adicione uma chave para ativar a IA da campanha.");
+    }catch(error){
+      if(content)content.hidden=true;
+      if(access)access.textContent=error&&error.message?error.message:"Não foi possível carregar as chaves da campanha.";
+      console.error("[IA da campanha] Não foi possível carregar as chaves no formulário:",error);
+    }
+  };
+  window.addCampaignAiKeyFromEdit=async function(){
+    var campaignId=currentCampaignId(),keyInput=node("ec-campaign-ai-key-value"),labelInput=node("ec-campaign-ai-key-label");
+    var key=keyInput&&keyInput.value.trim(),button=node("ec-campaign-ai-key-add");
+    if(!key){setStatus("Cole a chave da Gemini API antes de adicionar.");return}
+    if(!campaignId){setStatus("Não foi possível identificar esta campanha.");return}
+    if(busy)return;
+    busy=true;if(button)button.disabled=true;
+    setStatus("Criptografando e salvando a chave...");
+    try{
+      await window._ymmCampaignAiRequest({action:"addKey",campaignId:campaignId,apiKey:key,label:labelInput&&labelInput.value||""});
+      clearDraft();
+      setStatus("Chave adicionada. O valor completo não será mostrado novamente.");
+    }catch(error){
+      setStatus(error&&error.message?error.message:"Não foi possível salvar a chave.");
+    }finally{
+      busy=false;
+      await window.refreshCampaignAiKeysFromEdit();
+    }
+  };
+  window.removeCampaignAiKeyFromEdit=async function(keyId){
+    var campaignId=currentCampaignId();
+    if(!campaignId||busy||!window.confirm("Remover esta chave da campanha?"))return;
+    busy=true;setStatus("Removendo chave...");
+    try{
+      await window._ymmCampaignAiRequest({action:"removeKey",campaignId:campaignId,keyId:keyId});
+      setStatus("Chave removida.");
+    }catch(error){
+      setStatus(error&&error.message?error.message:"Não foi possível remover a chave.");
+    }finally{
+      busy=false;
+      await window.refreshCampaignAiKeysFromEdit();
+    }
+  };
+  var originalEdit=window.editCampanha;
+  if(typeof originalEdit==="function"){
+    window.editCampanha=function(campaignId){
+      activeCampaignId="";
+      clearDraft();
+      originalEdit.apply(this,arguments);
+      window.refreshCampaignAiKeysFromEdit();
+    };
+  }else{
+    console.error("[IA da campanha] O editor de campanhas não está disponível.");
+  }
+  var originalClose=window.closeModal;
+  if(typeof originalClose==="function"){
+    window.closeModal=function(modalId){
+      if(modalId==="modal-edit-campanha")clearDraft();
+      return originalClose.apply(this,arguments);
+    };
+  }
+})();
+</script>
+
+<script id="campaign-suno-mcp-connection-ui">
+(function(){
+  "use strict";
+  var activeCampaignId="",busy=false;
+  function node(id){return document.getElementById(id)}
+  function campaignId(){return activeCampaignId||String(window._activeCampanhaId||"")}
+  function setStatus(message){var statusNode=node("campaign-suno-status");if(statusNode)statusNode.textContent=message}
+  function showTools(tools){
+    var panel=node("campaign-suno-tool-panel"),container=node("campaign-suno-tools");
+    if(!panel||!container)return;
+    container.replaceChildren();
+    if(!tools.length){
+      container.textContent="Nenhuma ferramenta foi retornada pela Suno.";
+      panel.hidden=false;
+      return;
+    }
+    tools.forEach(function(tool){
+      var item=document.createElement("div");
+      item.style.marginTop="6px";
+      var title=document.createElement("strong");
+      title.textContent=String(tool.name||"Ferramenta Suno");
+      var description=document.createElement("div");
+      description.textContent=String(tool.description||"");
+      description.style.opacity=".75";
+      var fields=document.createElement("div");
+      fields.textContent="Campos: "+(Array.isArray(tool.fields)?tool.fields.join(", "):"—")+
+        (Array.isArray(tool.required)&&tool.required.length?" · obrigatórios: "+tool.required.join(", "):"");
+      fields.style.opacity=".65";
+      item.append(title,description,fields);
+      container.appendChild(item);
+    });
+    panel.hidden=false;
+  }
+  function renderAccounts(result){
+    var list=node("campaign-suno-account-list"),controls=node("campaign-suno-manager-controls");
+    if(!list)return;
+    list.replaceChildren();
+    if(controls)controls.hidden=!result.canConnect;
+    var accounts=Array.isArray(result.accounts)?result.accounts:[];
+    if(!accounts.length){
+      var empty=document.createElement("div");
+      empty.className="ai-campaign-key-note";
+      empty.textContent=result.canConnect?"Nenhuma conta Suno conectada.": "Nenhuma conta Suno foi conectada a esta campanha.";
+      list.appendChild(empty);
+      return;
+    }
+    accounts.forEach(function(account){
+      var row=document.createElement("div");
+      row.className="ai-campaign-key-row";
+      var label=document.createElement("span");
+      var connectedAt=account.connectedAt?new Date(account.connectedAt).toLocaleString():"";
+      label.textContent=String(account.displayName||"Membro")+(account.isMine?" · sua conta":"")+
+        (connectedAt?" · conectada "+connectedAt:"")+
+        (account.toolCount?" · "+account.toolCount+" ferramentas verificadas":"");
+      row.appendChild(label);
+      if(account.isMine&&result.canConnect){
+        var inspect=document.createElement("button");
+        inspect.type="button";inspect.textContent="Verificar ferramentas";inspect.disabled=busy;
+        inspect.addEventListener("click",window.inspectCampaignSunoTools);
+        row.appendChild(inspect);
+      }
+      if(account.canDisconnect&&result.canConnect){
+        var remove=document.createElement("button");
+        remove.type="button";remove.textContent="Desconectar";remove.disabled=busy;
+        remove.addEventListener("click",function(){window.disconnectCampaignSunoAccount(account.id)});
+        row.appendChild(remove);
+      }
+      list.appendChild(row);
+    });
+  }
+  window.openCampaignSunoManager=async function(id){
+    activeCampaignId=String(id||window._activeCampanhaId||"");
+    var panel=node("campaign-suno-tool-panel"),tools=node("campaign-suno-tools");
+    if(panel)panel.hidden=true;
+    if(tools)tools.replaceChildren();
+    if(typeof window.openModal==="function")window.openModal("modal-campaign-suno");
+    await window.refreshCampaignSunoStatus();
+  };
+  window.refreshCampaignSunoStatus=async function(){
+    var id=campaignId();
+    if(!id){setStatus("Selecione uma campanha primeiro.");return}
+    if(typeof window._ymmCampaignSunoRequest!=="function"){setStatus("O serviço Suno ainda não está disponível. Publique as Cloud Functions.");return}
+    setStatus("Carregando conexões Suno...");
+    try{
+      var result=await window._ymmCampaignSunoRequest({action:"status",campaignId:id});
+      if(id!==campaignId())return;
+      renderAccounts(result);
+      setStatus(result.connectedCount?
+        result.connectedCount+" conta(s) Suno conectada(s). O saldo exato será exibido quando a ferramenta oficial de créditos for confirmada.":
+        "Nenhuma conta conectada. Conecte uma conta autorizada da campanha.");
+    }catch(error){
+      console.error("[Suno da campanha] Não foi possível carregar as conexões:",error);
+      setStatus(error&&error.message?error.message:"Não foi possível carregar as conexões Suno.");
+    }
+  };
+  window.connectCampaignSunoAccount=async function(){
+    var id=campaignId();
+    if(!id||busy)return;
+    var popup=window.open("about:blank","suno-campaign-auth","popup,width=560,height=760");
+    if(!popup){setStatus("O navegador bloqueou a janela de autorização. Permita pop-ups e tente novamente.");return}
+    busy=true;setStatus("Preparando a autorização segura da Suno...");
+    try{
+      var result=await window._ymmCampaignSunoRequest({action:"connect",campaignId:id});
+      var authUrl=new URL(result.authorizationUrl);
+      if(authUrl.origin!=="https://studio-api-prod.suno.com"){
+        throw new Error("A Suno retornou um endereço de autorização inesperado.");
+      }
+      popup.location.replace(authUrl.toString());
+      setStatus("Autorize o acesso na janela Suno. Depois volte aqui e atualize o status.");
+    }catch(error){
+      popup.close();
+      console.error("[Suno da campanha] Não foi possível iniciar OAuth:",error);
+      setStatus(error&&error.message?error.message:"Não foi possível iniciar a autorização Suno.");
+    }finally{busy=false}
+  };
+  window.inspectCampaignSunoTools=async function(){
+    var id=campaignId();
+    if(!id||busy)return;
+    busy=true;setStatus("Consultando as ferramentas oficiais Suno MCP...");
+    try{
+      var result=await window._ymmCampaignSunoRequest({action:"inspect",campaignId:id});
+      showTools(Array.isArray(result.tools)?result.tools:[]);
+      setStatus("Conexão verificada. As ferramentas disponíveis foram listadas para confirmar a integração.");
+      await window.refreshCampaignSunoStatus();
+    }catch(error){
+      console.error("[Suno da campanha] Falha ao consultar as ferramentas:",error);
+      setStatus(error&&error.message?error.message:"Não foi possível consultar as ferramentas Suno.");
+    }finally{busy=false}
+  };
+  window.disconnectCampaignSunoAccount=async function(connectionId){
+    var id=campaignId();
+    if(!id||busy||!window.confirm("Desconectar esta conta Suno da campanha?"))return;
+    busy=true;setStatus("Revogando a autorização Suno...");
+    try{
+      await window._ymmCampaignSunoRequest({action:"disconnect",campaignId:id,connectionId:connectionId});
+      setStatus("Conta Suno desconectada.");
+    }catch(error){
+      console.error("[Suno da campanha] Não foi possível desconectar a conta:",error);
+      setStatus(error&&error.message?error.message:"Não foi possível desconectar a conta Suno.");
+    }finally{
+      busy=false;
+      await window.refreshCampaignSunoStatus();
+    }
+  };
+})();
 </script>
 
 <script>

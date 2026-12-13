@@ -1,11 +1,21 @@
 "use strict";
 
+const crypto = require("node:crypto");
 const { getApps, initializeApp } = require("firebase-admin/app");
 const { getDatabase } = require("firebase-admin/database");
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const { campaignAccess, isCampaignOwner } = require("./lib/campaign-access");
 const { findExistingTopicId, parseAiResponse } = require("./lib/campaign-ai-topics");
+const {
+  createAuthorizationUrl,
+  createPkcePair,
+  exchangeAuthorizationCode,
+  listTools: listSunoTools,
+  refreshAccessToken,
+  registerOAuthClient,
+  revokeRefreshToken
+} = require("./lib/suno-mcp");
 const {
   decryptApiKey,
   encryptApiKey,
@@ -25,6 +35,7 @@ const database = getDatabase();
 const membershipTtlMs = 10 * 60 * 1000;
 const dailyRequestLimit = 25;
 const dailyCampaignRequestLimit = 100;
+const sunoOAuthRedirectUri = "https://us-central1-ymaginity-rpg.cloudfunctions.net/campaignSunoOAuthCallback";
 
 function requireCampaignId(value) {
   const campaignId = String(value || "").trim();
@@ -54,13 +65,37 @@ async function getCampaignAccess(uid, campaignId, authName) {
   if (!result.allowed) {
     throw new HttpsError("permission-denied", "Sua conta não está vinculada a esta campanha.");
   }
-  return { campaign: result.campaign, username: username };
+  return { campaign: result.campaign, username: username, roleMetadata: roleMetadata };
 }
 
 async function assertCampaignOwner(uid, campaignId, authName) {
   const access = await getCampaignAccess(uid, campaignId, authName);
   if (!isCampaignOwner(access.campaign, uid)) {
     throw new HttpsError("permission-denied", "Somente o mestre dono da campanha pode gerenciar as chaves da IA.");
+  }
+  return access;
+}
+
+function containsUid(values, uid) {
+  return Array.isArray(values) && values.some(function(value) {
+    return String(value) === String(uid);
+  });
+}
+
+function isCampaignSunoManager(access, uid) {
+  if (isCampaignOwner(access.campaign, uid)) return true;
+  const campaign = access.campaign || {};
+  const roles = access.roleMetadata || {};
+  return containsUid(campaign.coMestres, uid) ||
+    containsUid(campaign.ajudantes, uid) ||
+    containsUid(roles.coMestres, uid) ||
+    containsUid(roles.ajudantes, uid);
+}
+
+async function assertCampaignSunoManager(uid, campaignId, authName) {
+  const access = await getCampaignAccess(uid, campaignId, authName);
+  if (!isCampaignSunoManager(access, uid)) {
+    throw new HttpsError("permission-denied", "Somente o dono, os subdonos ou os ajudantes da campanha podem conectar uma conta Suno.");
   }
   return access;
 }
@@ -76,6 +111,91 @@ function requireEncryptionKey() {
     console.error("[campaignAi] Campaign key encryption secret is missing or invalid.");
     throw new HttpsError("failed-precondition", "A proteção das chaves ainda não foi configurada pelo administrador do site.");
   }
+}
+
+function campaignSunoAccountsRef(campaignId) {
+  return database.ref("campaignSunoAccounts/" + campaignId);
+}
+
+function campaignSunoAccountRef(campaignId, uid) {
+  return campaignSunoAccountsRef(campaignId).child(uid);
+}
+
+async function getSunoOAuthClient() {
+  const clientRef = database.ref("siteIntegrations/suno/oauthClient");
+  const existing = await clientRef.get();
+  const stored = existing.val();
+  if (stored && stored.clientId && stored.redirectUri === sunoOAuthRedirectUri) return stored;
+
+  let registration;
+  try {
+    registration = await registerOAuthClient(sunoOAuthRedirectUri, fetch);
+  } catch (error) {
+    console.error("[campaignSuno] Suno OAuth client registration failed:", error && error.message);
+    throw new HttpsError("unavailable", "Não foi possível iniciar a conexão oficial com a Suno.");
+  }
+  const result = await clientRef.transaction(function(current) {
+    if (current && current.clientId && current.redirectUri === sunoOAuthRedirectUri) return current;
+    return {
+      clientId: registration.clientId,
+      redirectUri: sunoOAuthRedirectUri,
+      createdAt: Date.now()
+    };
+  });
+  if (!result.committed || !result.snapshot.val().clientId) {
+    throw new HttpsError("unavailable", "Não foi possível salvar o registro OAuth da Suno.");
+  }
+  return result.snapshot.val();
+}
+
+function encryptSunoTokens(tokens) {
+  return encryptApiKey(JSON.stringify(tokens), requireEncryptionKey());
+}
+
+function decryptSunoTokens(record) {
+  try {
+    return JSON.parse(decryptApiKey(record, requireEncryptionKey()));
+  } catch (error) {
+    console.error("[campaignSuno] A connected Suno account token could not be decrypted.");
+    throw new HttpsError("failed-precondition", "A conexão Suno está ilegível. Desconecte e conecte a conta novamente.");
+  }
+}
+
+async function loadSunoAccountTokens(campaignId, uid) {
+  const accountRef = campaignSunoAccountRef(campaignId, uid);
+  const snapshot = await accountRef.get();
+  if (!snapshot.exists()) {
+    throw new HttpsError("not-found", "Esta pessoa ainda não conectou uma conta Suno à campanha.");
+  }
+  const account = snapshot.val() || {};
+  const tokens = decryptSunoTokens(account.encryptedTokens || {});
+  const expiresAt = Number(account.tokenExpiresAt) || 0;
+  if (expiresAt > Date.now() + 60000) return { account: account, tokens: tokens };
+  if (!tokens.refresh_token) {
+    throw new HttpsError("failed-precondition", "A autorização Suno expirou. Conecte a conta novamente.");
+  }
+
+  const client = await getSunoOAuthClient();
+  let refreshed;
+  try {
+    refreshed = await refreshAccessToken({
+      clientId: client.clientId,
+      refreshToken: tokens.refresh_token
+    }, fetch);
+  } catch (error) {
+    console.error("[campaignSuno] Suno token refresh failed:", error && error.message);
+    throw new HttpsError("failed-precondition", "Não foi possível renovar a conexão Suno. Conecte a conta novamente.");
+  }
+  const nextTokens = Object.assign({}, tokens, refreshed, {
+    refresh_token: refreshed.refresh_token || tokens.refresh_token
+  });
+  const nextExpiresAt = Date.now() + Math.max(60, Number(refreshed.expires_in) || 3600) * 1000;
+  const nextAccount = Object.assign({}, account, {
+    encryptedTokens: encryptSunoTokens(nextTokens),
+    tokenExpiresAt: nextExpiresAt
+  });
+  await accountRef.set(nextAccount);
+  return { account: nextAccount, tokens: nextTokens };
 }
 
 async function getCampaignKeyRecords(campaignId) {
@@ -481,4 +601,209 @@ exports.campaignAi = onCall({
   };
   await database.ref().update(rootUpdates);
   return { ok: true, topicId: topicId, topicTitle: aiResult.topicTitle };
+});
+
+function sendSunoOAuthCallbackPage(response, statusCode, title, detail) {
+  response
+    .set("Cache-Control", "no-store")
+    .set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+    .status(statusCode)
+    .type("html")
+    .send("<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" +
+      title + "</title><body style=\"font:16px system-ui;background:#111;color:#eee;padding:32px\"><h1>" +
+      title + "</h1><p>" + detail + "</p><p>Volte para a aba do Ymmaginitrix.</p></body></html>");
+}
+
+exports.campaignSunoOAuthCallback = onRequest({
+  region: "us-central1",
+  secrets: [keyEncryptionSecret]
+}, async function(request, response) {
+  const state = String(request.query.state || "");
+  if (request.method !== "GET" || !/^[A-Za-z0-9_-]{32,64}$/.test(state)) {
+    sendSunoOAuthCallbackPage(response, 400, "Conexão Suno inválida", "Não foi possível validar esta autorização.");
+    return;
+  }
+
+  const pendingRef = database.ref("campaignSunoOAuthPending/" + state);
+  let pending;
+  const consumeResult = await pendingRef.transaction(function(current) {
+    if (!current || current.consumedAt || Number(current.expiresAt) <= Date.now()) return;
+    pending = current;
+    return Object.assign({}, current, { consumedAt: Date.now() });
+  });
+  if (!consumeResult.committed || !pending) {
+    sendSunoOAuthCallbackPage(response, 400, "Conexão Suno expirada", "Inicie a conexão novamente pelo site.");
+    return;
+  }
+  await pendingRef.remove();
+
+  if (request.query.error) {
+    sendSunoOAuthCallbackPage(response, 400, "Conexão Suno cancelada", "A conta não foi conectada à campanha.");
+    return;
+  }
+
+  const code = String(request.query.code || "");
+  if (!code) {
+    sendSunoOAuthCallbackPage(response, 400, "Autorização Suno incompleta", "A Suno não retornou o código de autorização.");
+    return;
+  }
+
+  try {
+    const access = await getCampaignAccess(pending.uid, pending.campaignId, pending.username);
+    if (!isCampaignSunoManager(access, pending.uid)) {
+      sendSunoOAuthCallbackPage(response, 403, "Permissão removida", "Esta pessoa não pode mais conectar contas Suno à campanha.");
+      return;
+    }
+    const verifier = decryptApiKey(pending.encryptedVerifier, requireEncryptionKey());
+    const tokens = await exchangeAuthorizationCode({
+      clientId: pending.clientId,
+      redirectUri: pending.redirectUri,
+      code: code,
+      verifier: verifier
+    }, fetch);
+    const expiresIn = Math.max(60, Number(tokens.expires_in) || 3600);
+    const account = {
+      connectionId: crypto.randomBytes(12).toString("base64url"),
+      connectedBy: pending.uid,
+      connectedByName: String(access.username || "Membro").slice(0, 80),
+      connectedAt: Date.now(),
+      tokenExpiresAt: Date.now() + expiresIn * 1000,
+      encryptedTokens: encryptSunoTokens(tokens),
+      availableTools: [],
+      toolsCheckedAt: 0
+    };
+    await campaignSunoAccountRef(pending.campaignId, pending.uid).set(account);
+    sendSunoOAuthCallbackPage(response, 200, "Conta Suno conectada", "Sua conta foi vinculada à campanha.");
+  } catch (error) {
+    console.error("[campaignSuno] OAuth callback failed:", error && error.name);
+    sendSunoOAuthCallbackPage(response, 500, "Não foi possível conectar a conta Suno", "Tente novamente pelo formulário da campanha.");
+  }
+});
+
+exports.campaignSuno = onCall({
+  region: "us-central1",
+  timeoutSeconds: 60,
+  secrets: [keyEncryptionSecret]
+}, async function(request) {
+  const provider = request.auth && request.auth.token.firebase &&
+    request.auth.token.firebase.sign_in_provider;
+  if (!request.auth || provider === "anonymous") {
+    throw new HttpsError("unauthenticated", "Entre na sua conta para usar a integração Suno.");
+  }
+
+  const uid = request.auth.uid;
+  const campaignId = requireCampaignId(request.data && request.data.campaignId);
+  const action = String(request.data && request.data.action || "");
+
+  if (action === "connect") {
+    const access = await assertCampaignSunoManager(uid, campaignId, request.auth.token.name);
+    const client = await getSunoOAuthClient();
+    const pkce = createPkcePair();
+    const state = crypto.randomBytes(32).toString("base64url");
+    await database.ref("campaignSunoOAuthPending/" + state).set({
+      campaignId: campaignId,
+      uid: uid,
+      username: access.username,
+      clientId: client.clientId,
+      redirectUri: sunoOAuthRedirectUri,
+      encryptedVerifier: encryptApiKey(pkce.verifier, requireEncryptionKey()),
+      expiresAt: Date.now() + 10 * 60 * 1000
+    });
+    return {
+      authorizationUrl: createAuthorizationUrl({
+        clientId: client.clientId,
+        redirectUri: sunoOAuthRedirectUri,
+        state: state,
+        challenge: pkce.challenge
+      }),
+      expiresInSeconds: 600
+    };
+  }
+
+  if (action === "status") {
+    const access = await getCampaignAccess(uid, campaignId, request.auth.token.name);
+    const manager = isCampaignSunoManager(access, uid);
+    const snapshot = await campaignSunoAccountsRef(campaignId).get();
+    const accounts = [];
+    snapshot.forEach(function(child) {
+      const account = child.val() || {};
+      if (!account.connectionId) return;
+      const item = {
+        displayName: String(account.connectedByName || "Membro da campanha").slice(0, 80),
+        connectedAt: Number(account.connectedAt) || 0,
+        isMine: child.key === uid,
+        toolCount: Array.isArray(account.availableTools) ? account.availableTools.length : 0
+      };
+      if (manager) {
+        item.id = String(account.connectionId);
+        item.canDisconnect = child.key === uid || isCampaignOwner(access.campaign, uid);
+      }
+      accounts.push(item);
+    });
+    return {
+      connectedCount: accounts.length,
+      canConnect: manager,
+      accounts: accounts
+    };
+  }
+
+  if (action === "inspect") {
+    await assertCampaignSunoManager(uid, campaignId, request.auth.token.name);
+    const connected = await loadSunoAccountTokens(campaignId, uid);
+    let tools;
+    try {
+      tools = await listSunoTools(connected.tokens.access_token, fetch);
+    } catch (error) {
+      console.error("[campaignSuno] MCP tool discovery failed:", error && error.message);
+      throw new HttpsError("unavailable", "A conta foi conectada, mas não foi possível consultar as ferramentas Suno.");
+    }
+    const availableTools = tools.slice(0, 40).map(function(tool) {
+      const schema = tool && tool.inputSchema || {};
+      const properties = schema.properties && typeof schema.properties === "object" ? schema.properties : {};
+      return {
+        name: String(tool.name || "").slice(0, 100),
+        description: String(tool.description || "").slice(0, 500),
+        fields: Object.keys(properties).slice(0, 40),
+        required: Array.isArray(schema.required) ? schema.required.map(String).slice(0, 40) : []
+      };
+    });
+    connected.account.availableTools = availableTools;
+    connected.account.toolsCheckedAt = Date.now();
+    await campaignSunoAccountRef(campaignId, uid).set(connected.account);
+    return { tools: availableTools };
+  }
+
+  if (action === "disconnect") {
+    const access = await assertCampaignSunoManager(uid, campaignId, request.auth.token.name);
+    const connectionId = String(request.data.connectionId || "");
+    if (!/^[A-Za-z0-9_-]{12,24}$/.test(connectionId)) {
+      throw new HttpsError("invalid-argument", "Conexão Suno inválida.");
+    }
+    const snapshot = await campaignSunoAccountsRef(campaignId).get();
+    let accountUid = "";
+    let account = null;
+    snapshot.forEach(function(child) {
+      const value = child.val() || {};
+      if (value.connectionId === connectionId) {
+        accountUid = child.key;
+        account = value;
+      }
+    });
+    if (!account) throw new HttpsError("not-found", "Essa conta Suno não está conectada à campanha.");
+    if (accountUid !== uid && !isCampaignOwner(access.campaign, uid)) {
+      throw new HttpsError("permission-denied", "Você só pode desconectar sua própria conta Suno.");
+    }
+    const tokenData = decryptSunoTokens(account.encryptedTokens || {});
+    const client = await getSunoOAuthClient();
+    try {
+      await revokeRefreshToken({ clientId: client.clientId, refreshToken: tokenData.refresh_token }, fetch);
+    } catch (error) {
+      console.error("[campaignSuno] Suno token revocation failed:", error && error.message);
+      throw new HttpsError("unavailable", "A Suno não confirmou a revogação. A conexão foi mantida; tente novamente.");
+    }
+    await campaignSunoAccountRef(campaignId, accountUid).remove();
+    return { ok: true };
+  }
+
+  throw new HttpsError("invalid-argument", "Ação da integração Suno inválida.");
 });
