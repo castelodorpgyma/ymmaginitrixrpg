@@ -5,6 +5,7 @@ const { getDatabase } = require("firebase-admin/database");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret, defineString } = require("firebase-functions/params");
 const { campaignAccess, isCampaignOwner } = require("./lib/campaign-access");
+const { findExistingTopicId, parseAiResponse } = require("./lib/campaign-ai-topics");
 const {
   decryptApiKey,
   encryptApiKey,
@@ -144,7 +145,7 @@ async function loadCampaignKeyring(campaignId) {
   };
 }
 
-async function generateAnswer(campaign, history, prompt, campaignId, keyring) {
+async function generateAnswer(campaign, history, prompt, campaignId, keyring, topics) {
   const contents = history.map(function(message) {
     return {
       role: message.role === "assistant" ? "model" : "user",
@@ -157,7 +158,9 @@ async function generateAnswer(campaign, history, prompt, campaignId, keyring) {
     "Você é a IA geral de uma campanha de RPG. Esta conversa é compartilhada com todos os participantes.",
     "Responda em português, seja útil e direto. Não afirme que consegue ver conversas privadas ou dados fora das mensagens compartilhadas.",
     "Sobre regras específicas de um sistema autoral, admita quando não souber em vez de inventar.",
-    "Nome da campanha: " + String(campaign.nome || "Campanha")
+    "Nome da campanha: " + String(campaign.nome || "Campanha"),
+    "Além da resposta, atualize o índice de tópicos: reutilize exatamente o título de um tópico existente quando a pergunta continuar aquele assunto; caso contrário, crie um título curto. O resumo deve registrar o assunto e as conclusões úteis até este momento.",
+    "Tópicos existentes (os mais recentes primeiro): " + JSON.stringify(topics)
   ].join(" ");
 
   const activeKeyRef = database.ref("campaignAiSecrets/" + campaignId + "/activeKeyId");
@@ -183,7 +186,20 @@ async function generateAnswer(campaign, history, prompt, campaignId, keyring) {
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: contents,
-            generationConfig: { maxOutputTokens: 900, temperature: 0.7 }
+            generationConfig: {
+              maxOutputTokens: 1400,
+              temperature: 0.7,
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  answer: { type: "STRING" },
+                  topicTitle: { type: "STRING" },
+                  topicSummary: { type: "STRING" }
+                },
+                required: ["answer", "topicTitle", "topicSummary"]
+              }
+            }
           })
         }
       );
@@ -210,14 +226,21 @@ async function generateAnswer(campaign, history, prompt, campaignId, keyring) {
       throw new HttpsError("unavailable", "O Gemini recusou uma chave da campanha. O mestre deve verificar se ela é válida e está habilitada.");
     }
 
-    const answer = (payload.candidates && payload.candidates[0] &&
+    const answerText = (payload.candidates && payload.candidates[0] &&
       payload.candidates[0].content && payload.candidates[0].content.parts || [])
       .map(function(part) { return part.text || ""; }).join("\n").trim();
-    if (!answer) {
+    if (!answerText) {
       throw new HttpsError("unavailable", "A IA não retornou uma resposta de texto.");
     }
+    let result;
+    try {
+      result = parseAiResponse(answerText);
+    } catch (error) {
+      console.error("[campaignAi] Gemini returned an invalid structured response.");
+      throw new HttpsError("unavailable", "A IA não conseguiu organizar o tópico desta resposta. Tente novamente.");
+    }
     await activeKeyRef.set(keyRecord.id);
-    return answer.slice(0, 12000);
+    return result;
   }
   throw new HttpsError("resource-exhausted", "Todas as chaves Gemini cadastradas atingiram o limite de uso. O mestre precisa aguardar a renovação da cota ou adicionar outra chave.");
 }
@@ -336,20 +359,55 @@ exports.campaignAi = onCall({
 
   if (action === "list") {
     await assertCachedMember(uid, campaignId);
-    const snapshot = await database.ref("campaignAi/" + campaignId + "/messages")
-      .orderByKey().limitToLast(100).get();
+    const beforeKey = String(request.data.beforeKey || "");
+    const topicId = String(request.data.topicId || "");
+    if (beforeKey && !/^[A-Za-z0-9_-]{20}$/.test(beforeKey)) {
+      throw new HttpsError("invalid-argument", "Cursor de histórico inválido.");
+    }
+    if (topicId && !/^[A-Za-z0-9_-]{20}$/.test(topicId)) {
+      throw new HttpsError("invalid-argument", "Tópico inválido.");
+    }
+    const messagePath = topicId
+      ? "campaignAi/" + campaignId + "/topicMessages/" + topicId
+      : "campaignAi/" + campaignId + "/messages";
+    let query = database.ref(messagePath).orderByKey();
+    if (beforeKey) query = query.endAt(beforeKey);
+    const snapshot = await query.limitToLast(beforeKey ? 102 : 101).get();
     const messages = [];
     snapshot.forEach(function(child) {
       const value = child.val() || {};
+      if (beforeKey && child.key === beforeKey) return;
       messages.push({
         id: child.key,
         role: value.role === "assistant" ? "assistant" : "user",
         authorName: String(value.authorName || "Participante").slice(0, 80),
         text: String(value.text || "").slice(0, 12000),
-        createdAt: Number(value.createdAt) || 0
+        createdAt: Number(value.createdAt) || 0,
+        topicId: String(value.topicId || "")
       });
     });
-    return { messages: messages };
+    const hasMore = messages.length > 100;
+    if (hasMore) messages.shift();
+    return { messages: messages, hasMore: hasMore };
+  }
+
+  if (action === "listTopics") {
+    await assertCachedMember(uid, campaignId);
+    const snapshot = await database.ref("campaignAi/" + campaignId + "/topics").get();
+    const topics = [];
+    snapshot.forEach(function(child) {
+      const value = child.val() || {};
+      if (!value.title) return;
+      topics.push({
+        id: child.key,
+        title: String(value.title).slice(0, 80),
+        summary: String(value.summary || "").slice(0, 500),
+        createdAt: Number(value.createdAt) || 0,
+        updatedAt: Number(value.updatedAt) || 0
+      });
+    });
+    topics.sort(function(left, right) { return right.updatedAt - left.updatedAt; });
+    return { topics: topics };
   }
 
   if (action !== "send") {
@@ -375,22 +433,52 @@ exports.campaignAi = onCall({
     const message = child.val();
     if (message && (message.role === "user" || message.role === "assistant")) history.push(message);
   });
-  const answer = await generateAnswer(access.campaign, history, prompt, campaignId, keyring);
+  const topicsRef = database.ref("campaignAi/" + campaignId + "/topics");
+  const topicsSnapshot = await topicsRef.get();
+  const storedTopics = topicsSnapshot.val() || {};
+  const topicContext = Object.keys(storedTopics).map(function(id) {
+    const topic = storedTopics[id] || {};
+    return {
+      title: String(topic.title || "").slice(0, 80),
+      summary: String(topic.summary || "").slice(0, 500),
+      updatedAt: Number(topic.updatedAt) || 0
+    };
+  }).filter(function(topic) { return topic.title; })
+    .sort(function(left, right) { return right.updatedAt - left.updatedAt; })
+    .slice(0, 30)
+    .map(function(topic) { return { title: topic.title, summary: topic.summary }; });
+  const aiResult = await generateAnswer(access.campaign, history, prompt, campaignId, keyring, topicContext);
   const now = Date.now();
-  const updates = {};
-  updates[messagesRef.push().key] = {
+  const topicId = findExistingTopicId(storedTopics, aiResult.topicTitle) || topicsRef.push().key;
+  const topic = storedTopics[topicId] || {};
+  const userMessageId = messagesRef.push().key;
+  const assistantMessageId = messagesRef.push().key;
+  const userMessage = {
     role: "user",
     authorUid: uid,
     authorName: access.username.slice(0, 80) || "Participante",
     text: prompt,
-    createdAt: now
+    createdAt: now,
+    topicId: topicId
   };
-  updates[messagesRef.push().key] = {
+  const assistantMessage = {
     role: "assistant",
     authorName: "IA da campanha",
-    text: answer,
-    createdAt: now + 1
+    text: aiResult.answer,
+    createdAt: now + 1,
+    topicId: topicId
   };
-  await messagesRef.update(updates);
-  return { ok: true };
+  const rootUpdates = {};
+  rootUpdates["campaignAi/" + campaignId + "/messages/" + userMessageId] = userMessage;
+  rootUpdates["campaignAi/" + campaignId + "/messages/" + assistantMessageId] = assistantMessage;
+  rootUpdates["campaignAi/" + campaignId + "/topicMessages/" + topicId + "/" + userMessageId] = userMessage;
+  rootUpdates["campaignAi/" + campaignId + "/topicMessages/" + topicId + "/" + assistantMessageId] = assistantMessage;
+  rootUpdates["campaignAi/" + campaignId + "/topics/" + topicId] = {
+    title: aiResult.topicTitle,
+    summary: aiResult.topicSummary,
+    createdAt: Number(topic.createdAt) || now,
+    updatedAt: now + 1
+  };
+  await database.ref().update(rootUpdates);
+  return { ok: true, topicId: topicId, topicTitle: aiResult.topicTitle };
 });
