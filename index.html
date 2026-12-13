@@ -2342,13 +2342,6 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       </button>
     </div>
   </div>
-  <div class="call-quick-actions" role="group" aria-label="Atalhos rápidos da call">
-    <button type="button" data-call-master-action onclick="openCallMasterActions()" title="Ações do Mestre" aria-label="Ações do Mestre">⚡</button>
-    <button type="button" onclick="document.getElementById('qdt-toggle').click()" title="Dados rápidos" aria-label="Dados rápidos">🎲</button>
-    <button type="button" onclick="openCampaignAiFromChat()" title="IA da campanha" aria-label="IA da campanha">🤖</button>
-    <button type="button" onclick="toggleCallPanel('suno')" title="Música Suno" aria-label="Música Suno">🎵</button>
-  </div>
-  
   <div id="call-file-warn" style="display:none;padding:9px 16px;background:rgba(220,140,0,.13);border-bottom:1px solid rgba(220,140,0,.22);font-family:'Share Tech Mono',monospace;font-size:.54rem;color:rgba(255,190,80,0.8);line-height:1.7;text-align:center">
     ⚠ Arquivo aberto pelo Chrome via <b>file://</b> — mic/câmera são bloqueados pelo Chrome neste modo.<br>
     Use <b>Firefox</b> (funciona direto) ou abra via <b>Live Server</b> no VSCode. Ou habilite em: <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>
@@ -5325,6 +5318,80 @@ try {
   if(situationSelect)situationSelect.addEventListener("change",window.updateCampaignSunoMode);
   window.updateCampaignSunoMode();
 
+  window.downloadCampaignSunoTrack=async function(song,button){
+    var audioUrl;
+    try{
+      var parsed=new URL(String(song&&song.audioUrl||""));
+      if(parsed.protocol!=="https:"||parsed.username||parsed.password)throw new Error("Endereço de áudio inválido.");
+      audioUrl=parsed.toString();
+    }catch(error){
+      if(typeof window.showToast==="function")window.showToast("Esta faixa não tem um endereço de download válido.","err");
+      return;
+    }
+    if(button){button.disabled=true;button.textContent="Baixando…"}
+    try{
+      var response=await fetch(audioUrl,{mode:"cors",credentials:"omit"});
+      if(!response.ok)throw new Error("O servidor de áudio respondeu HTTP "+response.status+".");
+      var blob=await response.blob();
+      if(!blob.size)throw new Error("O arquivo baixado está vazio.");
+      var contentType=String(response.headers.get("content-type")||blob.type||"").split(";")[0].toLowerCase();
+      if(contentType&&contentType.indexOf("audio/")!==0&&contentType!=="application/octet-stream"){
+        throw new Error("A Suno não retornou um arquivo de áudio.");
+      }
+      var urlExtension=(new URL(audioUrl)).pathname.match(/\.(mp3|wav|ogg|m4a|aac|flac)$/i);
+      var extension=contentType==="audio/wav"?"wav":
+        contentType==="audio/ogg"?"ogg":
+          contentType==="audio/mp4"?"m4a":
+            contentType==="audio/aac"?"aac":
+              contentType==="audio/flac"?"flac":urlExtension?urlExtension[1].toLowerCase():"mp3";
+      var filename=String(song.title||"Trilha Suno").replace(/[\\/:*?"<>|]+/g,"-").trim().slice(0,100)||"Trilha Suno";
+      filename=filename.replace(/\.(mp3|wav|ogg|m4a|aac|flac)$/i,"");
+      var objectUrl=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=objectUrl;link.download=filename+"."+extension;link.style.display="none";
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(function(){URL.revokeObjectURL(objectUrl)},60000);
+      if(typeof window.showToast==="function")window.showToast("Download iniciado.","ok");
+    }catch(error){
+      console.error("[Biblioteca Suno] Não foi possível baixar a faixa:",error);
+      if(typeof window.showToast==="function"){
+        window.showToast("Não foi possível baixar direto. Abra a faixa no Suno e tente o download por lá.","err");
+      }
+    }finally{
+      if(button){button.disabled=false;button.textContent="⬇ Baixar"}
+    }
+  };
+  window.saveCampaignSunoTrackToSoundboard=function(song){
+    var nameField=node("sb-new-name"),urlField=node("sb-new-url");
+    var panel=node("soundboard-panel"),audioUrl;
+    try{
+      var parsed=new URL(String(song&&song.audioUrl||""));
+      if(parsed.protocol!=="https:"||parsed.username||parsed.password)throw new Error("Endereço de áudio inválido.");
+      audioUrl=parsed.toString();
+    }catch(error){
+      if(typeof window.showToast==="function")window.showToast("Esta faixa não tem um endereço válido para o Soundboard.","err");
+      return;
+    }
+    if(!nameField||!urlField||typeof window.addSoundboardItem!=="function"){
+      if(typeof window.showToast==="function")window.showToast("O Soundboard não está disponível nesta página.","err");
+      return;
+    }
+    if(panel&&!panel.classList.contains("visible")){
+      if(typeof window.toggleSoundboard!=="function"){
+        if(typeof window.showToast==="function")window.showToast("Não foi possível abrir o Soundboard.","err");
+        return;
+      }
+      window.toggleSoundboard();
+    }
+    var selectedTab=document.querySelector("#sb-tabs .sb-tab-btn.active");
+    if(selectedTab&&/público/i.test(selectedTab.textContent)&&
+        !window.confirm("A aba Pública do Soundboard é compartilhada com todos os usuários. Salvar esta faixa nela?"))return;
+    if(typeof window._sbClearPendingFile==="function")window._sbClearPendingFile();
+    nameField.value=String(song.title||"Trilha Suno").replace(/[&<>"']/g,"").slice(0,160);
+    urlField.value=audioUrl;
+    window.addSoundboardItem();
+    if(typeof window.closeModal==="function")window.closeModal("modal-campaign-suno");
+  };
+
   function renderCampaignSunoLibrary(songs){
     var list=node("campaign-suno-library"),statusNode=node("campaign-suno-library-status");
     if(!list)return;
@@ -5356,6 +5423,15 @@ try {
           else setGenerationStatus("O player compartilhado ainda está carregando. Tente novamente.");
         });
         actions.appendChild(play);
+        var download=document.createElement("button");
+        download.type="button";download.className="btn btn-small";download.textContent="⬇ Baixar";
+        download.addEventListener("click",function(){window.downloadCampaignSunoTrack(song,download)});
+        actions.appendChild(download);
+        var soundboard=document.createElement("button");
+        soundboard.type="button";soundboard.className="btn btn-small";soundboard.textContent="🎛 Salvar no Soundboard";
+        soundboard.title="Salva na aba selecionada; a aba pública é compartilhada com todos.";
+        soundboard.addEventListener("click",function(){window.saveCampaignSunoTrackToSoundboard(song)});
+        actions.appendChild(soundboard);
       }
       var open=document.createElement("a");
       open.className="btn btn-small";open.target="_blank";open.rel="noopener noreferrer";
