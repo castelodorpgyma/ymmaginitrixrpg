@@ -5109,6 +5109,10 @@ try {
     }catch(error){
       console.error("[Suno da campanha] Não foi possível iniciar OAuth:",error);
       var message=error&&error.message?error.message:"Não foi possível iniciar a autorização Suno.";
+      var errorCode=String(error&&error.code||"").replace(/^functions\//,"");
+      if(errorCode==="internal"||message.toLowerCase()==="internal"){
+        message="A Cloud Function campaignSuno falhou no servidor. Confirme se as Functions corrigidas foram implantadas e consulte os logs do Firebase.";
+      }
       setStatus(message);
       showPopupNotice("Não foi possível conectar à Suno",message+" Feche esta janela e tente novamente depois de verificar a publicação das Cloud Functions.");
     }finally{busy=false}

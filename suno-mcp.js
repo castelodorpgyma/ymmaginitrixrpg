@@ -1,4 +1,4 @@
-"use strict";
+"usse strict";
 
 const crypto = require("node:crypto");
 
