@@ -2073,6 +2073,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <div class="ai-campaign-keys-status" id="ec-campaign-ai-key-status" role="status"></div>
       </div>
     </section>
+    <button type="button" class="btn btn-small" style="margin:0 0 14px" onclick="openCampaignSunoManager(document.getElementById('ec-id').value)">🎵 Contas Suno da campanha</button>
     <div class="form-group">
       <label class="lbl">🔒 senha da campanha</label>
       <input type="password" id="ec-senha" placeholder="Deixe vazio para remover senha..." autocomplete="new-password">
@@ -2274,6 +2275,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     <button type="button" data-call-master-action onclick="openCallMasterActions()" title="Ações do Mestre" aria-label="Ações do Mestre">⚡</button>
     <button type="button" onclick="document.getElementById('qdt-toggle').click()" title="Dados rápidos" aria-label="Dados rápidos">🎲</button>
     <button type="button" onclick="openCampaignAiFromChat()" title="IA da campanha" aria-label="IA da campanha">🤖</button>
+    <button type="button" onclick="toggleCallPanel('suno')" title="Música Suno" aria-label="Música Suno">🎵</button>
   </div>
   
   <div id="call-file-warn" style="display:none;padding:9px 16px;background:rgba(220,140,0,.13);border-bottom:1px solid rgba(220,140,0,.22);font-family:'Share Tech Mono',monospace;font-size:.54rem;color:rgba(255,190,80,0.8);line-height:1.7;text-align:center">
@@ -2379,6 +2381,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <div class="call-more-menu" id="call-more-menu">
         <div class="call-more-menu-item" onclick="toggleCallMoreMenu();openPreferredTabletop()"><span class="cmi-ic">🗺️</span> Abrir tabletop</div>
         <div class="call-more-menu-item" onclick="toggleCallMoreMenu();toggleCallPanel('music')"><span class="cmi-ic">🎵</span> Áudio ambiente</div>
+        <div class="call-more-menu-item" onclick="toggleCallMoreMenu();toggleCallPanel('suno')"><span class="cmi-ic">🎼</span> Música Suno</div>
         <div class="call-more-menu-item" onclick="toggleCallMoreMenu();toggleSoundboard()"><span class="cmi-ic">🥁</span> Soundboard</div>
         <div class="call-more-menu-item" onclick="toggleCallMoreMenu();toggleCallReactions()"><span class="cmi-ic">😄</span> Reações</div>
         <div class="call-more-menu-item" onclick="toggleCallMoreMenu();toggleCallSideChat()"><span class="cmi-ic">💬</span> Bate-papo</div>
@@ -2921,7 +2924,21 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     </div>
   </div>
 
-  
+  <div class="call-panel" id="call-panel-suno">
+    <div class="call-panel-hd">
+      <span class="call-panel-title">// MÚSICA SUNO</span>
+      <button class="call-panel-close" onclick="toggleCallPanel('suno')">✕</button>
+    </div>
+    <p style="font-size:.68rem;line-height:1.55;color:rgba(255,255,255,.72);margin:0 0 12px">
+      Conecte uma conta Suno da campanha por autorização segura. Não cole senha ou token aqui.
+      As chaves Gemini ficam em <strong>Editar Campanha → Chaves Gemini</strong>.
+    </p>
+    <button type="button" class="call-music-btn" style="width:100%" onclick="openCampaignSunoManager(window._activeCampanhaId)">🎵 CONTAS SUNO DA CAMPANHA</button>
+    <div style="margin-top:10px;padding:9px 10px;border:1px solid rgba(255,190,70,.24);border-radius:8px;background:rgba(255,190,70,.06);font-size:.62rem;line-height:1.5;color:rgba(255,220,160,.85)">
+      A conexão e a descoberta das ferramentas estão disponíveis. A geração de músicas e a consulta de créditos ainda não foram ativadas.
+    </div>
+  </div>
+
   <div class="call-panel" id="call-panel-settings">
     <div class="call-panel-hd">
       <span class="call-panel-title">// CONFIGURAÇÕES DA CALL</span>
@@ -14210,6 +14227,26 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
     input.addEventListener("focus",function(){activeScope=input.id.indexOf("-ov")!==-1?"ov":"main"});
   });
   setInterval(function(){if(active)refresh(false)},15000);
+})();
+</script>
+<script id="call-suno-panel-toggle">
+(function(){
+  "use strict";
+  var originalToggle=window.toggleCallPanel;
+  if(typeof originalToggle!=="function"){
+    console.error("[call Suno] toggleCallPanel não está disponível.");
+    return;
+  }
+  window.toggleCallPanel=function(name){
+    var sunoPanel=document.getElementById("call-panel-suno");
+    var wasSunoOpen=!!(sunoPanel&&sunoPanel.classList.contains("open"));
+    var result=originalToggle.apply(this,arguments);
+    if(sunoPanel){
+      if(name==="suno")sunoPanel.classList.toggle("open",!wasSunoOpen);
+      else sunoPanel.classList.remove("open");
+    }
+    return result;
+  };
 })();
 </script>
 corr</body>
