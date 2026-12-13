@@ -3315,9 +3315,20 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <button id="sb-voice-preview" type="button" aria-pressed="false">▶ Ouvir prévia da voz</button>
       <div id="sb-voice-preview-status" class="ymm-voice-status" role="status" aria-live="polite">A prévia é local. Durante uma chamada, o microfone enviado aos participantes fica temporariamente mudo. Use fones para evitar microfonia.</div>
     </div>
+    <div class="ymm-voice-output">
+      <label for="sb-voice-output-device">Saída para o OBS (VB-CABLE)</label>
+      <div class="ymm-voice-output-row">
+        <select id="sb-voice-output-device" aria-label="Saída de áudio para o OBS">
+          <option value="">Carregando saídas de áudio...</option>
+        </select>
+        <button id="sb-voice-output-refresh" type="button">Atualizar</button>
+      </div>
+      <button id="sb-voice-output-toggle" type="button" aria-pressed="false">▶ Enviar voz processada ao OBS</button>
+      <div id="sb-voice-output-status" class="ymm-voice-status" role="status" aria-live="polite">Selecione CABLE Input. No OBS, capture CABLE Output como entrada de áudio.</div>
+    </div>
     <div class="ymm-voice-monitor">
       <div class="ymm-voice-heading">GRAVAÇÃO NO OBS SEM SE OUVIR</div>
-      <p class="ymm-voice-note">Na fonte “Navegador” do OBS, clique com o botão direito e escolha “Interagir”. Como a fonte usa uma sessão própria, passe pela senha do anfitrião se for solicitada e entre na sua conta Ymmaginitrix; não é necessário entrar em uma conta do OBS. Permita o microfone nessa janela, mantenha “Controlar áudio via OBS” marcado e clique em “Enviar voz processada ao OBS”. Confira o medidor do mixer e deixe o monitoramento de áudio desligado para não ouvir sua própria voz. Use fones para evitar retorno.</p>
+      <p class="ymm-voice-note">Para usar o VB-CABLE, selecione CABLE Input acima e inicie o envio. No OBS, adicione uma “Captura de entrada de áudio” usando CABLE Output. Deixe o monitoramento desligado para não ouvir sua voz. A prévia acima é separada e não envia áudio ao OBS.</p>
     </div>
     <div id="sb-voice-status" class="ymm-voice-status" role="status" aria-live="polite"></div>
   </section>
@@ -12025,9 +12036,15 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
 .ymm-voice-level span{display:flex;justify-content:space-between;gap:5px}
 .ymm-voice-level output{color:#d9c8ff}
 .ymm-voice-level input{display:block;width:100%;margin:7px 0 0;accent-color:#aa91ff}
-.ymm-voice-preview{margin-top:9px}
+.ymm-voice-preview,.ymm-voice-output{margin-top:9px}
 .ymm-voice-preview button{width:100%;padding:8px;background:linear-gradient(135deg,rgba(86,65,140,.48),rgba(17,18,30,.9));border:1px solid rgba(180,145,255,.32);border-radius:7px;color:#f5f0ff;font:.48rem 'Share Tech Mono',monospace;cursor:pointer}
 .ymm-voice-preview button:disabled{opacity:.55;cursor:wait}
+.ymm-voice-output{padding:8px;background:rgba(255,255,255,.025);border:1px solid rgba(180,145,255,.16);border-radius:8px;color:#d9c8ff;font:.48rem 'Share Tech Mono',monospace}
+.ymm-voice-output-row{display:flex;gap:6px;margin-top:6px}
+.ymm-voice-output select{flex:1;min-width:0;padding:7px;background:#171421;border:1px solid rgba(180,145,255,.32);border-radius:5px;color:#f5f0ff;font:inherit}
+.ymm-voice-output-row button,.ymm-voice-output>button{padding:7px;background:rgba(86,65,140,.4);border:1px solid rgba(180,145,255,.32);border-radius:5px;color:#f5f0ff;font:inherit;cursor:pointer}
+.ymm-voice-output>button{width:100%;margin-top:7px}
+.ymm-voice-output button:disabled{opacity:.55;cursor:wait}
 .ymm-voice-monitor{margin-top:10px;padding:8px;background:rgba(255,255,255,.025);border:1px solid rgba(180,145,255,.16);border-radius:8px}
 .ymm-voice-status{margin-top:8px}
 @media(max-width:600px){.ymm-preset-toolbar{grid-template-columns:1fr}.ymm-preset-grid{max-height:22vh}.ymm-voice-levels{grid-template-columns:1fr}}
@@ -12068,7 +12085,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       ["Aplausos da plateia","crowd applause sound"],["Comemoração animada","celebration party ambience"],["Chuva tranquila","gentle rain ambience"],["Café movimentado","busy cafe ambience"],["Lounge descontraído","jazz lounge ambience"],["Piano melancólico","sad piano instrumental"],["Comédia pastelão","cartoon boing sound effect"],["Brilho mágico","magical sparkle sound effect"],["Momento romântico","romantic ambience"],["Sino de conquista","achievement success chime"],["Torcida vibrando","crowd cheering sound"],["Revelação dramática","dramatic reveal sound effect"]
     ]
   };
-  var activeView="list",voiceEffectLabels={normal:"Natural",radio:"Rádio",telephone:"Telefone",robot:"Robô",echo:"Eco"},voiceEffectLevels={normal:100,radio:48,telephone:42,robot:35,echo:24},voicePreview={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,graph:null,callTrack:null,callMicButtonWasDisabled:null};
+  var activeView="list",voiceEffectLabels={normal:"Natural",radio:"Rádio",telephone:"Telefone",robot:"Robô",echo:"Eco"},voiceEffectLevels={normal:100,radio:48,telephone:42,robot:35,echo:24},voicePreview={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,graph:null,callTrack:null,callMicButtonWasDisabled:null},voiceOutput={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,destination:null,graph:null,audio:null};
   function artwork(key){
     var seed=5381;for(var charIndex=0;charIndex<key.length;charIndex++)seed=(Math.imul(seed,33)+key.charCodeAt(charIndex))>>>0;
     var colors=palettes[seed%palettes.length],bars="";
@@ -12225,6 +12242,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     var amount=voiceEffectLevels[value]/100;
     updateVoiceGraphControls(window._ymmVoiceEffectControls,value,amount);
     if(voicePreview.graph)updateVoiceGraphControls(voicePreview.graph.controls,value,amount);
+    if(voiceOutput.graph)updateVoiceGraphControls(voiceOutput.graph.controls,value,amount);
     updateVoicePreviewStatus();
   }
   function createVoiceEffectGraph(input,destination,context,value){
@@ -12311,6 +12329,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     }
     try{localStorage.setItem("ymm_call_voice_fx",value)}catch(error){console.warn("[Voice FX] Não foi possível salvar a preferência:",error)}
     if(voicePreview.active)applyVoicePreviewEffect(value);
+    if(voiceOutput.active)applyVoiceOutputEffect(value);
     updateVoiceUI(value);
     updateVoicePreviewStatus();
     return true;
@@ -12398,7 +12417,110 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     var button=document.getElementById("sb-voice-preview");
     if(button)button.addEventListener("click",startVoicePreview);
     updateVoicePreviewStatus();
-    if(typeof window.addEventListener==="function")window.addEventListener("pagehide",function(){stopVoicePreview("Prévia encerrada.")});
+    setupVoiceOutput();
+    if(typeof window.addEventListener==="function")window.addEventListener("pagehide",function(){stopVoicePreview("Prévia encerrada.");stopVoiceOutput("Envio ao OBS encerrado.")});
+  }
+  function populateVoiceOutputDevices(){
+    var select=document.getElementById("sb-voice-output-device");
+    if(!select||!navigator.mediaDevices||typeof navigator.mediaDevices.enumerateDevices!=="function")return;
+    var previous=select.value;
+    navigator.mediaDevices.enumerateDevices().then(function(devices){
+      var outputs=devices.filter(function(device){return device.kind==="audiooutput"});
+      select.textContent="";
+      var placeholder=document.createElement("option");placeholder.value="";placeholder.textContent=outputs.length?"Selecione uma saída de áudio":"Nenhuma saída de áudio encontrada";select.appendChild(placeholder);
+      outputs.forEach(function(device,index){
+        var option=document.createElement("option");option.value=device.deviceId;option.textContent=device.label||"Saída de áudio "+(index+1);select.appendChild(option);
+        if(device.deviceId===previous)option.selected=true;
+        else if(!previous&&/cable input/i.test(device.label))option.selected=true;
+      });
+      if(!outputs.length){updateVoiceOutputStatus("Não foi possível listar saídas de áudio. Confira as permissões do microfone e atualize.");return}
+      if(!select.value)updateVoiceOutputStatus("Escolha CABLE Input na lista. O OBS captura CABLE Output.");
+    }).catch(function(error){
+      console.warn("[Voice FX] Não foi possível listar saídas de áudio:",error);
+      updateVoiceOutputStatus("Falha ao listar as saídas de áudio. Atualize a lista e confira as permissões do navegador.");
+    });
+  }
+  function updateVoiceOutputStatus(message){
+    var status=document.getElementById("sb-voice-output-status"),button=document.getElementById("sb-voice-output-toggle"),select=document.getElementById("sb-voice-output-device"),refresh=document.getElementById("sb-voice-output-refresh");
+    if(status)status.textContent=message||(voiceOutput.active?"Voz processada enviada à saída selecionada. Confira o medidor CABLE Output no OBS.":"Selecione CABLE Input. No OBS, capture CABLE Output como entrada de áudio.");
+    if(button){button.textContent=voiceOutput.active?"■ Parar envio ao OBS":"▶ Enviar voz processada ao OBS";button.setAttribute("aria-pressed",voiceOutput.active?"true":"false");button.disabled=voiceOutput.starting}
+    if(select)select.disabled=voiceOutput.active||voiceOutput.starting;
+    if(refresh)refresh.disabled=voiceOutput.active||voiceOutput.starting;
+  }
+  function clearVoiceOutputGraph(){
+    if(!voiceOutput.graph)return;
+    if(voiceOutput.graph.oscillator)try{voiceOutput.graph.oscillator.stop()}catch(error){}
+    voiceOutput.graph.nodes.forEach(function(node){try{node.disconnect()}catch(error){}});
+    voiceOutput.graph=null;
+  }
+  function applyVoiceOutputEffect(value){
+    if(!voiceOutput.active||!voiceOutput.source||!voiceOutput.destination||!voiceOutput.context)return;
+    try{
+      clearVoiceOutputGraph();voiceOutput.source.disconnect();
+      voiceOutput.graph=createVoiceEffectGraph(voiceOutput.source,voiceOutput.destination,voiceOutput.context,value);
+    }catch(error){
+      console.warn("[Voice FX] Não foi possível aplicar o efeito na saída do OBS:",error);
+      stopVoiceOutput("Não foi possível aplicar o efeito. O envio ao OBS foi encerrado.");
+    }
+  }
+  function stopVoiceOutput(message){
+    var output=voiceOutput;
+    if(!output.active&&!output.starting)return;
+    output.active=false;output.starting=false;
+    clearVoiceOutputGraph();
+    if(output.source)try{output.source.disconnect()}catch(error){}
+    if(output.audio){try{output.audio.pause();output.audio.srcObject=null}catch(error){}}
+    if(output.ownsStream&&output.stream)output.stream.getTracks().forEach(function(track){track.stop()});
+    if(output.context&&output.context.state!=="closed")output.context.close().catch(function(error){console.warn("[Voice FX] Não foi possível fechar o contexto do envio ao OBS:",error)});
+    voiceOutput={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,destination:null,graph:null,audio:null};
+    updateVoiceOutputStatus(message||"Envio ao OBS encerrado.");
+  }
+  function startVoiceOutput(){
+    if(voiceOutput.active){stopVoiceOutput();return}
+    if(voiceOutput.starting)return;
+    var select=document.getElementById("sb-voice-output-device"),deviceId=select&&select.value;
+    if(!deviceId){updateVoiceOutputStatus("Selecione CABLE Input na lista antes de iniciar. Se não aparecer, clique Atualizar.");return}
+    var AudioContextType=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextType||!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=="function"){
+      updateVoiceOutputStatus("Este navegador não permite acessar o microfone ou rotear áudio.");return;
+    }
+    voiceOutput.starting=true;updateVoiceOutputStatus("Aguardando acesso ao microfone e à saída selecionada...");
+    var call=window.callState,existing=call&&call._rawMicStream;
+    var existingTracks=existing&&existing.getAudioTracks?existing.getAudioTracks():[];
+    var liveExisting=existingTracks.some(function(track){return track.readyState==="live"});
+    var micSelect=document.getElementById("call-mic-device-sel"),micDeviceId=micSelect&&micSelect.value||call&&call.micDeviceId||"";
+    var constraints={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+    if(micDeviceId)constraints.deviceId={exact:micDeviceId};
+    var streamPromise=liveExisting?Promise.resolve({stream:existing,owned:false}):navigator.mediaDevices.getUserMedia({audio:constraints,video:false}).then(function(stream){return{stream:stream,owned:true}});
+    streamPromise.then(function(result){
+      if(!voiceOutput.starting){if(result.owned)result.stream.getTracks().forEach(function(track){track.stop()});return}
+      voiceOutput.stream=result.stream;voiceOutput.ownsStream=result.owned;voiceOutput.context=new AudioContextType();
+      var context=voiceOutput.context,ready=context.state==="suspended"?context.resume():Promise.resolve();
+      return ready.then(function(){
+        if(!voiceOutput.starting)return;
+        voiceOutput.source=context.createMediaStreamSource(result.stream);
+        voiceOutput.destination=context.createMediaStreamDestination();
+        voiceOutput.graph=createVoiceEffectGraph(voiceOutput.source,voiceOutput.destination,context,window._ymmVoiceEffect||"normal");
+        var audio=new Audio();audio.autoplay=true;audio.volume=1;audio.srcObject=voiceOutput.destination.stream;voiceOutput.audio=audio;
+        if(typeof audio.setSinkId!=="function")throw new Error("Este navegador não permite selecionar CABLE Input como saída.");
+        return audio.setSinkId(deviceId).then(function(){return audio.play()});
+      }).then(function(){
+        if(!voiceOutput.starting)return;
+        voiceOutput.starting=false;voiceOutput.active=true;
+        updateVoiceOutputStatus("Envio ativo para "+(select.options[select.selectedIndex].textContent||"a saída selecionada")+". Confira o medidor de CABLE Output no OBS.");
+      });
+    }).catch(function(error){
+      console.warn("[Voice FX] Não foi possível enviar a voz ao OBS:",error);
+      var message=error&&error.name==="NotAllowedError"?"Permissão negada para o microfone ou para a saída. Permita o acesso no navegador e tente novamente.":error&&error.name==="NotFoundError"?"A saída escolhida não está mais disponível. Atualize a lista e selecione CABLE Input.":error&&error.name==="NotReadableError"?"O microfone ou a saída está sendo usado por outro aplicativo. Feche o outro uso e tente novamente.":"Falha ao iniciar o envio ao OBS: "+((error&&error.message)||"erro desconhecido");
+      stopVoiceOutput(message);
+    });
+  }
+  function setupVoiceOutput(){
+    var button=document.getElementById("sb-voice-output-toggle"),refresh=document.getElementById("sb-voice-output-refresh");
+    if(button)button.addEventListener("click",startVoiceOutput);
+    if(refresh)refresh.addEventListener("click",populateVoiceOutputDevices);
+    populateVoiceOutputDevices();
+    updateVoiceOutputStatus();
   }
   function setupVoiceModifier(){
     var selected="normal";
@@ -12476,7 +12598,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     }
     var panel=document.getElementById("soundboard-panel");
     if(panel){
-      var panelObserver=new MutationObserver(function(){if(!panel.classList.contains("visible")&&(voicePreview.active||voicePreview.starting))stopVoicePreview()});
+      var panelObserver=new MutationObserver(function(){if(!panel.classList.contains("visible")){if(voicePreview.active||voicePreview.starting)stopVoicePreview();if(voiceOutput.active||voiceOutput.starting)stopVoiceOutput("Envio ao OBS encerrado ao fechar o painel.")}});
       panelObserver.observe(panel,{attributes:true,attributeFilter:["class"]});
     }
     window.renderSoundboard();
