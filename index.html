@@ -3003,12 +3003,12 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <button class="call-panel-close" onclick="toggleCallPanel('suno')">✕</button>
     </div>
     <p style="font-size:.68rem;line-height:1.55;color:rgba(255,255,255,.72);margin:0 0 12px">
-      Conecte uma conta Suno da campanha por autorização segura. Não cole senha ou token aqui.
-      As chaves Gemini ficam em <strong>Editar Campanha → Chaves Gemini</strong>.
+      Crie uma trilha para a situação atual da campanha e depois toque-a sincronizada para todos na call.
     </p>
-    <button type="button" class="call-music-btn" style="width:100%" onclick="openCampaignSunoManager(window._activeCampanhaId)">🎵 CONTAS SUNO DA CAMPANHA</button>
+    <button type="button" class="call-music-btn" style="width:100%;min-height:44px;font-weight:700" onclick="openCampaignSunoComposerFromCall()">🎼 CRIAR MÚSICA COM IA</button>
+    <button type="button" class="call-music-btn" style="width:100%;margin-top:8px" onclick="openCampaignSunoManager(window._activeCampanhaId)">⚙ CONTAS E BIBLIOTECA</button>
     <div style="margin-top:10px;padding:9px 10px;border:1px solid rgba(255,190,70,.24);border-radius:8px;background:rgba(255,190,70,.06);font-size:.62rem;line-height:1.5;color:rgba(255,220,160,.85)">
-      Crie trilhas por situação, salve as versões prontas na biblioteca e toque uma faixa sincronizada para a call.
+      A criação usa créditos da conta Suno conectada. Você confirma antes de enviar cada geração.
     </div>
   </div>
 
@@ -5154,6 +5154,19 @@ try {
     if(tools)tools.replaceChildren();
     if(typeof window.openModal==="function")window.openModal("modal-campaign-suno");
     await Promise.all([window.refreshCampaignSunoStatus(),window.refreshCampaignSunoLibrary()]);
+  };
+  window.openCampaignSunoComposerFromCall=function(){
+    return window.openCampaignSunoManager(window._activeCampanhaId).then(function(){
+      var composer=node("campaign-suno-composer");
+      if(composer&&!composer.hidden){
+        composer.scrollIntoView({block:"start"});
+        var title=node("campaign-suno-title");
+        if(title)title.focus();
+      }
+    }).catch(function(error){
+      console.error("[Suno da call] Não foi possível abrir o criador:",error);
+      if(typeof window.showToast==="function")window.showToast("Não foi possível abrir o criador de músicas Suno.","err");
+    });
   };
   window.refreshCampaignSunoStatus=async function(){
     var id=campaignId();
