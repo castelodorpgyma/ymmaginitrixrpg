@@ -3006,6 +3006,65 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       Crie uma trilha para a situação atual da campanha e depois toque-a sincronizada para todos na call.
     </p>
     <button type="button" class="call-music-btn" style="width:100%;min-height:44px;font-weight:700" onclick="openCampaignSunoComposerFromCall()">🎼 CRIAR MÚSICA COM IA</button>
+    <section id="call-suno-composer" hidden style="margin-top:10px;padding:10px;border:1px solid rgba(87,242,135,.22);border-radius:8px;background:rgba(0,0,0,.24)">
+      <strong style="display:block;margin-bottom:8px;color:#8effc4;font-size:.66rem">CRIAR TRILHA PARA A CAMPANHA</strong>
+      <label style="display:block;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Nome
+        <input id="call-suno-title" class="call-music-inp" maxlength="120" placeholder="Ex.: Emboscada na floresta" style="width:100%;margin-top:4px">
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        <label style="display:block;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Situação
+          <select id="call-suno-situation" class="call-music-inp" onchange="updateCallCampaignSunoMode()" style="width:100%;margin-top:4px">
+            <option value="Batalha">⚔ Batalha</option>
+            <option value="Exploração">🧭 Exploração</option>
+            <option value="Mistério e investigação">🔎 Mistério</option>
+            <option value="Suspense e perigo">🌑 Suspense</option>
+            <option value="Descanso e acampamento">🔥 Descanso</option>
+            <option value="Vitória e celebração">🏆 Vitória</option>
+            <option value="Tristeza e despedida">🌧 Tristeza</option>
+            <option value="Romance">💜 Romance</option>
+            <option value="Outra">✍ Outra</option>
+          </select>
+        </label>
+        <label style="display:block;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Duração
+          <select id="call-suno-duration" class="call-music-inp" style="width:100%;margin-top:4px">
+            <option value="">Automática</option>
+            <option value="30">30 s</option>
+            <option value="60">1 min</option>
+            <option value="90">1 min 30 s</option>
+            <option value="120">2 min</option>
+          </select>
+        </label>
+      </div>
+      <label id="call-suno-other-situation-wrap" style="display:none;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Descreva a situação
+        <input id="call-suno-other-situation" class="call-music-inp" maxlength="80" placeholder="Ex.: chegada ao castelo" style="width:100%;margin-top:4px">
+      </label>
+      <label style="display:block;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Modo de criação
+        <select id="call-suno-mode" class="call-music-inp" onchange="updateCallCampaignSunoMode()" style="width:100%;margin-top:4px">
+          <option value="simple">Simples — voz e música</option>
+          <option value="custom">Letra personalizada</option>
+          <option value="instrumental">🎹 Só instrumental — sem voz</option>
+          <option value="acapella">A cappella — só voz, sem instrumentos</option>
+        </select>
+      </label>
+      <label style="display:block;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Descreva a cena e o clima
+        <textarea id="call-suno-prompt" class="call-music-inp" maxlength="2500" rows="3" placeholder="Ex.: trilha sombria que cresce durante a batalha" style="width:100%;margin-top:4px;resize:vertical"></textarea>
+      </label>
+      <label style="display:block;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Estilo musical
+        <input id="call-suno-style" class="call-music-inp" maxlength="700" placeholder="Ex.: fantasia sombria, orquestral" style="width:100%;margin-top:4px">
+      </label>
+      <label id="call-suno-lyrics-wrap" style="display:none;margin-top:7px;color:rgba(255,255,255,.72);font-size:.58rem">Letra
+        <textarea id="call-suno-lyrics" class="call-music-inp" maxlength="4500" rows="4" placeholder="[Verso]&#10;Escreva sua letra..." style="width:100%;margin-top:4px;resize:vertical"></textarea>
+      </label>
+      <label style="display:flex;align-items:flex-start;gap:6px;margin-top:9px;color:rgba(255,230,180,.9);font-size:.56rem;line-height:1.4">
+        <input type="checkbox" id="call-suno-confirm-credits" style="margin-top:2px">
+        <span>Confirmo que esta geração pode gastar créditos Suno.</span>
+      </label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">
+        <button type="button" class="call-music-btn" id="call-suno-generate" onclick="generateCampaignSunoMusicFromCall()">🎼 GERAR</button>
+        <button type="button" class="call-music-btn" id="call-suno-check-generation" onclick="checkCampaignSunoGeneration()" hidden>VERIFICAR</button>
+      </div>
+      <div id="call-suno-generation-status" role="status" style="margin-top:7px;color:rgba(255,255,255,.72);font-size:.57rem;line-height:1.4"></div>
+    </section>
     <button type="button" class="call-music-btn" style="width:100%;margin-top:8px" onclick="openCampaignSunoManager(window._activeCampanhaId)">⚙ CONTAS E BIBLIOTECA</button>
     <div style="margin-top:10px;padding:9px 10px;border:1px solid rgba(255,190,70,.24);border-radius:8px;background:rgba(255,190,70,.06);font-size:.62rem;line-height:1.5;color:rgba(255,220,160,.85)">
       A criação usa créditos da conta Suno conectada. Você confirma antes de enviar cada geração.
@@ -4962,7 +5021,7 @@ try {
 <script id="campaign-ai-keys-in-edit-campaign">
 (function(){
   "use strict";
-  var activeCampaignId="",busy=false,generationBusy=false,activeGenerationId="",canManageCampaignMusic=false;
+  var activeCampaignId="",busy=false;
   function node(id){return document.getElementById(id)}
   function setStatus(message){var statusNode=node("ec-campaign-ai-key-status");if(statusNode)statusNode.textContent=message}
   function currentCampaignId(){return activeCampaignId||String(node("ec-id")&&node("ec-id").value||"")}
@@ -5077,7 +5136,7 @@ try {
 <script id="campaign-suno-mcp-connection-ui">
 (function(){
   "use strict";
-  var activeCampaignId="",busy=false;
+  var activeCampaignId="",busy=false,generationBusy=false,activeGenerationId="",canManageCampaignMusic=false;
   function node(id){return document.getElementById(id)}
   function campaignId(){return activeCampaignId||String(window._activeCampanhaId||"")}
   function setStatus(message){var statusNode=node("campaign-suno-status");if(statusNode)statusNode.textContent=message}
@@ -5156,17 +5215,18 @@ try {
     await Promise.all([window.refreshCampaignSunoStatus(),window.refreshCampaignSunoLibrary()]);
   };
   window.openCampaignSunoComposerFromCall=function(){
-    return window.openCampaignSunoManager(window._activeCampanhaId).then(function(){
-      var composer=node("campaign-suno-composer");
-      if(composer&&!composer.hidden){
-        composer.scrollIntoView({block:"start"});
-        var title=node("campaign-suno-title");
-        if(title)title.focus();
-      }
-    }).catch(function(error){
-      console.error("[Suno da call] Não foi possível abrir o criador:",error);
-      if(typeof window.showToast==="function")window.showToast("Não foi possível abrir o criador de músicas Suno.","err");
-    });
+    var composer=node("call-suno-composer");
+    if(!composer)return;
+    composer.hidden=false;
+    var title=node("call-suno-title");
+    if(title)title.focus();
+  };
+  window.updateCallCampaignSunoMode=function(){
+    var mode=node("call-suno-mode"),lyrics=node("call-suno-lyrics-wrap");
+    var situation=node("call-suno-situation"),other=node("call-suno-other-situation-wrap");
+    var needsLyrics=!!(mode&&(mode.value==="custom"||mode.value==="acapella"));
+    if(lyrics)lyrics.style.display=needsLyrics?"block":"none";
+    if(other)other.style.display=situation&&situation.value==="Outra"?"block":"none";
   };
   window.refreshCampaignSunoStatus=async function(){
     var id=campaignId();
@@ -5239,13 +5299,17 @@ try {
     return selected&&selected.value==="Outra"?String(other&&other.value||"").trim():String(selected&&selected.value||"");
   }
   function setGenerationStatus(message){
-    var statusNode=node("campaign-suno-generation-status");
+    var statusNode=node("campaign-suno-generation-status"),callStatus=node("call-suno-generation-status");
     if(statusNode)statusNode.textContent=message;
+    if(callStatus)callStatus.textContent=message;
   }
   function updateGenerationControls(pending){
     var button=node("campaign-suno-generate"),check=node("campaign-suno-check-generation");
+    var callButton=node("call-suno-generate"),callCheck=node("call-suno-check-generation");
     if(button)button.disabled=generationBusy;
     if(check){check.hidden=!pending;check.disabled=generationBusy}
+    if(callButton)callButton.disabled=generationBusy;
+    if(callCheck){callCheck.hidden=!pending;callCheck.disabled=generationBusy}
   }
   window.updateCampaignSunoMode=function(){
     var mode=node("campaign-suno-mode"),lyricsWrap=node("campaign-suno-lyrics-wrap");
@@ -5442,6 +5506,47 @@ try {
     }finally{
       generationBusy=false;
       updateGenerationControls(!!activeGenerationId);
+    }
+  };
+  window.generateCampaignSunoMusicFromCall=async function(){
+    if(!campaignId()){
+      setGenerationStatus("Abra esta call a partir da campanha para escolher onde salvar a trilha.");
+      return;
+    }
+    var callConfirmation=node("call-suno-confirm-credits");
+    if(!callConfirmation||!callConfirmation.checked){
+      setGenerationStatus("Marque a confirmação de uso de créditos antes de gerar.");
+      return;
+    }
+    var callSituation=node("call-suno-situation"),callOther=node("call-suno-other-situation");
+    if(callSituation&&callSituation.value==="Outra"&&!String(callOther&&callOther.value||"").trim()){
+      setGenerationStatus("Descreva a situação da campanha.");
+      if(callOther)callOther.focus();
+      return;
+    }
+    [
+      ["call-suno-title","campaign-suno-title"],
+      ["call-suno-situation","campaign-suno-situation"],
+      ["call-suno-other-situation","campaign-suno-other-situation"],
+      ["call-suno-mode","campaign-suno-mode"],
+      ["call-suno-duration","campaign-suno-duration"],
+      ["call-suno-prompt","campaign-suno-prompt"],
+      ["call-suno-style","campaign-suno-style"],
+      ["call-suno-lyrics","campaign-suno-lyrics"]
+    ].forEach(function(ids){
+      var source=node(ids[0]),target=node(ids[1]);
+      if(source&&target)target.value=source.value;
+    });
+    var confirmation=node("campaign-suno-confirm-credits");
+    if(!confirmation){
+      setGenerationStatus("O formulário de criação não está disponível. Atualize a página e tente novamente.");
+      return;
+    }
+    confirmation.checked=true;
+    try{
+      await window.generateCampaignSunoMusic();
+    }finally{
+      confirmation.checked=false;
     }
   };
   window.inspectCampaignSunoTools=async function(){
