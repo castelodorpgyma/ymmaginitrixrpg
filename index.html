@@ -492,6 +492,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   <button class="nav-btn" data-pixel-icon="lightning" onclick="showView('habilidades');renderHabilidades()"><i data-lucide="zap" class="ni-icon"></i>Habilidades</button>
   <button class="nav-btn" data-pixel-icon="books" onclick="showView('referencia')"><i data-lucide="library" class="ni-icon"></i>Referência</button>
   <button class="nav-btn" data-pixel-icon="palette" onclick="window.openYmmTokenStudio&&window.openYmmTokenStudio(null,{standalone:true})"><i data-lucide="palette" class="ni-icon"></i>Ateliê de Tokens</button>
+  <button class="nav-btn" data-pixel-icon="bot" onclick="openCampaignAiFromChat()"><i data-lucide="bot" class="ni-icon"></i>IA da campanha</button>
   <div class="nav-section">// sessão</div>
   <button class="nav-btn" data-pixel-icon="live" onclick="showView('sessao')"><i data-lucide="radio-tower" class="ni-icon"></i>Sessão<span class="nav-shortcut">^8</span></button>
   <button class="nav-btn" data-pixel-icon="chat" onclick="toggleChatOverlay()"><i data-lucide="message-circle" class="ni-icon"></i>Conversas</button>
@@ -1359,6 +1360,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
             <span class="chat-channel-badge" id="chat-channel-badge">PÚBLICO</span>
             <span id="chat-sync-indicator" title="Clique para ver detalhes de sincronização" onclick="_showChatSyncInfo()" style="margin-left:8px;font-family:'Share Tech Mono',monospace;font-size:.5rem;color:rgba(255,255,255,0.4);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px"></span>
             <button class="chat-hdr-btn" id="chat-pin-btn" title="Mensagens fixadas" onclick="openPinnedPanel('')" style="margin-left:4px">📌<span class="chat-pin-count" id="chat-pin-count"></span></button>
+            <button class="chat-hdr-btn" title="Abrir IA geral da campanha" onclick="openCampaignAiFromChat()">🤖</button>
             <div class="chat-hdr-actions" id="chat-hdr-actions" style="display:none">
               <button class="chat-hdr-btn" id="chat-call-btn" title="Chamada de voz privada" onclick="_chatHdrCall(false)"><i data-lucide="phone" class="ct-icon-svg"></i></button>
               <button class="chat-hdr-btn" id="chat-video-btn" title="Chamada de vídeo privada" onclick="_chatHdrCall(true)"><i data-lucide="video" class="ct-icon-svg"></i></button>
@@ -1599,6 +1601,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <span class="chat-channel-badge" id="chat-channel-badge-ov">PÚBLICO</span>
       <span id="chat-sync-indicator-ov" title="Clique para ver detalhes de sincronização" onclick="_showChatSyncInfo()" style="margin-left:8px;font-family:'Share Tech Mono',monospace;font-size:.5rem;color:rgba(255,255,255,0.4);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px"></span>
       <button class="chat-hdr-btn" id="chat-pin-btn-ov" title="Mensagens fixadas" onclick="openPinnedPanel('ov')" style="margin-left:4px">📌<span class="chat-pin-count" id="chat-pin-count-ov"></span></button>
+      <button class="chat-hdr-btn" title="Abrir IA geral da campanha" onclick="openCampaignAiFromChat()">🤖</button>
       <div class="chat-hdr-actions" id="chat-hdr-actions-ov" style="display:none">
         <button class="chat-hdr-btn" id="chat-call-btn-ov" title="Chamada de voz privada" onclick="_chatHdrCall(false)"><i data-lucide="phone" class="ct-icon-svg"></i></button>
         <button class="chat-hdr-btn" id="chat-video-btn-ov" title="Chamada de vídeo privada" onclick="_chatHdrCall(true)"><i data-lucide="video" class="ct-icon-svg"></i></button>
@@ -1676,33 +1679,96 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 <button id="ai-fab" onclick="toggleAiOverlay()" title="Assistente IA">
   🤖
 </button>
+<style id="ymm-campaign-ai-chat-style">
+.ai-mode-tabs{display:flex;gap:6px;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.07);flex-shrink:0}
+.ai-mode-tabs button{flex:1;padding:7px 5px;background:rgba(255,255,255,.035);border:1px solid rgba(120,140,255,.16);border-radius:7px;color:rgba(220,225,255,.7);font:600 .64rem "Share Tech Mono",monospace;cursor:pointer}
+.ai-mode-tabs button.active{background:rgba(120,140,255,.16);border-color:rgba(120,140,255,.5);color:#e8eaff}
+.ai-box.ai-campaign-mode .ai-private-control{display:none!important}
+.ai-campaign-panel{display:flex;flex:1;min-height:0;flex-direction:column}
+.ai-campaign-panel[hidden]{display:none!important}
+.ai-campaign-notice{margin:8px 10px 0;padding:8px 10px;border:1px solid rgba(255,190,90,.22);border-radius:7px;background:rgba(255,190,90,.06);color:rgba(255,225,170,.82);font: .62rem/1.45 "Share Tech Mono",monospace}
+.ai-campaign-toolbar{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:6px 10px;color:rgba(220,225,255,.55);font:.55rem "Share Tech Mono",monospace}
+.ai-campaign-toolbar button{padding:4px 7px;background:transparent;border:1px solid rgba(120,140,255,.2);border-radius:5px;color:inherit;font:inherit;cursor:pointer}
+.ai-campaign-key-manager[hidden]{display:none!important}
+.ai-campaign-key-manager{margin:0 10px 8px;padding:9px;border:1px solid rgba(120,140,255,.2);border-radius:8px;background:rgba(255,255,255,.025);font:.58rem "Share Tech Mono",monospace}
+.ai-campaign-key-note{margin:0 0 8px;color:rgba(220,225,255,.65);line-height:1.45}
+.ai-campaign-key-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:6px}
+.ai-campaign-key-form input{min-width:0;padding:7px;background:#171421;border:1px solid rgba(180,145,255,.25);border-radius:5px;color:#f5f0ff;font:inherit}
+.ai-campaign-key-form button,.ai-campaign-key-row button{padding:6px 8px;background:rgba(86,65,140,.4);border:1px solid rgba(180,145,255,.32);border-radius:5px;color:#f5f0ff;font:inherit;cursor:pointer}
+.ai-campaign-key-form button:disabled,.ai-campaign-key-row button:disabled{opacity:.55;cursor:wait}
+.ai-campaign-key-list{display:grid;gap:5px;margin-top:8px}
+.ai-campaign-key-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 7px;border:1px solid rgba(255,255,255,.07);border-radius:5px;color:rgba(230,230,245,.8)}
+.ai-campaign-key-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-campaign-key-row button{flex:0 0 auto;padding:4px 7px;border-color:rgba(255,100,100,.3);color:#ffc5c5}
+.ai-campaign-keys-status{margin-top:6px;color:rgba(220,225,255,.55);line-height:1.4}
+@media(max-width:520px){.ai-campaign-key-form{grid-template-columns:1fr}.ai-campaign-toolbar{flex-wrap:wrap}}
+.ai-campaign-feed{display:flex;flex:1;min-height:60px;flex-direction:column;gap:10px;overflow-y:auto;padding:10px}
+.ai-campaign-message{max-width:92%;padding:8px 10px;border:1px solid rgba(120,140,255,.18);border-radius:9px;background:rgba(255,255,255,.045);font-size:.77rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-campaign-message.user{align-self:flex-end;background:rgba(180,12,12,.16);border-color:rgba(210,40,40,.22)}
+.ai-campaign-message.assistant{align-self:flex-start}
+.ai-campaign-message-meta{margin-bottom:4px;color:rgba(190,200,230,.55);font:.5rem "Share Tech Mono",monospace}
+.ai-campaign-message-text{color:rgba(245,245,255,.9)}
+.ai-campaign-panel .ai-input-row{flex-shrink:0}
+.ai-campaign-panel .ai-text-inp{min-width:0}
+.ai-campaign-panel .ai-empty{flex:1}
+</style>
 <div id="ai-overlay">
   <div class="ai-box" id="ai-box">
     <div class="ai-header">
       <div class="ai-header-icon">🤖</div>
       <span class="ai-header-name" id="ai-header-name">Assistente IA</span>
-      <span class="ai-header-badge">PRIVADO</span>
-      <button class="ai-hdr-btn" title="Nova conversa" onclick="aiNewChat()">➕</button>
-      <button class="ai-hdr-btn" title="Histórico de conversas" onclick="toggleAiHistoryPanel()">📜</button>
-      <button class="ai-hdr-btn" title="Configurações da IA" onclick="openAiSettings()">⚙</button>
-      <button class="ai-hdr-btn" title="Excluir esta conversa" onclick="aiClearHistory()">🗑</button>
-      <button class="ai-hdr-btn" title="Fechar" onclick="toggleAiOverlay(false)">✕</button>
+      <span class="ai-header-badge" id="ai-mode-badge">PRIVADO</span>
+      <button class="ai-hdr-btn ai-private-control" id="ai-new-chat-btn" title="Nova conversa" onclick="aiNewChat()">➕</button>
+      <button class="ai-hdr-btn ai-private-control" id="ai-history-btn" title="Histórico de conversas" onclick="toggleAiHistoryPanel()">📜</button>
+      <button class="ai-hdr-btn ai-private-control" id="ai-settings-btn" title="Configurações da IA" onclick="openAiSettings()">⚙</button>
+      <button class="ai-hdr-btn ai-private-control" id="ai-delete-btn" title="Excluir esta conversa" onclick="aiClearHistory()">🗑</button>
+      <button class="ai-hdr-btn" title="Fechar" onclick="closeCampaignAiOverlay()">✕</button>
     </div>
-    <div class="ai-hist-panel" id="ai-hist-panel">
+    <div class="ai-mode-tabs" role="tablist" aria-label="Tipo de conversa com a IA">
+      <button type="button" class="active" id="ai-tab-private" role="tab" aria-selected="true" onclick="setAiMode('private')">Minha IA privada</button>
+      <button type="button" id="ai-tab-campaign" role="tab" aria-selected="false" onclick="setAiMode('campaign')">IA geral da campanha</button>
+    </div>
+    <div class="ai-hist-panel ai-private-control" id="ai-hist-panel">
       <button class="ai-hist-newbtn" onclick="aiNewChat()">➕ Nova conversa</button>
       <div class="ai-hist-list" id="ai-hist-list"></div>
     </div>
-    <div class="ai-feed" id="ai-feed">
+    <div class="ai-feed ai-private-control" id="ai-feed">
       <div class="ai-empty" id="ai-empty">
         <div class="ai-empty-icon">🤖</div>
         <div class="ai-empty-txt">Pergunte qualquer coisa — sobre o sistema Ymmaginitrix, sua ficha, regras de RPG em geral, ou qualquer curiosidade do mundo real. Essa conversa é só sua: ninguém mais da campanha vê.</div>
       </div>
     </div>
-    <div class="ai-typing" id="ai-typing" style="display:none">digitando<span class="ai-dots"><span>.</span><span>.</span><span>.</span></span></div>
-    <div class="ai-input-row">
+    <div class="ai-typing ai-private-control" id="ai-typing" style="display:none">digitando<span class="ai-dots"><span>.</span><span>.</span><span>.</span></span></div>
+    <div class="ai-input-row ai-private-control" id="ai-private-input-row">
       <textarea class="ai-text-inp" id="ai-inp" rows="1" placeholder="Pergunte algo à IA..." onkeydown="aiChatKeydown(event)" oninput="aiAutoGrow(this)"></textarea>
       <button class="ai-send-btn" id="ai-send-btn" onclick="sendAiChat()">➤</button>
     </div>
+    <section class="ai-campaign-panel" id="ai-campaign-panel" hidden aria-label="Chat geral da campanha com IA">
+      <div class="ai-campaign-notice">Chat compartilhado: perguntas e respostas ficam visíveis aos participantes e são enviadas ao Google Gemini para gerar respostas. Conversas privadas não são compartilhadas. Limite: 25 perguntas por conta e 100 por campanha ao dia.</div>
+      <div class="ai-campaign-toolbar">
+        <span id="ai-campaign-status" role="status">Conectando à campanha...</span>
+        <button type="button" onclick="refreshCampaignAi()">↻ Atualizar</button>
+        <button type="button" id="ai-campaign-key-manager-toggle" onclick="toggleCampaignAiKeyManager()" hidden>🔑 Gerenciar chaves</button>
+      </div>
+      <section class="ai-campaign-key-manager" id="ai-campaign-key-manager" hidden aria-label="Gerenciar chaves Gemini da campanha">
+        <p class="ai-campaign-key-note">Somente o mestre desta campanha pode gerenciar chaves. Elas são criptografadas no servidor e nunca mostradas aos participantes. As perguntas de todos consomem a cota e podem gerar cobrança no projeto Google associado à chave. Até 5 chaves; outra será tentada quando o Gemini informar que a cota da atual acabou. Chaves do mesmo projeto Google podem compartilhar a cota.</p>
+        <div class="ai-campaign-key-form">
+          <input id="ai-campaign-key-label" type="text" maxlength="40" autocomplete="off" placeholder="Nome (ex.: projeto secundário)" aria-label="Nome para identificar a chave">
+          <input id="ai-campaign-key-value" type="password" maxlength="512" autocomplete="off" spellcheck="false" placeholder="Cole uma chave da Gemini API" aria-label="Chave da Gemini API">
+          <button type="button" id="ai-campaign-key-add" onclick="addCampaignAiKey()">Adicionar</button>
+        </div>
+        <div class="ai-campaign-key-list" id="ai-campaign-key-list"></div>
+        <div class="ai-campaign-keys-status" id="ai-campaign-keys-status" role="status"></div>
+      </section>
+      <div class="ai-campaign-feed" id="ai-campaign-feed" role="log" aria-live="polite">
+        <div class="ai-empty"><div class="ai-empty-icon">👥</div><div class="ai-empty-txt">As perguntas enviadas ao chat geral da campanha aparecerão aqui para todos.</div></div>
+      </div>
+      <div class="ai-typing" id="ai-campaign-typing" style="display:none">IA respondendo<span class="ai-dots"><span>.</span><span>.</span><span>.</span></span></div>
+      <div class="ai-input-row">
+        <textarea class="ai-text-inp" id="ai-campaign-inp" rows="1" maxlength="4000" placeholder="Pergunte à IA da campanha... (visível para todos)" onkeydown="campaignAiKeydown(event)" oninput="aiAutoGrow(this)"></textarea>
+        <button class="ai-send-btn" id="ai-campaign-send-btn" onclick="sendCampaignAiMessage()">➤</button>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -1712,8 +1778,9 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     <button class="modal-close" onclick="closeModal('modal-ai-settings')">✕</button>
     <div class="modal-title"><i data-lucide="bot" style="width:18px;height:18px;vertical-align:-3px;margin-right:6px"></i>Configurar Assistente IA</div>
     <p style="font-size:.8rem;color:rgba(255,255,255,.6);line-height:1.5;margin:0 0 14px">
-      Esse chat com IA é 100% <b>local do seu navegador</b>: sua chave de API e o histórico ficam salvos só no seu aparelho, nunca passam pelo Firebase nem são vistos por mais ninguém da campanha (nem pelo mestre). Cada jogador/mestre precisa da própria chave.
+      Este chat privado guarda a chave e o histórico apenas no seu navegador; ninguém da campanha os vê. As mensagens enviadas ao provedor escolhido são processadas por esse provedor.
     </p>
+    <p style="font-size:.72rem;color:rgba(255,220,160,.8);line-height:1.45;margin:0 0 12px">O canal separado “IA geral da campanha” funciona sem chave pessoal, mas as mensagens enviadas nele são compartilhadas com os participantes e usam a chave protegida do servidor.</p>
     <div class="form-group"><label class="lbl">provedor</label>
       <select id="ai-cfg-provider" onchange="_aiUpdateModelOptions()">
         <option value="anthropic">Anthropic (Claude)</option>
@@ -3325,6 +3392,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       </div>
       <button id="sb-voice-output-toggle" type="button" aria-pressed="false">▶ Enviar voz processada ao OBS</button>
       <div id="sb-voice-output-status" class="ymm-voice-status" role="status" aria-live="polite">Selecione CABLE Input. No OBS, capture CABLE Output como entrada de áudio.</div>
+      <div class="ymm-voice-status">Depois de iniciar, o envio continua ao trocar de tela ou fechar o soundboard. Use o controle flutuante para parar; fechar ou recarregar esta página encerra a transmissão.</div>
     </div>
     <div class="ymm-voice-monitor">
       <div class="ymm-voice-heading">GRAVAÇÃO NO OBS SEM SE OUVIR</div>
@@ -4453,6 +4521,242 @@ import{get as getValue,onValue,runTransaction,set as setValue}from"https://www.g
 <script>!function(){var e={anthropic:[["claude-sonnet-5","Claude Sonnet (equilibrado, recomendado)"],["claude-opus-5","Claude Opus (mais forte, mais caro)"],["claude-haiku-4-5-20251001","Claude Haiku (mais rápido/barato)"],["custom","Outro (digitar manualmente)"]],openai:[["gpt-4o","GPT-4o (equilibrado, recomendado)"],["gpt-4o-mini","GPT-4o mini (mais rápido/barato)"],["custom","Outro (digitar manualmente)"]],gemini:[["gemini-3.7-flash","Gemini 3.7 Flash (equilibrado, recomendado)"],["gemini-3.1-pro","Gemini 3.1 Pro (mais forte, mais caro)"],["gemini-3.1-flash-lite","Gemini 3.1 Flash-Lite (mais rápido/barato)"],["custom","Outro (digitar manualmente)"]]};function t(){try{return JSON.parse(localStorage.getItem("ymm_ai_cfg")||"{}")}catch(e){return{}}}function a(){return"ymm_ai_convs_"+("undefined"!=typeof currentUser&&currentUser&&(currentUser.id||currentUser.username||currentUser.uid)||"anon")+"_"+(void 0!==window._activeCampanhaId&&window._activeCampanhaId||"geral")}function n(){return a()+"_active"}function o(){return"ymm_ai_hist_"+("undefined"!=typeof currentUser&&currentUser&&(currentUser.id||currentUser.username||currentUser.uid)||"anon")+"_"+(void 0!==window._activeCampanhaId&&window._activeCampanhaId||"geral")}function i(){return"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}function r(){var e;try{e=JSON.parse(localStorage.getItem(a())||"null")}catch(t){e=null}if(e&&Array.isArray(e))return e;var t=[];try{var n=JSON.parse(localStorage.getItem(o())||"[]");if(n&&n.length)t=[{id:i(),messages:n,createdAt:Date.now(),updatedAt:Date.now(),title:p(n),category:g(n)}],localStorage.removeItem(o())}catch(e){}return s(t),t}function s(e){var t=e.slice(-60).map(function(e){return Object.assign({},e,{messages:(e.messages||[]).slice(-30)})});localStorage.setItem(a(),JSON.stringify(t))}function c(){return localStorage.getItem(n())||""}function d(e){localStorage.setItem(n(),e)}function m(){var e=r(),t=c(),a=e.find(function(e){return e.id===t});return a||(e.length?a=e[e.length-1]:(a={id:i(),title:"Nova conversa",category:"Geral",messages:[],createdAt:Date.now(),updatedAt:Date.now()},e.push(a),s(e)),d(a.id)),a}function l(e){var t=r(),a=t.findIndex(function(t){return t.id===e.id});a>=0?t[a]=e:t.push(e),s(t)}window._aiUpdateModelOptions=function(t){var a=document.getElementById("ai-cfg-provider").value,n=document.getElementById("ai-cfg-model");if(n.innerHTML="",(e[a]||[]).forEach(function(e){var t=document.createElement("option");t.value=e[0],t.textContent=e[1],n.appendChild(t)}),t&&!(e[a]||[]).some(function(e){return e[0]===t})){var o=document.createElement("option");o.value=t,o.textContent=t+" (salvo)",n.insertBefore(o,n.firstChild)}},window.openAiSettings=function(){var a=t();document.getElementById("ai-cfg-provider").value=a.provider||"anthropic",window._aiUpdateModelOptions(a.model),document.getElementById("ai-cfg-model").value=a.model||e[a.provider||"anthropic"][0][0],document.getElementById("ai-cfg-key").value=a.key||"",document.getElementById("ai-cfg-sys").value=a.sys||"",openModal("modal-ai-settings")},window.saveAiSettings=function(){var e=document.getElementById("ai-cfg-provider").value,t=document.getElementById("ai-cfg-model").value;if("custom"!==t||(t=prompt("Digite o nome exato do modelo (veja a documentação do provedor):","")||"")){var a,n=document.getElementById("ai-cfg-key").value.trim(),o=document.getElementById("ai-cfg-sys").value.trim();if(n)a={provider:e,model:t,key:n,sys:o},localStorage.setItem("ymm_ai_cfg",JSON.stringify(a)),closeModal("modal-ai-settings"),showToast("Assistente IA configurado ✅","success");else showToast("Cole sua chave de API antes de salvar.","error")}else showToast("Modelo não definido.","error")};var u={"Regras & Sistema":["regra","sistema","dado","rolagem","rolar","dano","combate","pericia","perícia","atributo","mecânica","mecanica","ficha","teste","dificuldade","turno","iniciativa","magia","habilidade","ilusyma","d20","d60","xp","nível","nivel"],"Personagem & Narrativa":["personagem","backstory","história do","historia do","npc","enredo","trama","nome do","classe","raça","raca","origem","motivação","motivacao","diálogo","dialogo","cena","campanha","narrativa","plot","vilão","vilao"],"Mundo Real":["clima","ciência","ciencia","história real","historia real","matemática","matematica","geografia","notícia","noticia","receita","tradução","traducao","código","codigo","programação","programacao","filme","livro","música","musica","país","pais","curiosidade"]};function g(e){var t=(e||[]).filter(function(e){return"user"===e.role}).map(function(e){return e.content}).join(" ").toLowerCase();if(!t.trim())return"Geral";var a={},n=null,o=0;return Object.keys(u).forEach(function(e){var i=0;u[e].forEach(function(e){-1!==t.indexOf(e)&&i++}),a[e]=i,i>o&&(o=i,n=e)}),n||"Geral"}function p(e){var t=(e||[]).find(function(e){return"user"===e.role});if(!t)return"Nova conversa";var a=t.content.trim().replace(/\s+/g," ");return a.length>42?a.slice(0,42)+"…":a}function v(){var e=document.getElementById("ai-feed"),t=m(),a=t.messages||[],n=document.getElementById("ai-empty"),o=document.getElementById("ai-header-name");o&&(o.textContent=t.title&&a.length?t.title:"Assistente IA"),e.querySelectorAll(".ai-msg").forEach(function(e){e.remove()}),a.length?(n&&(n.style.display="none"),a.forEach(function(e){f(e.role,e.content)}),e.scrollTop=e.scrollHeight):n&&(n.style.display="flex")}function f(e,t){var a=document.getElementById("ai-feed"),n=document.createElement("div");return n.className="ai-msg "+("user"===e?"user":"error"===e?"error":"assistant"),n.textContent=t,a.appendChild(n),n}function h(){var e=document.getElementById("ai-hist-list");if(e){var t=r().slice().sort(function(e,t){return(t.updatedAt||0)-(e.updatedAt||0)}),a=c();if(e.innerHTML="",t.length){var n={},o=[];t.forEach(function(e){var t=e.category||"Geral";n[t]||(n[t]=[],o.push(t)),n[t].push(e)}),o.forEach(function(t){var o=document.createElement("div");o.className="ai-hist-cat",o.textContent=t+" ("+n[t].length+")",e.appendChild(o),n[t].forEach(function(t){var n=document.createElement("div");n.className="ai-hist-item"+(t.id===a?" active":"");var o=document.createElement("div");o.className="ai-hist-item-txt";var i=document.createElement("div");i.className="ai-hist-item-title",i.textContent=t.title||"Nova conversa";var r=document.createElement("div");r.className="ai-hist-item-meta";var s=(t.messages||[]).filter(function(e){return"user"===e.role}).length;r.textContent=function(e){try{var t=new Date(e),a=new Date;return t.toDateString()===a.toDateString()?t.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):t.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}catch(e){return""}}(t.updatedAt)+" · "+s+(1===s?" mensagem":" mensagens"),o.appendChild(i),o.appendChild(r);var c=document.createElement("button");c.className="ai-hist-item-del",c.title="Excluir conversa",c.textContent="🗑",c.onclick=function(e){e.stopPropagation(),aiDeleteConv(t.id)},n.appendChild(o),n.appendChild(c),n.onclick=function(){aiSelectConv(t.id)},e.appendChild(n)})})}else e.innerHTML='<div class="ai-hist-empty">Nenhuma conversa ainda.<br>Toque em "Nova conversa" pra começar.</div>'}}function y(e){var t=r().filter(function(t){return t.id!==e});if(s(t),c()===e){if(t.length)d(t.slice().sort(function(e,t){return(t.updatedAt||0)-(e.updatedAt||0)})[0].id);else localStorage.removeItem(n()),m();v()}h()}function w(e){var t="";try{var a=document.querySelector(".campanha-detail-nome, #camp-detail-nome");a&&(t=a.textContent.trim())}catch(e){}var n='Você é o assistente de IA privado embutido no Ymmaginitrix — Gerenciador de Campanhas, uma plataforma de RPG de mesa online. Você está conversando em particular com um jogador ou mestre, sem que ninguém mais da campanha veja essa conversa. Ajude com QUALQUER assunto que a pessoa perguntar: dúvidas sobre regras de RPG em geral, ideias de personagem/narrativa, e também curiosidades e informações do mundo real (ciência, história, cultura, o que for), do jeito que ela precisar pra não ter que sair do site. Sobre o sistema autoral "Ymmaginitrix — Mystery Adventure": se a pessoa perguntar algo específico das regras dele que você não tem certeza, seja honesto que não tem essa regra memorizada e sugira perguntar ao mestre da campanha, em vez de inventar uma regra. Seja direto, conciso e use markdown leve quando ajudar a clareza.'+(t?" Campanha atual: "+t+".":"");return e?n+"\n\nInstruções adicionais do usuário: "+e:n}window.toggleAiOverlay=function(e,t){var a=document.getElementById("ai-overlay"),n="boolean"==typeof e?e:!a.classList.contains("open");t=t||0,n&&!window._activeCampanhaId&&t<10?setTimeout(function(){toggleAiOverlay(e,t+1)},150):(a.classList.toggle("open",n),n?(v(),setTimeout(function(){var e=document.getElementById("ai-inp");e&&e.focus()},60)):toggleAiHistoryPanel(!1))},window.toggleAiHistoryPanel=function(e){var t=document.getElementById("ai-hist-panel");if(t){var a="boolean"==typeof e?e:!t.classList.contains("open");t.classList.toggle("open",a),a&&h()}},window.aiSelectConv=function(e){d(e),toggleAiHistoryPanel(!1),v()},window.aiNewChat=function(){var e=r(),t={id:i(),title:"Nova conversa",category:"Geral",messages:[],createdAt:Date.now(),updatedAt:Date.now()};e.push(t),s(e),d(t.id),toggleAiHistoryPanel(!1),v(),setTimeout(function(){var e=document.getElementById("ai-inp");e&&e.focus()},60)},window.aiDeleteConv=function(e){confirm("Excluir essa conversa? Isso não afeta ninguém além de você.")&&y(e)},window.aiClearHistory=function(){confirm("Excluir esta conversa com a IA? Isso não afeta ninguém além de você.")&&y(c())},window.aiAutoGrow=function(e){e.style.height="auto",e.style.height=Math.min(e.scrollHeight,120)+"px"},window.aiChatKeydown=function(e){"Enter"!==e.key||e.shiftKey||(e.preventDefault(),sendAiChat())},window.sendAiChat=async function(){var e=document.getElementById("ai-inp"),a=e.value.trim();if(a){var n=t();if(!n.key)return showToast("Configure sua chave de API primeiro (⚙).","error"),void openAiSettings();var o=document.getElementById("ai-empty");o&&(o.style.display="none");var i=document.getElementById("ai-feed");f("user",a),i.scrollTop=i.scrollHeight;var s=m();s.messages.push({role:"user",content:a}),s.updatedAt=Date.now(),s.title&&"Nova conversa"!==s.title||(s.title=p(s.messages)),s.category=g(s.messages),l(s);var c=document.getElementById("ai-header-name");c&&(c.textContent=s.title),e.value="",aiAutoGrow(e);var d=document.getElementById("ai-send-btn");d.disabled=!0,document.getElementById("ai-typing").style.display="block";try{var u="openai"===n.provider?await async function(e,t){var a=[{role:"system",content:w(e.sys)}].concat(t.map(function(e){return{role:e.role,content:e.content}})),n=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"content-type":"application/json",Authorization:"Bearer "+e.key},body:JSON.stringify({model:e.model,messages:a})}),o=await n.json();if(!n.ok)throw new Error(o&&o.error&&o.error.message||"Erro HTTP "+n.status);return(o.choices&&o.choices[0]&&o.choices[0].message&&o.choices[0].message.content||"(resposta vazia)").trim()}(n,s.messages):"gemini"===n.provider?await async function(e,t){var a=t.map(function(e){return{role:"assistant"===e.role?"model":"user",parts:[{text:e.content}]}}),n="https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(e.model)+":generateContent?key="+encodeURIComponent(e.key),o=await fetch(n,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({contents:a,systemInstruction:{parts:[{text:w(e.sys)}]}})}),i=await o.json();if(!o.ok)throw new Error(i&&i.error&&i.error.message||"Erro HTTP "+o.status);var r=i.candidates&&i.candidates[0];return(r&&r.content&&r.content.parts||[]).map(function(e){return e.text||""}).join("\n").trim()||"(resposta vazia)"}(n,s.messages):await async function(e,t){var a=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":e.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:e.model,max_tokens:1024,system:w(e.sys),messages:t.map(function(e){return{role:e.role,content:e.content}})})}),n=await a.json();if(!a.ok)throw new Error(n&&n.error&&n.error.message||"Erro HTTP "+a.status);return(n.content||[]).filter(function(e){return"text"===e.type}).map(function(e){return e.text}).join("\n").trim()||"(resposta vazia)"}(n,s.messages);f("assistant",u),(s=r().find(function(e){return e.id===s.id})||s).messages.push({role:"assistant",content:u}),s.updatedAt=Date.now(),s.category=g(s.messages),l(s)}catch(e){f("error","⚠ "+(e&&e.message?e.message:"Falha ao falar com a IA. Confira sua chave/modelo nas configs (⚙)."))}finally{d.disabled=!1,document.getElementById("ai-typing").style.display="none",i.scrollTop=i.scrollHeight}}}}();
 </script>
 
+<script>
+(function(){
+  "use strict";
+  var mode="private",currentCampaignId="",lastJoinAt=0,loading=false,sending=false,nextRetryAt=0,canManageKeys=false,keyActionsBusy=false;
+  function campaignId(){return window._activeCampanhaId?String(window._activeCampanhaId):""}
+  function status(text){var element=document.getElementById("ai-campaign-status");if(element)element.textContent=text}
+  function setKeyManagerAccess(allowed){
+    canManageKeys=!!allowed;
+    var button=document.getElementById("ai-campaign-key-manager-toggle");
+    var panel=document.getElementById("ai-campaign-key-manager");
+    if(button)button.hidden=!canManageKeys;
+    if(!canManageKeys&&panel)panel.hidden=true;
+  }
+  function showError(text){
+    var feed=document.getElementById("ai-campaign-feed");if(!feed)return;
+    var message=document.createElement("div");message.className="ai-msg error";message.textContent=text;feed.appendChild(message);feed.scrollTop=feed.scrollHeight;
+  }
+  function renderMessages(messages){
+    var feed=document.getElementById("ai-campaign-feed");if(!feed)return;
+    feed.textContent="";
+    if(!messages.length){
+      var empty=document.createElement("div");empty.className="ai-empty";
+      var icon=document.createElement("div");icon.className="ai-empty-icon";icon.textContent="👥";
+      var hint=document.createElement("div");hint.className="ai-empty-txt";hint.textContent="As perguntas enviadas ao chat geral da campanha aparecerão aqui para todos.";
+      empty.appendChild(icon);empty.appendChild(hint);feed.appendChild(empty);return;
+    }
+    messages.forEach(function(item){
+      var message=document.createElement("article");message.className="ai-campaign-message "+(item.role==="user"?"user":"assistant");
+      var meta=document.createElement("div");meta.className="ai-campaign-message-meta";
+      var date=item.createdAt?new Date(item.createdAt):null;
+      meta.textContent=(item.role==="user"?(item.authorName||"Jogador"):"IA da campanha")+(date&&!isNaN(date.getTime())?" · "+date.toLocaleString("pt-BR",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}):"");
+      var text=document.createElement("div");text.className="ai-campaign-message-text";text.textContent=String(item.text||"");
+      message.appendChild(meta);message.appendChild(text);feed.appendChild(message);
+    });
+    feed.scrollTop=feed.scrollHeight;
+  }
+  async function refresh(forceJoin){
+    if(loading||mode!=="campaign")return;
+    var id=campaignId();
+    if(!id){status("Selecione uma campanha para abrir o chat compartilhado.");return}
+    if(Date.now()<nextRetryAt)return;
+    if(typeof window._ymmCampaignAiRequest!=="function"){status("O servidor da IA ainda não está disponível. Publique a função do Firebase.");return}
+    loading=true;status("Carregando o chat da campanha...");
+    try{
+      if(forceJoin||currentCampaignId!==id||Date.now()-lastJoinAt>180000){
+        if(currentCampaignId!==id)setKeyManagerAccess(false);
+        var joined=await window._ymmCampaignAiRequest({action:"join",campaignId:id});
+        currentCampaignId=id;lastJoinAt=Date.now();
+        setKeyManagerAccess(!!(joined&&joined.canManageKeys));
+      }
+      var result=await window._ymmCampaignAiRequest({action:"list",campaignId:id});
+      if(id!==campaignId())return;
+      renderMessages(Array.isArray(result.messages)?result.messages:[]);
+      status("Chat compartilhado · atualiza automaticamente");
+      nextRetryAt=0;
+    }catch(error){
+      console.error("[IA da campanha] Não foi possível atualizar o chat:",error);
+      status(error&&error.message?error.message:"Não foi possível acessar a IA da campanha.");
+      nextRetryAt=Date.now()+30000;
+    }finally{loading=false}
+  }
+  function renderCampaignAiKeys(keys){
+    var list=document.getElementById("ai-campaign-key-list");
+    if(!list)return;
+    list.textContent="";
+    if(!keys.length){
+      var empty=document.createElement("div");empty.className="ai-campaign-key-note";empty.textContent="Nenhuma chave cadastrada.";
+      list.appendChild(empty);return;
+    }
+    keys.forEach(function(key){
+      var row=document.createElement("div");row.className="ai-campaign-key-row";
+      var label=document.createElement("span");
+      label.textContent=String(key.label||"Chave Gemini")+" · ••••"+String(key.lastFour||"")+(key.active?" · usada primeiro":"");
+      var remove=document.createElement("button");remove.type="button";remove.textContent="Remover";remove.disabled=keyActionsBusy;
+      remove.setAttribute("aria-label","Remover "+String(key.label||"chave Gemini"));
+      remove.addEventListener("click",function(){window.removeCampaignAiKey(key.id)});
+      row.appendChild(label);row.appendChild(remove);list.appendChild(row);
+    });
+  }
+  window.refreshCampaignAiKeys=async function(){
+    if(!canManageKeys||typeof window._ymmCampaignAiRequest!=="function")return;
+    var keysStatus=document.getElementById("ai-campaign-keys-status");
+    if(keysStatus)keysStatus.textContent="Carregando chaves...";
+    try{
+      var result=await window._ymmCampaignAiRequest({action:"listKeys",campaignId:campaignId()});
+      var keys=Array.isArray(result.keys)?result.keys:[];
+      renderCampaignAiKeys(keys);
+      var button=document.getElementById("ai-campaign-key-manager-toggle");
+      if(button)button.textContent="🔑 Gerenciar chaves ("+keys.length+"/5)";
+      var addButton=document.getElementById("ai-campaign-key-add");
+      if(addButton)addButton.disabled=keys.length>=5||keyActionsBusy;
+      if(keysStatus)keysStatus.textContent=keys.length?"As chaves completas não são exibidas.":"Adicione pelo menos uma chave para ativar a IA desta campanha.";
+    }catch(error){
+      if(keysStatus)keysStatus.textContent=error&&error.message?error.message:"Não foi possível carregar as chaves.";
+    }
+  };
+  window.toggleCampaignAiKeyManager=function(){
+    if(!canManageKeys)return;
+    var panel=document.getElementById("ai-campaign-key-manager");
+    if(!panel)return;
+    panel.hidden=!panel.hidden;
+    if(!panel.hidden)window.refreshCampaignAiKeys();
+    else{
+      var keyInput=document.getElementById("ai-campaign-key-value");
+      if(keyInput)keyInput.value="";
+    }
+  };
+  window.closeCampaignAiOverlay=function(){
+    var keyInput=document.getElementById("ai-campaign-key-value");
+    var labelInput=document.getElementById("ai-campaign-key-label");
+    var manager=document.getElementById("ai-campaign-key-manager");
+    if(keyInput)keyInput.value="";
+    if(labelInput)labelInput.value="";
+    if(manager)manager.hidden=true;
+    if(typeof window.toggleAiOverlay==="function")window.toggleAiOverlay(false);
+  };
+  window.addCampaignAiKey=async function(){
+    if(!canManageKeys||keyActionsBusy)return;
+    var keyInput=document.getElementById("ai-campaign-key-value");
+    var labelInput=document.getElementById("ai-campaign-key-label");
+    var button=document.getElementById("ai-campaign-key-add");
+    var key=keyInput&&keyInput.value.trim();
+    if(!key){var statusNode=document.getElementById("ai-campaign-keys-status");if(statusNode)statusNode.textContent="Cole a chave da Gemini API antes de adicionar.";return}
+    keyActionsBusy=true;if(button)button.disabled=true;
+    var keyStatus=document.getElementById("ai-campaign-keys-status");if(keyStatus)keyStatus.textContent="Criptografando e salvando a chave...";
+    try{
+      await window._ymmCampaignAiRequest({
+        action:"addKey",
+        campaignId:campaignId(),
+        apiKey:key,
+        label:labelInput&&labelInput.value||""
+      });
+      if(keyInput)keyInput.value="";
+      if(labelInput)labelInput.value="";
+      if(keyStatus)keyStatus.textContent="Chave adicionada. O valor completo não será mostrado novamente.";
+    }catch(error){
+      if(keyStatus)keyStatus.textContent=error&&error.message?error.message:"Não foi possível salvar a chave.";
+    }finally{
+      keyActionsBusy=false;if(button)button.disabled=false;
+      await window.refreshCampaignAiKeys();
+    }
+  };
+  window.removeCampaignAiKey=async function(keyId){
+    if(!canManageKeys||keyActionsBusy||!window.confirm("Remover esta chave da campanha?"))return;
+    keyActionsBusy=true;
+    var keyStatus=document.getElementById("ai-campaign-keys-status");
+    if(keyStatus)keyStatus.textContent="Removendo chave...";
+    try{
+      await window._ymmCampaignAiRequest({action:"removeKey",campaignId:campaignId(),keyId:keyId});
+      if(keyStatus)keyStatus.textContent="Chave removida.";
+    }catch(error){
+      if(keyStatus)keyStatus.textContent=error&&error.message?error.message:"Não foi possível remover a chave.";
+    }finally{
+      keyActionsBusy=false;
+      await window.refreshCampaignAiKeys();
+    }
+  };
+  window.setAiMode=function(value){
+    mode=value==="campaign"?"campaign":"private";
+    var box=document.getElementById("ai-box"),panel=document.getElementById("ai-campaign-panel");
+    var badge=document.getElementById("ai-mode-badge"),header=document.getElementById("ai-header-name");
+    var privateTab=document.getElementById("ai-tab-private"),campaignTab=document.getElementById("ai-tab-campaign");
+    if(box)box.classList.toggle("ai-campaign-mode",mode==="campaign");
+    if(panel)panel.hidden=mode!=="campaign";
+    if(badge)badge.textContent=mode==="campaign"?"COMPARTILHADO":"PRIVADO";
+    if(header)header.textContent=mode==="campaign"?"IA da campanha":"Minha IA privada";
+    if(privateTab){privateTab.classList.toggle("active",mode==="private");privateTab.setAttribute("aria-selected",mode==="private"?"true":"false")}
+    if(campaignTab){campaignTab.classList.toggle("active",mode==="campaign");campaignTab.setAttribute("aria-selected",mode==="campaign"?"true":"false")}
+    if(mode==="campaign"){
+      if(typeof window.toggleAiHistoryPanel==="function")window.toggleAiHistoryPanel(false);
+      refresh(false);setTimeout(function(){var input=document.getElementById("ai-campaign-inp");if(input)input.focus()},30);
+    }else{
+      var keyInput=document.getElementById("ai-campaign-key-value"),keyManager=document.getElementById("ai-campaign-key-manager");
+      if(keyInput)keyInput.value="";
+      if(keyManager)keyManager.hidden=true;
+      try{
+        var activeKey="ymm_ai_convs_"+((window.currentUser&&(window.currentUser.id||window.currentUser.username||window.currentUser.uid)||"anon"))+"_"+(campaignId()||"geral")+"_active";
+        if(typeof window.aiSelectConv==="function")window.aiSelectConv(localStorage.getItem(activeKey)||"");
+      }catch(error){console.warn("[IA privada] Não foi possível restaurar a conversa selecionada:",error)}
+      setTimeout(function(){var input=document.getElementById("ai-inp");if(input)input.focus()},30);
+    }
+  };
+  window.openCampaignAiFromChat=function(){
+    if(typeof window.toggleAiOverlay==="function")window.toggleAiOverlay(true);
+    window.setAiMode("campaign");
+  };
+  window.refreshCampaignAi=function(){nextRetryAt=0;refresh(true)};
+  window.campaignAiKeydown=function(event){
+    if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();window.sendCampaignAiMessage()}
+  };
+  window.sendCampaignAiMessage=async function(){
+    var input=document.getElementById("ai-campaign-inp"),button=document.getElementById("ai-campaign-send-btn");
+    var text=input&&input.value.trim(),id=campaignId();
+    if(!text)return;
+    if(!id){status("Selecione uma campanha antes de enviar.");return}
+    if(typeof window._ymmCampaignAiRequest!=="function"){status("O servidor da IA ainda não está disponível. Publique a função do Firebase.");return}
+    if(sending)return;
+    sending=true;if(button)button.disabled=true;
+    var typing=document.getElementById("ai-campaign-typing");if(typing)typing.style.display="block";
+    status("Enviando pergunta à IA da campanha...");
+    try{
+      await window._ymmCampaignAiRequest({action:"send",campaignId:id,prompt:text});
+      if(input)input.value="";
+      lastJoinAt=Date.now();currentCampaignId=id;nextRetryAt=0;
+      await refresh(false);
+    }catch(error){
+      console.error("[IA da campanha] Falha ao enviar pergunta:",error);
+      status(error&&error.message?error.message:"Não foi possível enviar a pergunta.");
+      showError("Não foi possível obter resposta da IA: "+(error&&error.message?error.message:"erro desconhecido"));
+    }finally{
+      sending=false;if(button)button.disabled=false;if(typing)typing.style.display="none";
+    }
+  };
+  setInterval(function(){
+    var overlay=document.getElementById("ai-overlay");
+    if(mode==="campaign"&&overlay&&overlay.classList.contains("open"))refresh(false);
+  },15000);
+})();
+</script>
+<script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-functions.js";
+try {
+  const functions = getFunctions(getApp(), "us-central1");
+  const campaignAi = httpsCallable(functions, "campaignAi");
+  window._ymmCampaignAiRequest = async function(data) {
+    const response = await campaignAi(data);
+    return response.data;
+  };
+} catch (error) {
+  console.error("[IA da campanha] Não foi possível inicializar o Firebase Functions:", error);
+  window._ymmCampaignAiRequest = async function() {
+    throw new Error("Não foi possível conectar ao serviço da IA da campanha.");
+  };
+}
+</script>
 
 <script>
 (function(){var p=null,T="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",G="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js";
@@ -12045,9 +12349,17 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
 .ymm-voice-output-row button,.ymm-voice-output>button{padding:7px;background:rgba(86,65,140,.4);border:1px solid rgba(180,145,255,.32);border-radius:5px;color:#f5f0ff;font:inherit;cursor:pointer}
 .ymm-voice-output>button{width:100%;margin-top:7px}
 .ymm-voice-output button:disabled{opacity:.55;cursor:wait}
+.ymm-obs-transmit-widget{position:fixed;left:14px;bottom:14px;z-index:2147482000;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 28px);padding:9px 11px;border:1px solid rgba(255,100,100,.42);border-radius:10px;background:rgba(22,16,24,.96);box-shadow:0 6px 24px rgba(0,0,0,.5);color:#ffeaea;font:.58rem 'Share Tech Mono',monospace}
+.ymm-obs-transmit-widget[hidden]{display:none!important}
+.ymm-obs-transmit-indicator{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#ff5252;box-shadow:0 0 10px rgba(255,70,70,.85);animation:ymmObsTransmitPulse 1.4s ease-in-out infinite}
+.ymm-obs-transmit-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ymm-obs-transmit-stop{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(255,100,100,.5);border-radius:6px;background:rgba(180,35,45,.28);color:#fff;font:inherit;cursor:pointer}
+.ymm-obs-transmit-stop:disabled{opacity:.6;cursor:wait}
+@keyframes ymmObsTransmitPulse{50%{opacity:.42}}
 .ymm-voice-monitor{margin-top:10px;padding:8px;background:rgba(255,255,255,.025);border:1px solid rgba(180,145,255,.16);border-radius:8px}
 .ymm-voice-status{margin-top:8px}
 @media(max-width:600px){.ymm-preset-toolbar{grid-template-columns:1fr}.ymm-preset-grid{max-height:22vh}.ymm-voice-levels{grid-template-columns:1fr}}
+@media(max-width:600px){.ymm-obs-transmit-widget{left:8px;bottom:68px;max-width:calc(100vw - 16px)}}
 #soundboard-panel.ymm-soundpad-wide{width:min(560px,calc(100vw - 24px))!important;max-height:88vh!important}
 #soundboard-panel.ymm-soundpad-wide .ymm-soundpad-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:70vh}
 #soundboard-panel.ymm-soundpad-compact{width:min(310px,calc(100vw - 24px))!important}
@@ -12446,6 +12758,21 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     if(button){button.textContent=voiceOutput.active?"■ Parar envio ao OBS":"▶ Enviar voz processada ao OBS";button.setAttribute("aria-pressed",voiceOutput.active?"true":"false");button.disabled=voiceOutput.starting}
     if(select)select.disabled=voiceOutput.active||voiceOutput.starting;
     if(refresh)refresh.disabled=voiceOutput.active||voiceOutput.starting;
+    var widget=document.getElementById("ymm-obs-transmit-widget");
+    if(widget){
+      widget.hidden=!voiceOutput.active&&!voiceOutput.starting;
+      var label=widget.querySelector(".ymm-obs-transmit-label"),stop=widget.querySelector(".ymm-obs-transmit-stop");
+      if(label)label.textContent=voiceOutput.starting?"Conectando microfone ao OBS...":"Voz sendo enviada ao OBS";
+      if(stop){stop.textContent=voiceOutput.starting?"Cancelar":"Parar envio";stop.disabled=false}
+    }
+  }
+  function ensureVoiceOutputWidget(){
+    if(document.getElementById("ymm-obs-transmit-widget"))return;
+    var widget=document.createElement("div");widget.id="ymm-obs-transmit-widget";widget.className="ymm-obs-transmit-widget";widget.hidden=true;widget.setAttribute("role","status");widget.setAttribute("aria-live","polite");
+    var indicator=document.createElement("span");indicator.className="ymm-obs-transmit-indicator";indicator.setAttribute("aria-hidden","true");
+    var label=document.createElement("span");label.className="ymm-obs-transmit-label";label.textContent="Voz sendo enviada ao OBS";
+    var stop=document.createElement("button");stop.type="button";stop.className="ymm-obs-transmit-stop";stop.textContent="Parar envio";stop.setAttribute("aria-label","Parar envio de voz ao OBS");stop.addEventListener("click",function(){stopVoiceOutput()});
+    widget.appendChild(indicator);widget.appendChild(label);widget.appendChild(stop);document.body.appendChild(widget);
   }
   function clearVoiceOutputGraph(){
     if(!voiceOutput.graph)return;
@@ -12519,6 +12846,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     var button=document.getElementById("sb-voice-output-toggle"),refresh=document.getElementById("sb-voice-output-refresh");
     if(button)button.addEventListener("click",startVoiceOutput);
     if(refresh)refresh.addEventListener("click",populateVoiceOutputDevices);
+    ensureVoiceOutputWidget();
     populateVoiceOutputDevices();
     updateVoiceOutputStatus();
   }
@@ -12598,7 +12926,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     }
     var panel=document.getElementById("soundboard-panel");
     if(panel){
-      var panelObserver=new MutationObserver(function(){if(!panel.classList.contains("visible")){if(voicePreview.active||voicePreview.starting)stopVoicePreview();if(voiceOutput.active||voiceOutput.starting)stopVoiceOutput("Envio ao OBS encerrado ao fechar o painel.")}});
+      var panelObserver=new MutationObserver(function(){if(!panel.classList.contains("visible")&&(voicePreview.active||voicePreview.starting))stopVoicePreview()});
       panelObserver.observe(panel,{attributes:true,attributeFilter:["class"]});
     }
     window.renderSoundboard();
