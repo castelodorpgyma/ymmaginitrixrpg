@@ -1,762 +1,489 @@
-"use strict";
+import { importX509, jwtVerify } from "jose";
 
-const crypto = require("node:crypto");
-const { getApps, initializeApp } = require("firebase-admin/app");
-const { getDatabase } = require("firebase-admin/database");
-const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
-const { defineSecret, defineString } = require("firebase-functions/params");
-const { campaignAccess, isCampaignOwner } = require("./lib/campaign-access");
-const { findExistingTopicId, parseAiResponse } = require("./lib/campaign-ai-topics");
-const {
-  createAuthorizationUrl,
-  createPkcePair,
-  exchangeAuthorizationCode,
-  listTools: listSunoTools,
-  refreshAccessToken,
-  registerOAuthClient,
-  revokeRefreshToken
-} = require("./lib/suno-mcp");
-const {
-  decryptApiKey,
-  encryptApiKey,
-  isQuotaExceeded,
-  maxCampaignKeys,
-  orderKeysForFallback,
-  parseEncryptionKey
-} = require("./lib/campaign-keyring");
+const OAUTH_BASE = "https://studio-api-prod.suno.com/api/v2/external/oauth";
+const MCP_URL = "https://api.suno.com/mcp";
+const MCP_RESOURCE = "https://api.suno.com/mcp";
+const SCOPES = ["api:v0", "generate_music", "credits:spend", "profile:read", "offline_access"];
+const FIREBASE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
 
-if (!getApps().length) {
-  initializeApp({ databaseURL: "https://ymaginity-rpg-default-rtdb.firebaseio.com" });
+let firebaseCerts;
+let firebaseCertsExpiresAt = 0;
+
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-const keyEncryptionSecret = defineSecret("CAMPAIGN_KEYS_ENCRYPTION_KEY");
-const modelName = defineString("GEMINI_MODEL", { default: "gemini-4-hydrogen" });
-const database = getDatabase();
-const membershipTtlMs = 10 * 60 * 1000;
-const dailyRequestLimit = 25;
-const dailyCampaignRequestLimit = 100;
-const sunoOAuthRedirectUri = "https://us-central1-ymaginity-rpg.cloudfunctions.net/campaignSunoOAuthCallback";
-
-function requireCampaignId(value) {
-  const campaignId = String(value || "").trim();
-  if (!/^[A-Za-z0-9_-]{1,80}$/.test(campaignId)) {
-    throw new HttpsError("invalid-argument", "Campanha inválida.");
-  }
-  return campaignId;
-}
-
-async function getCampaignAccess(uid, campaignId, authName) {
-  const results = await Promise.all([
-    database.ref("sharedData").get(),
-    database.ref("users/" + uid).get(),
-    database.ref("globalCampaigns/" + campaignId + "/roleMetadata").get()
-  ]);
-  const sharedData = results[0].val() || {};
-  const profile = results[1].val() || {};
-  const username = String(profile.username || authName || "");
-  const roleMetadata = results[2].val() || {};
-  const result = campaignAccess({
-    uid: uid,
-    username: username,
-    campaignId: campaignId,
-    sharedData: sharedData,
-    roleMetadata: roleMetadata
+function base64UrlToBytes(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, function(character) {
+    return character.charCodeAt(0);
   });
-  if (!result.allowed) {
-    throw new HttpsError("permission-denied", "Sua conta não está vinculada a esta campanha.");
-  }
-  return { campaign: result.campaign, username: username, roleMetadata: roleMetadata };
 }
 
-async function assertCampaignOwner(uid, campaignId, authName) {
-  const access = await getCampaignAccess(uid, campaignId, authName);
-  if (!isCampaignOwner(access.campaign, uid)) {
-    throw new HttpsError("permission-denied", "Somente o mestre dono da campanha pode gerenciar as chaves da IA.");
-  }
-  return access;
+function base64ToBytes(value) {
+  const binary = atob(String(value || "").trim());
+  return Uint8Array.from(binary, function(character) {
+    return character.charCodeAt(0);
+  });
 }
 
-function containsUid(values, uid) {
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function randomBase64Url(bytesLength) {
+  const bytes = new Uint8Array(bytesLength);
+  crypto.getRandomValues(bytes);
+  return bytesToBase64Url(bytes);
+}
+
+async function sha256Base64Url(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+async function getFirebaseCerts() {
+  if (firebaseCerts && firebaseCertsExpiresAt > Date.now() + 60000) return firebaseCerts;
+  const response = await fetch(FIREBASE_CERTS_URL);
+  if (!response.ok) throw new Error("Não foi possível validar a sessão Firebase.");
+  const cacheControl = response.headers.get("cache-control") || "";
+  const maxAge = Number((cacheControl.match(/max-age=(\d+)/) || [])[1]) || 3600;
+  firebaseCerts = await response.json();
+  firebaseCertsExpiresAt = Date.now() + maxAge * 1000;
+  return firebaseCerts;
+}
+
+async function verifyFirebaseToken(token, projectId) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) throw new Error("Sessão Firebase inválida.");
+  const header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(parts[0])));
+  if (header.alg !== "RS256" || !header.kid) throw new Error("Sessão Firebase inválida.");
+  const certs = await getFirebaseCerts();
+  const certificate = certs[header.kid];
+  if (!certificate) throw new Error("Sessão Firebase inválida.");
+  const key = await importX509(certificate, "RS256");
+  const result = await jwtVerify(token, key, {
+    issuer: "https://securetoken.google.com/" + projectId,
+    audience: projectId
+  });
+  if (!result.payload.sub) throw new Error("Sessão Firebase inválida.");
+  return result.payload;
+}
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = env.ALLOWED_ORIGIN || "*";
+  return {
+    "Access-Control-Allow-Origin": allowed === "*" ? "*" : origin === allowed ? origin : "null",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Content-Type": "application/json; charset=utf-8"
+  };
+}
+
+function jsonResponse(request, env, body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: corsHeaders(request, env)
+  });
+}
+
+function errorResponse(request, env, error, status = 400) {
+  console.error("[campaignSuno]", error && error.message);
+  return jsonResponse(request, env, {
+    error: error && error.message ? error.message : "Não foi possível concluir a operação.",
+    code: status >= 500 ? "internal" : "bad-request"
+  }, status);
+}
+
+async function firebaseGet(env, token, path) {
+  const base = env.FIREBASE_DATABASE_URL.replace(/\/$/, "");
+  const url = new URL(base + "/" + path + ".json");
+  url.searchParams.set("auth", token);
+  const response = await fetch(url.toString());
+  if (!response.ok) throw new Error("Não foi possível consultar a campanha no Firebase.");
+  return response.json();
+}
+
+function hasId(values, uid) {
   return Array.isArray(values) && values.some(function(value) {
     return String(value) === String(uid);
   });
 }
 
-function isCampaignSunoManager(access, uid) {
-  if (isCampaignOwner(access.campaign, uid)) return true;
+function isOwner(campaign, uid) {
+  return !!(campaign && String(campaign.mestreId || "") === String(uid));
+}
+
+async function getCampaignAccess(env, token, claims, campaignId) {
+  const [sharedData, profile, roleMetadata] = await Promise.all([
+    firebaseGet(env, token, "sharedData"),
+    firebaseGet(env, token, "users/" + encodeURIComponent(claims.sub)),
+    firebaseGet(env, token, "globalCampaigns/" + encodeURIComponent(campaignId) + "/roleMetadata")
+  ]);
+  const campaigns = Array.isArray(sharedData && sharedData.campanhas) ? sharedData.campanhas : [];
+  const campaign = campaigns.find(function(item) {
+    return item && String(item.id) === campaignId;
+  });
+  if (!campaign) throw Object.assign(new Error("Campanha inválida."), { status: 404 });
+  const username = String(profile && profile.username || claims.name || "").trim().toLowerCase();
+  const banned = [].concat(
+    Array.isArray(campaign.banidos) ? campaign.banidos : [],
+    Array.isArray(roleMetadata && roleMetadata.banidos) ? roleMetadata.banidos : []
+  );
+  if (username && banned.some(function(value) {
+    return String(value).trim().toLowerCase() === username;
+  })) throw Object.assign(new Error("Sua conta está bloqueada nesta campanha."), { status: 403 });
+
+  const players = Array.isArray(sharedData && sharedData.players) ? sharedData.players : [];
+  const allowed = isOwner(campaign, claims.sub) ||
+    hasId(campaign.coMestres, claims.sub) ||
+    hasId(campaign.ajudantes, claims.sub) ||
+    hasId(campaign.membros, claims.sub) ||
+    hasId(roleMetadata && roleMetadata.coMestres, claims.sub) ||
+    hasId(roleMetadata && roleMetadata.ajudantes, claims.sub) ||
+    players.some(function(sheet) {
+      return sheet && String(sheet.campanha || "") === campaignId &&
+        String(sheet.ownerId || "") === String(claims.sub);
+    });
+  if (!allowed) throw Object.assign(new Error("Sua conta não está vinculada a esta campanha."), { status: 403 });
+  return {
+    campaign,
+    roleMetadata: roleMetadata || {},
+    username: String(profile && profile.username || claims.name || "Membro").slice(0, 80)
+  };
+}
+
+function isManager(access, uid) {
+  if (isOwner(access.campaign, uid)) return true;
   const campaign = access.campaign || {};
   const roles = access.roleMetadata || {};
-  return containsUid(campaign.coMestres, uid) ||
-    containsUid(campaign.ajudantes, uid) ||
-    containsUid(roles.coMestres, uid) ||
-    containsUid(roles.ajudantes, uid);
+  return hasId(campaign.coMestres, uid) ||
+    hasId(campaign.ajudantes, uid) ||
+    hasId(roles.coMestres, uid) ||
+    hasId(roles.ajudantes, uid);
 }
 
-async function assertCampaignSunoManager(uid, campaignId, authName) {
-  const access = await getCampaignAccess(uid, campaignId, authName);
-  if (!isCampaignSunoManager(access, uid)) {
-    throw new HttpsError("permission-denied", "Somente o dono, os subdonos ou os ajudantes da campanha podem conectar uma conta Suno.");
+async function importEncryptionKey(secret) {
+  const encoded = String(secret || "").trim();
+  const bytes = base64ToBytes(encoded);
+  if (bytes.length !== 32 || bytesToBase64(bytes) !== encoded) {
+    throw new Error("A chave de criptografia do Worker não está configurada corretamente.");
   }
-  return access;
+  return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-function campaignKeysRef(campaignId) {
-  return database.ref("campaignAiSecrets/" + campaignId + "/keys");
+async function encryptJson(value, secret) {
+  const key = await importEncryptionKey(secret);
+  const iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, tagLength: 128 },
+    key,
+    new TextEncoder().encode(JSON.stringify(value))
+  );
+  return bytesToBase64Url(iv) + "." + bytesToBase64Url(new Uint8Array(encrypted));
 }
 
-function requireEncryptionKey() {
+async function decryptJson(value, secret) {
+  const parts = String(value || "").split(".");
+  if (parts.length !== 2) throw new Error("Dados Suno inválidos.");
+  const key = await importEncryptionKey(secret);
+  const decrypted = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: base64UrlToBytes(parts[0]), tagLength: 128 },
+    key,
+    base64UrlToBytes(parts[1])
+  );
+  return JSON.parse(new TextDecoder().decode(decrypted));
+}
+
+async function readJson(response, message) {
+  let payload;
   try {
-    return parseEncryptionKey(keyEncryptionSecret.value());
-  } catch (error) {
-    console.error("[campaignAi] Campaign key encryption secret is missing or invalid.");
-    throw new HttpsError("failed-precondition", "A proteção das chaves ainda não foi configurada pelo administrador do site.");
+    payload = await response.json();
+  } catch {
+    throw new Error(message + " (resposta inválida).");
   }
+  if (!response.ok) throw new Error(message + " (HTTP " + response.status + ").");
+  return payload;
 }
 
-function campaignSunoAccountsRef(campaignId) {
-  return database.ref("campaignSunoAccounts/" + campaignId);
-}
-
-function campaignSunoAccountRef(campaignId, uid) {
-  return campaignSunoAccountsRef(campaignId).child(uid);
-}
-
-async function getSunoOAuthClient() {
-  const clientRef = database.ref("siteIntegrations/suno/oauthClient");
-  const existing = await clientRef.get();
-  const stored = existing.val();
-  if (stored && stored.clientId && stored.redirectUri === sunoOAuthRedirectUri) return stored;
-
-  let registration;
-  try {
-    registration = await registerOAuthClient(sunoOAuthRedirectUri, fetch);
-  } catch (error) {
-    console.error("[campaignSuno] Suno OAuth client registration failed:", error && error.message);
-    throw new HttpsError("unavailable", "Não foi possível iniciar a conexão oficial com a Suno.");
-  }
-  const result = await clientRef.transaction(function(current) {
-    if (current && current.clientId && current.redirectUri === sunoOAuthRedirectUri) return current;
-    return {
-      clientId: registration.clientId,
-      redirectUri: sunoOAuthRedirectUri,
-      createdAt: Date.now()
-    };
-  });
-  if (!result.committed || !result.snapshot.val().clientId) {
-    throw new HttpsError("unavailable", "Não foi possível salvar o registro OAuth da Suno.");
-  }
-  return result.snapshot.val();
-}
-
-function encryptSunoTokens(tokens) {
-  return encryptApiKey(JSON.stringify(tokens), requireEncryptionKey());
-}
-
-function decryptSunoTokens(record) {
-  try {
-    return JSON.parse(decryptApiKey(record, requireEncryptionKey()));
-  } catch (error) {
-    console.error("[campaignSuno] A connected Suno account token could not be decrypted.");
-    throw new HttpsError("failed-precondition", "A conexão Suno está ilegível. Desconecte e conecte a conta novamente.");
-  }
-}
-
-async function loadSunoAccountTokens(campaignId, uid) {
-  const accountRef = campaignSunoAccountRef(campaignId, uid);
-  const snapshot = await accountRef.get();
-  if (!snapshot.exists()) {
-    throw new HttpsError("not-found", "Esta pessoa ainda não conectou uma conta Suno à campanha.");
-  }
-  const account = snapshot.val() || {};
-  const tokens = decryptSunoTokens(account.encryptedTokens || {});
-  const expiresAt = Number(account.tokenExpiresAt) || 0;
-  if (expiresAt > Date.now() + 60000) return { account: account, tokens: tokens };
-  if (!tokens.refresh_token) {
-    throw new HttpsError("failed-precondition", "A autorização Suno expirou. Conecte a conta novamente.");
-  }
-
-  const client = await getSunoOAuthClient();
-  let refreshed;
-  try {
-    refreshed = await refreshAccessToken({
-      clientId: client.clientId,
-      refreshToken: tokens.refresh_token
-    }, fetch);
-  } catch (error) {
-    console.error("[campaignSuno] Suno token refresh failed:", error && error.message);
-    throw new HttpsError("failed-precondition", "Não foi possível renovar a conexão Suno. Conecte a conta novamente.");
-  }
-  const nextTokens = Object.assign({}, tokens, refreshed, {
-    refresh_token: refreshed.refresh_token || tokens.refresh_token
-  });
-  const nextExpiresAt = Date.now() + Math.max(60, Number(refreshed.expires_in) || 3600) * 1000;
-  const nextAccount = Object.assign({}, account, {
-    encryptedTokens: encryptSunoTokens(nextTokens),
-    tokenExpiresAt: nextExpiresAt
-  });
-  await accountRef.set(nextAccount);
-  return { account: nextAccount, tokens: nextTokens };
-}
-
-async function getCampaignKeyRecords(campaignId) {
-  const [keysSnapshot, activeSnapshot] = await Promise.all([
-    campaignKeysRef(campaignId).get(),
-    database.ref("campaignAiSecrets/" + campaignId + "/activeKeyId").get()
-  ]);
-  const records = [];
-  keysSnapshot.forEach(function(child) {
-    const value = child.val() || {};
-    records.push({
-      id: child.key,
-      iv: String(value.iv || ""),
-      authTag: String(value.authTag || ""),
-      ciphertext: String(value.ciphertext || ""),
-      label: String(value.label || "Chave Gemini").slice(0, 40),
-      lastFour: String(value.lastFour || "").slice(-4),
-      createdAt: Number(value.createdAt) || 0
-    });
-  });
-  return {
-    records: records,
-    activeKeyId: String(activeSnapshot.val() || "")
-  };
-}
-
-async function assertCachedMember(uid, campaignId) {
-  const snapshot = await database.ref("campaignAiMembers/" + campaignId + "/" + uid).get();
-  const member = snapshot.val();
-  const expiresAt = Number(member && member.expiresAt);
-  if (!member || !Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-    throw new HttpsError("permission-denied", "Atualize o acesso ao chat da campanha.");
-  }
-}
-
-async function consumeDailyRequest(uid, campaignId) {
-  const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const userRef = database.ref("campaignAiLimits/" + campaignId + "/users/" + uid + "/" + day);
-  const campaignRef = database.ref("campaignAiLimits/" + campaignId + "/campaign/" + day);
-  const [userResult, campaignResult] = await Promise.all([
-    userRef.transaction(function(current) {
-      const count = Number(current || 0);
-      return count >= dailyRequestLimit ? undefined : count + 1;
-    }),
-    campaignRef.transaction(function(current) {
-      const count = Number(current || 0);
-      return count >= dailyCampaignRequestLimit ? undefined : count + 1;
+async function registerOAuthClient(redirectUri) {
+  const response = await fetch(OAUTH_BASE + "/register/", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({
+      client_name: "Ymmaginitrix — música da campanha",
+      redirect_uris: [redirectUri],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+      scope: SCOPES.join(" ")
     })
-  ]);
-  if (!userResult.committed) {
-    throw new HttpsError("resource-exhausted", "Limite diário de perguntas atingido para esta conta.");
-  }
-  if (!campaignResult.committed) {
-    throw new HttpsError("resource-exhausted", "Limite diário de perguntas atingido para esta campanha.");
-  }
-}
-
-async function loadCampaignKeyring(campaignId) {
-  const stored = await getCampaignKeyRecords(campaignId);
-  if (!stored.records.length) {
-    throw new HttpsError("failed-precondition", "O mestre da campanha precisa cadastrar uma chave Gemini antes de usar a IA.");
-  }
-  return {
-    activeKeyId: stored.activeKeyId,
-    encryptionKey: requireEncryptionKey(),
-    records: orderKeysForFallback(stored.records, stored.activeKeyId)
-  };
-}
-
-async function generateAnswer(campaign, history, prompt, campaignId, keyring, topics) {
-  const contents = history.map(function(message) {
-    return {
-      role: message.role === "assistant" ? "model" : "user",
-      parts: [{ text: String(message.text || "").slice(0, 4000) }]
-    };
   });
-  contents.push({ role: "user", parts: [{ text: prompt }] });
-
-  const systemInstruction = [
-    "Você é a IA geral de uma campanha de RPG. Esta conversa é compartilhada com todos os participantes.",
-    "Responda em português, seja útil e direto. Não afirme que consegue ver conversas privadas ou dados fora das mensagens compartilhadas.",
-    "Sobre regras específicas de um sistema autoral, admita quando não souber em vez de inventar.",
-    "Nome da campanha: " + String(campaign.nome || "Campanha"),
-    "Além da resposta, atualize o índice de tópicos: reutilize exatamente o título de um tópico existente quando a pergunta continuar aquele assunto; caso contrário, crie um título curto. O resumo deve registrar o assunto e as conclusões úteis até este momento.",
-    "Tópicos existentes (os mais recentes primeiro): " + JSON.stringify(topics)
-  ].join(" ");
-
-  const activeKeyRef = database.ref("campaignAiSecrets/" + campaignId + "/activeKeyId");
-  for (let index = 0; index < keyring.records.length; index += 1) {
-    const keyRecord = keyring.records[index];
-    let secret;
-    try {
-      secret = decryptApiKey(keyRecord, keyring.encryptionKey);
-    } catch (error) {
-      console.error("[campaignAi] A stored campaign key could not be decrypted.");
-      throw new HttpsError("failed-precondition", "Uma chave da campanha não pôde ser lida. O administrador do site precisa verificar a proteção das chaves.");
-    }
-
-    let response;
-    try {
-      response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" +
-          encodeURIComponent(modelName.value()) + ":generateContent",
-        {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-goog-api-key": secret },
-          signal: AbortSignal.timeout(30000),
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: contents,
-            generationConfig: {
-              maxOutputTokens: 1400,
-              temperature: 0.7,
-              responseMimeType: "application/json",
-              responseSchema: {
-                type: "OBJECT",
-                properties: {
-                  answer: { type: "STRING" },
-                  topicTitle: { type: "STRING" },
-                  topicSummary: { type: "STRING" }
-                },
-                required: ["answer", "topicTitle", "topicSummary"]
-              }
-            }
-          })
-        }
-      );
-    } catch (error) {
-      console.error("[campaignAi] Gemini request failed:", error && error.name);
-      throw new HttpsError("unavailable", "Não foi possível conectar ao provedor de IA.");
-    }
-
-    let payload = {};
-    try {
-      payload = await response.json();
-    } catch (error) {
-      if (response.ok) {
-        throw new HttpsError("unavailable", "A resposta do provedor de IA não pôde ser interpretada.");
-      }
-    }
-    if (!response.ok) {
-      if (isQuotaExceeded(response.status, payload)) {
-        const nextKey = keyring.records[(index + 1) % keyring.records.length];
-        await activeKeyRef.set(nextKey.id);
-        continue;
-      }
-      console.error("[campaignAi] Gemini returned HTTP", response.status);
-      throw new HttpsError("unavailable", "O Gemini recusou uma chave da campanha. O mestre deve verificar se ela é válida e está habilitada.");
-    }
-
-    const answerText = (payload.candidates && payload.candidates[0] &&
-      payload.candidates[0].content && payload.candidates[0].content.parts || [])
-      .map(function(part) { return part.text || ""; }).join("\n").trim();
-    if (!answerText) {
-      throw new HttpsError("unavailable", "A IA não retornou uma resposta de texto.");
-    }
-    let result;
-    try {
-      result = parseAiResponse(answerText);
-    } catch (error) {
-      console.error("[campaignAi] Gemini returned an invalid structured response.");
-      throw new HttpsError("unavailable", "A IA não conseguiu organizar o tópico desta resposta. Tente novamente.");
-    }
-    await activeKeyRef.set(keyRecord.id);
-    return result;
-  }
-  throw new HttpsError("resource-exhausted", "Todas as chaves Gemini cadastradas atingiram o limite de uso. O mestre precisa aguardar a renovação da cota ou adicionar outra chave.");
+  const payload = await readJson(response, "O servidor Suno não registrou o cliente OAuth");
+  if (!payload.client_id) throw new Error("O servidor Suno não retornou um identificador OAuth.");
+  return payload.client_id;
 }
 
-exports.campaignAi = onCall({
-  region: "us-central1",
-  timeoutSeconds: 60,
-  secrets: [keyEncryptionSecret]
-}, async function(request) {
-  const provider = request.auth && request.auth.token.firebase &&
-    request.auth.token.firebase.sign_in_provider;
-  if (!request.auth || provider === "anonymous") {
-    throw new HttpsError("unauthenticated", "Entre na sua conta para usar a IA da campanha.");
+async function getOAuthClient(env, redirectUri) {
+  const stored = await env.SUNO_KV.get("oauth-client", "json");
+  if (stored && stored.clientId && stored.redirectUri === redirectUri) return stored;
+  const clientId = await registerOAuthClient(redirectUri);
+  const value = { clientId, redirectUri, createdAt: Date.now() };
+  await env.SUNO_KV.put("oauth-client", JSON.stringify(value));
+  return value;
+}
+
+async function createAuthorizationUrl(clientId, redirectUri, state, challenge) {
+  const url = new URL(OAUTH_BASE + "/authorize/");
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("client_id", clientId);
+  url.searchParams.set("redirect_uri", redirectUri);
+  url.searchParams.set("scope", SCOPES.join(" "));
+  url.searchParams.set("state", state);
+  url.searchParams.set("code_challenge", challenge);
+  url.searchParams.set("code_challenge_method", "S256");
+  url.searchParams.set("resource", MCP_RESOURCE);
+  return url.toString();
+}
+
+async function exchangeAuthorizationCode(options) {
+  const body = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: options.clientId,
+    code: options.code,
+    redirect_uri: options.redirectUri,
+    code_verifier: options.verifier,
+    resource: MCP_RESOURCE
+  });
+  const response = await fetch(OAUTH_BASE + "/token/", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: body.toString()
+  });
+  const payload = await readJson(response, "A Suno não concluiu a autorização da conta");
+  if (!payload.access_token || !payload.refresh_token) {
+    throw new Error("A Suno não retornou os tokens necessários para manter a conexão.");
   }
+  return payload;
+}
 
-  const uid = request.auth.uid;
-  const campaignId = requireCampaignId(request.data && request.data.campaignId);
-  const action = request.data && request.data.action;
+async function refreshAccessToken(clientId, refreshToken) {
+  const body = new URLSearchParams({
+    grant_type: "refresh_token",
+    client_id: clientId,
+    refresh_token: refreshToken,
+    resource: MCP_RESOURCE
+  });
+  const response = await fetch(OAUTH_BASE + "/token/", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: body.toString()
+  });
+  const payload = await readJson(response, "Não foi possível renovar a conexão Suno");
+  if (!payload.access_token) throw new Error("A Suno não retornou um token de acesso renovado.");
+  return payload;
+}
 
-  if (action === "listKeys") {
-    await assertCampaignOwner(uid, campaignId, request.auth.token.name);
-    const stored = await getCampaignKeyRecords(campaignId);
+async function revokeRefreshToken(clientId, refreshToken) {
+  const body = new URLSearchParams({
+    client_id: clientId,
+    token: refreshToken,
+    token_type_hint: "refresh_token",
+    resource: MCP_RESOURCE
+  });
+  const response = await fetch(OAUTH_BASE + "/revoke_token/", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: body.toString()
+  });
+  if (!response.ok) throw new Error("A Suno não confirmou a revogação da conexão.");
+}
+
+async function parseMcpResponse(response) {
+  const text = await response.text();
+  if (!response.ok) throw new Error("O servidor Suno MCP respondeu HTTP " + response.status + ".");
+  if (!text.trim()) return null;
+  if (!String(response.headers.get("content-type") || "").includes("text/event-stream")) {
+    try {
+      return JSON.parse(text);
+    } catch {
+      throw new Error("A resposta do Suno MCP não é JSON válido.");
+    }
+  }
+  const messages = [];
+  text.split(/\r?\n\r?\n/).forEach(function(event) {
+    const data = event.split(/\r?\n/)
+      .filter(function(line) { return line.slice(0, 5) === "data:"; })
+      .map(function(line) { return line.slice(5).trim(); })
+      .join("\n");
+    if (!data || data === "[DONE]") return;
+    messages.push(JSON.parse(data));
+  });
+  if (!messages.length) throw new Error("O Suno MCP não retornou uma resposta.");
+  return messages[messages.length - 1];
+}
+
+async function mcpPost(accessToken, message, sessionId, protocolVersion) {
+  const headers = {
+    authorization: "Bearer " + accessToken,
+    accept: "application/json, text/event-stream",
+    "content-type": "application/json"
+  };
+  if (sessionId) headers["mcp-session-id"] = sessionId;
+  if (protocolVersion) headers["mcp-protocol-version"] = protocolVersion;
+  const response = await fetch(MCP_URL, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(message)
+  });
+  return { response, message: await parseMcpResponse(response) };
+}
+
+async function listTools(accessToken) {
+  const initialized = await mcpPost(accessToken, {
+    jsonrpc: "2.0",
+    id: 1,
+    method: "initialize",
+    params: {
+      protocolVersion: "2025-03-26",
+      capabilities: {},
+      clientInfo: { name: "Ymmaginitrix", version: "1.0.0" }
+    }
+  });
+  if (!initialized.message || initialized.message.error || !initialized.message.result) {
+    throw new Error("Não foi possível iniciar a sessão oficial do Suno MCP.");
+  }
+  const protocolVersion = initialized.message.result.protocolVersion || "2025-03-26";
+  const sessionId = initialized.response.headers.get("mcp-session-id") || "";
+  const notification = await mcpPost(accessToken, {
+    jsonrpc: "2.0",
+    method: "notifications/initialized"
+  }, sessionId, protocolVersion);
+  if (!notification.response.ok) throw new Error("O Suno MCP não confirmou a inicialização.");
+  const listed = await mcpPost(accessToken, {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/list",
+    params: {}
+  }, sessionId, protocolVersion);
+  if (!listed.message || listed.message.error) throw new Error("Não foi possível consultar as ferramentas Suno.");
+  const tools = listed.message.result && listed.message.result.tools;
+  if (!Array.isArray(tools)) throw new Error("O Suno MCP não retornou uma lista de ferramentas.");
+  return tools;
+}
+
+function accountKey(campaignId, uid) {
+  return "account:" + campaignId + ":" + uid;
+}
+
+async function loadAccount(env, campaignId, uid, client) {
+  const account = await env.SUNO_KV.get(accountKey(campaignId, uid), "json");
+  if (!account) throw Object.assign(new Error("Esta pessoa ainda não conectou uma conta Suno."), { status: 404 });
+  let tokens = await decryptJson(account.encryptedTokens, env.SUNO_ENCRYPTION_KEY);
+  if (Number(account.tokenExpiresAt || 0) <= Date.now() + 60000) {
+    if (!tokens.refresh_token) throw new Error("A autorização Suno expirou. Conecte a conta novamente.");
+    const refreshed = await refreshAccessToken(client.clientId, tokens.refresh_token);
+    tokens = Object.assign({}, tokens, refreshed, {
+      refresh_token: refreshed.refresh_token || tokens.refresh_token
+    });
+    account.encryptedTokens = await encryptJson(tokens, env.SUNO_ENCRYPTION_KEY);
+    account.tokenExpiresAt = Date.now() + Math.max(60, Number(refreshed.expires_in) || 3600) * 1000;
+    await env.SUNO_KV.put(accountKey(campaignId, uid), JSON.stringify(account));
+  }
+  return { account, tokens };
+}
+
+async function authenticate(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!token) throw Object.assign(new Error("Entre na sua conta para usar a integração Suno."), { status: 401 });
+  const claims = await verifyFirebaseToken(token, env.FIREBASE_PROJECT_ID);
+  if (claims.firebase && claims.firebase.sign_in_provider === "anonymous") {
+    throw Object.assign(new Error("Entre com uma conta registrada para usar a integração Suno."), { status: 401 });
+  }
+  return { token, claims };
+}
+
+function requireCampaignId(value) {
+  const campaignId = String(value || "").trim();
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(campaignId)) throw new Error("Campanha inválida.");
+  return campaignId;
+}
+
+async function listAccounts(env, campaignId) {
+  const listed = await env.SUNO_KV.list({ prefix: "account:" + campaignId + ":" });
+  const accounts = [];
+  for (const item of listed.keys) {
+    const account = await env.SUNO_KV.get(item.name, "json");
+    if (account && account.connectionId) accounts.push(account);
+  }
+  return accounts;
+}
+
+async function handleApi(request, env) {
+  const auth = await authenticate(request, env);
+  const data = await request.json();
+  const campaignId = requireCampaignId(data.campaignId);
+  const action = String(data.action || "");
+  const access = await getCampaignAccess(env, auth.token, auth.claims, campaignId);
+  const manager = isManager(access, auth.claims.sub);
+
+  if (action === "status") {
+    const accounts = await listAccounts(env, campaignId);
     return {
-      keys: stored.records.map(function(record) {
-        return {
-          id: record.id,
-          label: record.label,
-          lastFour: record.lastFour,
-          createdAt: record.createdAt,
-          active: record.id === stored.activeKeyId
+      connectedCount: accounts.length,
+      canConnect: manager,
+      accounts: accounts.map(function(account) {
+        const item = {
+          displayName: account.connectedByName,
+          connectedAt: account.connectedAt,
+          isMine: account.connectedBy === auth.claims.sub,
+          toolCount: Array.isArray(account.availableTools) ? account.availableTools.length : 0
         };
+        if (manager) {
+          item.id = account.connectionId;
+          item.canDisconnect = account.connectedBy === auth.claims.sub || isOwner(access.campaign, auth.claims.sub);
+        }
+        return item;
       })
     };
   }
 
-  if (action === "addKey") {
-    await assertCampaignOwner(uid, campaignId, request.auth.token.name);
-    const apiKeyValue = String(request.data.apiKey || "").trim();
-    const label = String(request.data.label || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 40);
-    if (apiKeyValue.length < 20 || apiKeyValue.length > 512) {
-      throw new HttpsError("invalid-argument", "A chave Gemini parece inválida.");
-    }
-
-    const encryptionKey = requireEncryptionKey();
-    const stored = await getCampaignKeyRecords(campaignId);
-    let duplicateKey = false;
-    for (const record of stored.records) {
-      try {
-        if (decryptApiKey(record, encryptionKey) === apiKeyValue) {
-          duplicateKey = true;
-          break;
-        }
-      } catch (error) {
-        console.error("[campaignAi] A stored campaign key could not be decrypted.");
-        throw new HttpsError("failed-precondition", "Uma chave da campanha não pôde ser lida. O administrador do site precisa verificar a proteção das chaves.");
-      }
-    }
-    if (duplicateKey) {
-      throw new HttpsError("already-exists", "Essa chave já está cadastrada nesta campanha.");
-    }
-
-    const keysRef = campaignKeysRef(campaignId);
-    const keyRef = keysRef.push();
-    const keyRecord = Object.assign(encryptApiKey(apiKeyValue, encryptionKey), {
-      label: label || "Chave Gemini",
-      lastFour: apiKeyValue.slice(-4),
-      createdAt: Date.now()
-    });
-    const result = await keysRef.transaction(function(current) {
-      const currentKeys = current && typeof current === "object" ? current : {};
-      if (Object.keys(currentKeys).length >= maxCampaignKeys) return undefined;
-      const nextKeys = Object.assign({}, currentKeys);
-      nextKeys[keyRef.key] = keyRecord;
-      return nextKeys;
-    });
-    if (!result.committed) {
-      throw new HttpsError("resource-exhausted", "Esta campanha já atingiu o limite de cinco chaves Gemini.");
-    }
-    await database.ref("campaignAiSecrets/" + campaignId + "/activeKeyId")
-      .transaction(function(current) { return current || keyRef.key; });
-    return { ok: true };
-  }
-
-  if (action === "removeKey") {
-    await assertCampaignOwner(uid, campaignId, request.auth.token.name);
-    const keyId = String(request.data.keyId || "");
-    if (!/^[A-Za-z0-9_-]{20}$/.test(keyId)) {
-      throw new HttpsError("invalid-argument", "Identificador de chave inválido.");
-    }
-    const keyRef = campaignKeysRef(campaignId).child(keyId);
-    const snapshot = await keyRef.get();
-    if (!snapshot.exists()) {
-      throw new HttpsError("not-found", "Essa chave não está cadastrada.");
-    }
-    await keyRef.remove();
-    const stored = await getCampaignKeyRecords(campaignId);
-    if (stored.activeKeyId === keyId) {
-      await database.ref("campaignAiSecrets/" + campaignId + "/activeKeyId")
-        .set(stored.records.length ? stored.records[0].id : null);
-    }
-    return { ok: true };
-  }
-
-  if (action === "join") {
-    const access = await getCampaignAccess(uid, campaignId, request.auth.token.name);
-    await database.ref("campaignAiMembers/" + campaignId + "/" + uid).set({
-      expiresAt: Date.now() + membershipTtlMs,
-      username: access.username.slice(0, 80)
-    });
-    return {
-      ok: true,
-      campaignName: String(access.campaign.nome || "Campanha"),
-      canManageKeys: isCampaignOwner(access.campaign, uid)
-    };
-  }
-
-  if (action === "list") {
-    await assertCachedMember(uid, campaignId);
-    const beforeKey = String(request.data.beforeKey || "");
-    const topicId = String(request.data.topicId || "");
-    if (beforeKey && !/^[A-Za-z0-9_-]{20}$/.test(beforeKey)) {
-      throw new HttpsError("invalid-argument", "Cursor de histórico inválido.");
-    }
-    if (topicId && !/^[A-Za-z0-9_-]{20}$/.test(topicId)) {
-      throw new HttpsError("invalid-argument", "Tópico inválido.");
-    }
-    const messagePath = topicId
-      ? "campaignAi/" + campaignId + "/topicMessages/" + topicId
-      : "campaignAi/" + campaignId + "/messages";
-    let query = database.ref(messagePath).orderByKey();
-    if (beforeKey) query = query.endAt(beforeKey);
-    const snapshot = await query.limitToLast(beforeKey ? 102 : 101).get();
-    const messages = [];
-    snapshot.forEach(function(child) {
-      const value = child.val() || {};
-      if (beforeKey && child.key === beforeKey) return;
-      messages.push({
-        id: child.key,
-        role: value.role === "assistant" ? "assistant" : "user",
-        authorName: String(value.authorName || "Participante").slice(0, 80),
-        text: String(value.text || "").slice(0, 12000),
-        createdAt: Number(value.createdAt) || 0,
-        topicId: String(value.topicId || "")
-      });
-    });
-    const hasMore = messages.length > 100;
-    if (hasMore) messages.shift();
-    return { messages: messages, hasMore: hasMore };
-  }
-
-  if (action === "listTopics") {
-    await assertCachedMember(uid, campaignId);
-    const snapshot = await database.ref("campaignAi/" + campaignId + "/topics").get();
-    const topics = [];
-    snapshot.forEach(function(child) {
-      const value = child.val() || {};
-      if (!value.title) return;
-      topics.push({
-        id: child.key,
-        title: String(value.title).slice(0, 80),
-        summary: String(value.summary || "").slice(0, 500),
-        createdAt: Number(value.createdAt) || 0,
-        updatedAt: Number(value.updatedAt) || 0
-      });
-    });
-    topics.sort(function(left, right) { return right.updatedAt - left.updatedAt; });
-    return { topics: topics };
-  }
-
-  if (action !== "send") {
-    throw new HttpsError("invalid-argument", "Ação de chat inválida.");
-  }
-  const prompt = String(request.data.prompt || "").trim();
-  if (!prompt || prompt.length > 4000) {
-    throw new HttpsError("invalid-argument", "A pergunta deve ter entre 1 e 4000 caracteres.");
-  }
-
-  const access = await getCampaignAccess(uid, campaignId, request.auth.token.name);
-  const keyring = await loadCampaignKeyring(campaignId);
-  await consumeDailyRequest(uid, campaignId);
-  await database.ref("campaignAiMembers/" + campaignId + "/" + uid).set({
-    expiresAt: Date.now() + membershipTtlMs,
-    username: access.username.slice(0, 80)
-  });
-
-  const messagesRef = database.ref("campaignAi/" + campaignId + "/messages");
-  const historySnapshot = await messagesRef.orderByKey().limitToLast(20).get();
-  const history = [];
-  historySnapshot.forEach(function(child) {
-    const message = child.val();
-    if (message && (message.role === "user" || message.role === "assistant")) history.push(message);
-  });
-  const topicsRef = database.ref("campaignAi/" + campaignId + "/topics");
-  const topicsSnapshot = await topicsRef.get();
-  const storedTopics = topicsSnapshot.val() || {};
-  const topicContext = Object.keys(storedTopics).map(function(id) {
-    const topic = storedTopics[id] || {};
-    return {
-      title: String(topic.title || "").slice(0, 80),
-      summary: String(topic.summary || "").slice(0, 500),
-      updatedAt: Number(topic.updatedAt) || 0
-    };
-  }).filter(function(topic) { return topic.title; })
-    .sort(function(left, right) { return right.updatedAt - left.updatedAt; })
-    .slice(0, 30)
-    .map(function(topic) { return { title: topic.title, summary: topic.summary }; });
-  const aiResult = await generateAnswer(access.campaign, history, prompt, campaignId, keyring, topicContext);
-  const now = Date.now();
-  const topicId = findExistingTopicId(storedTopics, aiResult.topicTitle) || topicsRef.push().key;
-  const topic = storedTopics[topicId] || {};
-  const userMessageId = messagesRef.push().key;
-  const assistantMessageId = messagesRef.push().key;
-  const userMessage = {
-    role: "user",
-    authorUid: uid,
-    authorName: access.username.slice(0, 80) || "Participante",
-    text: prompt,
-    createdAt: now,
-    topicId: topicId
-  };
-  const assistantMessage = {
-    role: "assistant",
-    authorName: "IA da campanha",
-    text: aiResult.answer,
-    createdAt: now + 1,
-    topicId: topicId
-  };
-  const rootUpdates = {};
-  rootUpdates["campaignAi/" + campaignId + "/messages/" + userMessageId] = userMessage;
-  rootUpdates["campaignAi/" + campaignId + "/messages/" + assistantMessageId] = assistantMessage;
-  rootUpdates["campaignAi/" + campaignId + "/topicMessages/" + topicId + "/" + userMessageId] = userMessage;
-  rootUpdates["campaignAi/" + campaignId + "/topicMessages/" + topicId + "/" + assistantMessageId] = assistantMessage;
-  rootUpdates["campaignAi/" + campaignId + "/topics/" + topicId] = {
-    title: aiResult.topicTitle,
-    summary: aiResult.topicSummary,
-    createdAt: Number(topic.createdAt) || now,
-    updatedAt: now + 1
-  };
-  await database.ref().update(rootUpdates);
-  return { ok: true, topicId: topicId, topicTitle: aiResult.topicTitle };
-});
-
-function sendSunoOAuthCallbackPage(response, statusCode, title, detail) {
-  response
-    .set("Cache-Control", "no-store")
-    .set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
-    .status(statusCode)
-    .type("html")
-    .send("<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" +
-      title + "</title><body style=\"font:16px system-ui;background:#111;color:#eee;padding:32px\"><h1>" +
-      title + "</h1><p>" + detail + "</p><p>Volte para a aba do Ymmaginitrix.</p></body></html>");
-}
-
-exports.campaignSunoOAuthCallback = onRequest({
-  region: "us-central1",
-  secrets: [keyEncryptionSecret]
-}, async function(request, response) {
-  const state = String(request.query.state || "");
-  if (request.method !== "GET" || !/^[A-Za-z0-9_-]{32,64}$/.test(state)) {
-    sendSunoOAuthCallbackPage(response, 400, "Conexão Suno inválida", "Não foi possível validar esta autorização.");
-    return;
-  }
-
-  const pendingRef = database.ref("campaignSunoOAuthPending/" + state);
-  let pending;
-  const consumeResult = await pendingRef.transaction(function(current) {
-    if (!current || current.consumedAt || Number(current.expiresAt) <= Date.now()) return;
-    pending = current;
-    return Object.assign({}, current, { consumedAt: Date.now() });
-  });
-  if (!consumeResult.committed || !pending) {
-    sendSunoOAuthCallbackPage(response, 400, "Conexão Suno expirada", "Inicie a conexão novamente pelo site.");
-    return;
-  }
-  await pendingRef.remove();
-
-  if (request.query.error) {
-    sendSunoOAuthCallbackPage(response, 400, "Conexão Suno cancelada", "A conta não foi conectada à campanha.");
-    return;
-  }
-
-  const code = String(request.query.code || "");
-  if (!code) {
-    sendSunoOAuthCallbackPage(response, 400, "Autorização Suno incompleta", "A Suno não retornou o código de autorização.");
-    return;
-  }
-
-  try {
-    const access = await getCampaignAccess(pending.uid, pending.campaignId, pending.username);
-    if (!isCampaignSunoManager(access, pending.uid)) {
-      sendSunoOAuthCallbackPage(response, 403, "Permissão removida", "Esta pessoa não pode mais conectar contas Suno à campanha.");
-      return;
-    }
-    const verifier = decryptApiKey(pending.encryptedVerifier, requireEncryptionKey());
-    const tokens = await exchangeAuthorizationCode({
-      clientId: pending.clientId,
-      redirectUri: pending.redirectUri,
-      code: code,
-      verifier: verifier
-    }, fetch);
-    const expiresIn = Math.max(60, Number(tokens.expires_in) || 3600);
-    const account = {
-      connectionId: crypto.randomBytes(12).toString("base64url"),
-      connectedBy: pending.uid,
-      connectedByName: String(access.username || "Membro").slice(0, 80),
-      connectedAt: Date.now(),
-      tokenExpiresAt: Date.now() + expiresIn * 1000,
-      encryptedTokens: encryptSunoTokens(tokens),
-      availableTools: [],
-      toolsCheckedAt: 0
-    };
-    await campaignSunoAccountRef(pending.campaignId, pending.uid).set(account);
-    sendSunoOAuthCallbackPage(response, 200, "Conta Suno conectada", "Sua conta foi vinculada à campanha.");
-  } catch (error) {
-    console.error("[campaignSuno] OAuth callback failed:", error && error.name);
-    sendSunoOAuthCallbackPage(response, 500, "Não foi possível conectar a conta Suno", "Tente novamente pelo formulário da campanha.");
-  }
-});
-
-exports.campaignSuno = onCall({
-  region: "us-central1",
-  timeoutSeconds: 60,
-  secrets: [keyEncryptionSecret]
-}, async function(request) {
-  const provider = request.auth && request.auth.token.firebase &&
-    request.auth.token.firebase.sign_in_provider;
-  if (!request.auth || provider === "anonymous") {
-    throw new HttpsError("unauthenticated", "Entre na sua conta para usar a integração Suno.");
-  }
-
-  const uid = request.auth.uid;
-  const campaignId = requireCampaignId(request.data && request.data.campaignId);
-  const action = String(request.data && request.data.action || "");
+  if (!manager) throw Object.assign(new Error("Somente o dono, os subdonos ou os ajudantes podem gerenciar a Suno."), { status: 403 });
+  const redirectUri = new URL("/callback", request.url).toString();
 
   if (action === "connect") {
-    const access = await assertCampaignSunoManager(uid, campaignId, request.auth.token.name);
-    const client = await getSunoOAuthClient();
-    const pkce = createPkcePair();
-    const state = crypto.randomBytes(32).toString("base64url");
-    await database.ref("campaignSunoOAuthPending/" + state).set({
-      campaignId: campaignId,
-      uid: uid,
+    const client = await getOAuthClient(env, redirectUri);
+    const verifier = randomBase64Url(32);
+    const challenge = await sha256Base64Url(verifier);
+    const state = randomBase64Url(32);
+    await env.SUNO_KV.put("pending:" + state, JSON.stringify({
+      campaignId,
+      uid: auth.claims.sub,
       username: access.username,
       clientId: client.clientId,
-      redirectUri: sunoOAuthRedirectUri,
-      encryptedVerifier: encryptApiKey(pkce.verifier, requireEncryptionKey()),
+      redirectUri,
+      verifier,
       expiresAt: Date.now() + 10 * 60 * 1000
-    });
+    }), { expirationTtl: 600 });
     return {
-      authorizationUrl: createAuthorizationUrl({
-        clientId: client.clientId,
-        redirectUri: sunoOAuthRedirectUri,
-        state: state,
-        challenge: pkce.challenge
-      }),
+      authorizationUrl: await createAuthorizationUrl(client.clientId, redirectUri, state, challenge),
       expiresInSeconds: 600
     };
   }
 
-  if (action === "status") {
-    const access = await getCampaignAccess(uid, campaignId, request.auth.token.name);
-    const manager = isCampaignSunoManager(access, uid);
-    const snapshot = await campaignSunoAccountsRef(campaignId).get();
-    const accounts = [];
-    snapshot.forEach(function(child) {
-      const account = child.val() || {};
-      if (!account.connectionId) return;
-      const item = {
-        displayName: String(account.connectedByName || "Membro da campanha").slice(0, 80),
-        connectedAt: Number(account.connectedAt) || 0,
-        isMine: child.key === uid,
-        toolCount: Array.isArray(account.availableTools) ? account.availableTools.length : 0
-      };
-      if (manager) {
-        item.id = String(account.connectionId);
-        item.canDisconnect = child.key === uid || isCampaignOwner(access.campaign, uid);
-      }
-      accounts.push(item);
-    });
-    return {
-      connectedCount: accounts.length,
-      canConnect: manager,
-      accounts: accounts
-    };
-  }
-
   if (action === "inspect") {
-    await assertCampaignSunoManager(uid, campaignId, request.auth.token.name);
-    const connected = await loadSunoAccountTokens(campaignId, uid);
-    let tools;
-    try {
-      tools = await listSunoTools(connected.tokens.access_token, fetch);
-    } catch (error) {
-      console.error("[campaignSuno] MCP tool discovery failed:", error && error.message);
-      throw new HttpsError("unavailable", "A conta foi conectada, mas não foi possível consultar as ferramentas Suno.");
-    }
+    const client = await getOAuthClient(env, redirectUri);
+    const connected = await loadAccount(env, campaignId, auth.claims.sub, client);
+    const tools = await listTools(connected.tokens.access_token);
     const availableTools = tools.slice(0, 40).map(function(tool) {
       const schema = tool && tool.inputSchema || {};
       const properties = schema.properties && typeof schema.properties === "object" ? schema.properties : {};
@@ -769,41 +496,104 @@ exports.campaignSuno = onCall({
     });
     connected.account.availableTools = availableTools;
     connected.account.toolsCheckedAt = Date.now();
-    await campaignSunoAccountRef(campaignId, uid).set(connected.account);
+    await env.SUNO_KV.put(accountKey(campaignId, auth.claims.sub), JSON.stringify(connected.account));
     return { tools: availableTools };
   }
 
   if (action === "disconnect") {
-    const access = await assertCampaignSunoManager(uid, campaignId, request.auth.token.name);
-    const connectionId = String(request.data.connectionId || "");
-    if (!/^[A-Za-z0-9_-]{12,24}$/.test(connectionId)) {
-      throw new HttpsError("invalid-argument", "Conexão Suno inválida.");
-    }
-    const snapshot = await campaignSunoAccountsRef(campaignId).get();
-    let accountUid = "";
-    let account = null;
-    snapshot.forEach(function(child) {
-      const value = child.val() || {};
-      if (value.connectionId === connectionId) {
-        accountUid = child.key;
-        account = value;
-      }
+    const connectionId = String(data.connectionId || "");
+    if (!/^[A-Za-z0-9_-]{12,24}$/.test(connectionId)) throw new Error("Conexão Suno inválida.");
+    const accounts = await listAccounts(env, campaignId);
+    const account = accounts.find(function(item) {
+      return item.connectionId === connectionId;
     });
-    if (!account) throw new HttpsError("not-found", "Essa conta Suno não está conectada à campanha.");
-    if (accountUid !== uid && !isCampaignOwner(access.campaign, uid)) {
-      throw new HttpsError("permission-denied", "Você só pode desconectar sua própria conta Suno.");
+    if (!account) throw Object.assign(new Error("Essa conta Suno não está conectada."), { status: 404 });
+    if (account.connectedBy !== auth.claims.sub && !isOwner(access.campaign, auth.claims.sub)) {
+      throw Object.assign(new Error("Você só pode desconectar sua própria conta Suno."), { status: 403 });
     }
-    const tokenData = decryptSunoTokens(account.encryptedTokens || {});
-    const client = await getSunoOAuthClient();
-    try {
-      await revokeRefreshToken({ clientId: client.clientId, refreshToken: tokenData.refresh_token }, fetch);
-    } catch (error) {
-      console.error("[campaignSuno] Suno token revocation failed:", error && error.message);
-      throw new HttpsError("unavailable", "A Suno não confirmou a revogação. A conexão foi mantida; tente novamente.");
-    }
-    await campaignSunoAccountRef(campaignId, accountUid).remove();
+    const tokens = await decryptJson(account.encryptedTokens, env.SUNO_ENCRYPTION_KEY);
+    const client = await getOAuthClient(env, redirectUri);
+    await revokeRefreshToken(client.clientId, tokens.refresh_token);
+    await env.SUNO_KV.delete(accountKey(campaignId, account.connectedBy));
     return { ok: true };
   }
 
-  throw new HttpsError("invalid-argument", "Ação da integração Suno inválida.");
-});
+  throw new Error("Ação da integração Suno inválida.");
+}
+
+function callbackPage(status, title, detail) {
+  const escape = function(value) {
+    return String(value).replace(/[&<>"']/g, function(character) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+    });
+  };
+  return new Response("<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" +
+    escape(title) + "</title><body style=\"font:16px system-ui;background:#111;color:#eee;padding:32px\"><h1>" +
+    escape(title) + "</h1><p>" + escape(detail) + "</p><p>Volte para a aba do Ymmaginitrix.</p></body></html>", {
+    status,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+  });
+}
+
+async function handleCallback(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state") || "";
+  if (!/^[A-Za-z0-9_-]{32,64}$/.test(state)) {
+    return callbackPage(400, "Conexão Suno inválida", "Não foi possível validar esta autorização.");
+  }
+  const pending = await env.SUNO_KV.get("pending:" + state, "json");
+  await env.SUNO_KV.delete("pending:" + state);
+  if (!pending || Number(pending.expiresAt) <= Date.now()) {
+    return callbackPage(400, "Conexão Suno expirada", "Inicie a conexão novamente pelo site.");
+  }
+  if (url.searchParams.get("error")) {
+    return callbackPage(400, "Conexão Suno cancelada", "A conta não foi conectada à campanha.");
+  }
+  const code = url.searchParams.get("code") || "";
+  if (!code) {
+    return callbackPage(400, "Autorização Suno incompleta", "A Suno não retornou o código de autorização.");
+  }
+  try {
+    const tokens = await exchangeAuthorizationCode({
+      clientId: pending.clientId,
+      redirectUri: pending.redirectUri,
+      code,
+      verifier: pending.verifier
+    });
+    const account = {
+      connectionId: randomBase64Url(12),
+      connectedBy: pending.uid,
+      connectedByName: pending.username,
+      connectedAt: Date.now(),
+      tokenExpiresAt: Date.now() + Math.max(60, Number(tokens.expires_in) || 3600) * 1000,
+      encryptedTokens: await encryptJson(tokens, env.SUNO_ENCRYPTION_KEY),
+      availableTools: [],
+      toolsCheckedAt: 0
+    };
+    await env.SUNO_KV.put(accountKey(pending.campaignId, pending.uid), JSON.stringify(account));
+    return callbackPage(200, "Conta Suno conectada", "Sua conta foi vinculada à campanha.");
+  } catch (error) {
+    console.error("[campaignSuno callback]", error && error.message);
+    return callbackPage(500, "Não foi possível conectar a conta Suno", "Tente novamente pelo formulário da campanha.");
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+    }
+    try {
+      if (url.pathname === "/callback" && request.method === "GET") {
+        return handleCallback(request, env);
+      }
+      if (url.pathname === "/api/campaign-suno" && request.method === "POST") {
+        return jsonResponse(request, env, await handleApi(request, env));
+      }
+      return jsonResponse(request, env, { error: "Rota não encontrada." }, 404);
+    } catch (error) {
+      return errorResponse(request, env, error, error.status || 500);
+    }
+  }
+};

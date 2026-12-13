@@ -8,4 +8,4 @@ FIREBASE_DATABASE_URL = "https://ymaginity-rpg-default-rtdb.firebaseio.com"
 
 [[kv_namespaces]]
 binding = "SUNO_KV"
-id = "REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID"
+id = "750c28474b0b4c45b4d3596abdc69eda"
