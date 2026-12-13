@@ -50,8 +50,15 @@ async function sha256Base64Url(value) {
 
 async function getFirebaseCerts() {
   if (firebaseCerts && firebaseCertsExpiresAt > Date.now() + 60000) return firebaseCerts;
-  const response = await fetch(FIREBASE_CERTS_URL);
-  if (!response.ok) throw new Error("Não foi possível validar a sessão Firebase.");
+  let response;
+  try {
+    response = await fetch(FIREBASE_CERTS_URL);
+  } catch {
+    throw Object.assign(new Error("O serviço de autenticação Firebase está indisponível."), { status: 503 });
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error("O serviço de autenticação Firebase está indisponível."), { status: 503 });
+  }
   const cacheControl = response.headers.get("cache-control") || "";
   const maxAge = Number((cacheControl.match(/max-age=(\d+)/) || [])[1]) || 3600;
   firebaseCerts = await response.json();
@@ -61,18 +68,36 @@ async function getFirebaseCerts() {
 
 async function verifyFirebaseToken(token, projectId) {
   const parts = String(token || "").split(".");
-  if (parts.length !== 3) throw new Error("Sessão Firebase inválida.");
-  const header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(parts[0])));
-  if (header.alg !== "RS256" || !header.kid) throw new Error("Sessão Firebase inválida.");
+  if (parts.length !== 3) {
+    throw Object.assign(new Error("Sessão Firebase inválida. Entre novamente no site."), { status: 401 });
+  }
+  let header;
+  try {
+    header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(parts[0])));
+  } catch {
+    throw Object.assign(new Error("Sessão Firebase inválida. Entre novamente no site."), { status: 401 });
+  }
+  if (header.alg !== "RS256" || !header.kid) {
+    throw Object.assign(new Error("Sessão Firebase inválida. Entre novamente no site."), { status: 401 });
+  }
   const certs = await getFirebaseCerts();
   const certificate = certs[header.kid];
-  if (!certificate) throw new Error("Sessão Firebase inválida.");
-  const key = await importX509(certificate, "RS256");
-  const result = await jwtVerify(token, key, {
-    issuer: "https://securetoken.google.com/" + projectId,
-    audience: projectId
-  });
-  if (!result.payload.sub) throw new Error("Sessão Firebase inválida.");
+  if (!certificate) {
+    throw Object.assign(new Error("Sessão Firebase inválida. Entre novamente no site."), { status: 401 });
+  }
+  let result;
+  try {
+    const key = await importX509(certificate, "RS256");
+    result = await jwtVerify(token, key, {
+      issuer: "https://securetoken.google.com/" + projectId,
+      audience: projectId
+    });
+  } catch {
+    throw Object.assign(new Error("Sessão Firebase expirada ou inválida. Atualize o site e entre novamente."), { status: 401 });
+  }
+  if (!result.payload.sub) {
+    throw Object.assign(new Error("Sessão Firebase inválida. Entre novamente no site."), { status: 401 });
+  }
   return result.payload;
 }
 
@@ -96,9 +121,14 @@ function jsonResponse(request, env, body, status = 200) {
 
 function errorResponse(request, env, error, status = 400) {
   console.error("[campaignSuno]", error && error.message);
+  const code = status === 401 ? "unauthenticated" :
+    status === 403 ? "permission-denied" :
+      status === 404 ? "not-found" :
+        status === 503 ? "unavailable" :
+          status >= 500 ? "internal" : "invalid-argument";
   return jsonResponse(request, env, {
     error: error && error.message ? error.message : "Não foi possível concluir a operação.",
-    code: status >= 500 ? "internal" : "bad-request"
+    code: code
   }, status);
 }
 
@@ -107,7 +137,15 @@ async function firebaseGet(env, token, path) {
   const url = new URL(base + "/" + path + ".json");
   url.searchParams.set("auth", token);
   const response = await fetch(url.toString());
-  if (!response.ok) throw new Error("Não foi possível consultar a campanha no Firebase.");
+  if (response.status === 401) {
+    throw Object.assign(new Error("A sessão Firebase expirou. Atualize o site e entre novamente."), { status: 401 });
+  }
+  if (response.status === 403) {
+    throw Object.assign(new Error("O Firebase negou o acesso aos dados necessários da campanha."), { status: 403 });
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error("O Firebase está temporariamente indisponível."), { status: 503 });
+  }
   return response.json();
 }
 

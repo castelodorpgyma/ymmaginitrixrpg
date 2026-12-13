@@ -2,6 +2,7 @@
   "type": "module",
   "private": true,
   "scripts": {
+    "test": "node --test",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
