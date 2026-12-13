@@ -3061,7 +3061,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       </label>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">
         <button type="button" class="call-music-btn" id="call-suno-generate" onclick="generateCampaignSunoMusicFromCall()">🎼 GERAR</button>
-        <button type="button" class="call-music-btn" id="call-suno-check-generation" onclick="checkCampaignSunoGeneration()" hidden>VERIFICAR</button>
+        <button type="button" class="call-music-btn" id="call-suno-check-generation" onclick="checkCampaignSunoGeneration(false,true)" hidden>VERIFICAR</button>
       </div>
       <div id="call-suno-generation-status" role="status" style="margin-top:7px;color:rgba(255,255,255,.72);font-size:.57rem;line-height:1.4"></div>
     </section>
@@ -5150,9 +5150,20 @@ try {
 <script id="campaign-suno-mcp-connection-ui">
 (function(){
   "use strict";
-  var activeCampaignId="",busy=false,generationBusy=false,activeGenerationId="",canUseCampaignMusic=false,canManageCampaignMusic=false;
+  var activeCampaignId="",busy=false,generationBusy=false,activeGenerationId="",activeGenerationCampaignId="",canUseCampaignMusic=false,canManageCampaignMusic=false;
   function node(id){return document.getElementById(id)}
-  function campaignId(){return activeCampaignId||String(window._activeCampanhaId||"")}
+  function activeCallCampaignId(){
+    var id=String(window._activeCampanhaId||"");
+    if(!id&&typeof window._resolveMyCampanhaId==="function"){
+      try{id=String(window._resolveMyCampanhaId()||"")}catch(error){console.warn("[Suno] Não foi possível identificar a campanha ativa:",error)}
+    }
+    return id;
+  }
+  function campaignId(preferActive){
+    var current=preferActive?activeCallCampaignId():String(window._activeCampanhaId||"");
+    return preferActive?current:activeCampaignId||current;
+  }
+  window._ymmGetActiveSunoCampaignId=activeCallCampaignId;
   function setStatus(message){var statusNode=node("campaign-suno-status");if(statusNode)statusNode.textContent=message}
   function showTools(tools){
     var panel=node("campaign-suno-tool-panel"),container=node("campaign-suno-tools");
@@ -5206,6 +5217,7 @@ try {
       var connectedAt=account.connectedAt?new Date(account.connectedAt).toLocaleString():"";
       label.textContent=String(account.displayName||"Membro")+(account.isMine?" · sua conta":"")+
         (connectedAt?" · conectada "+connectedAt:"")+
+        (account.isMine&&account.libraryReadAllowed===false?" · reconecte para recuperar gerações sem IDs":"")+
         (account.toolCount?" · "+account.toolCount+" ferramentas verificadas":"");
       row.appendChild(label);
       if(account.isMine&&result.canConnect){
@@ -5254,7 +5266,14 @@ try {
       var result=await window._ymmCampaignSunoRequest({action:"status",campaignId:id});
       if(id!==campaignId())return;
       renderAccounts(result);
-      setStatus(result.connectedCount?
+      var ownNeedsLibrary=Array.isArray(result.accounts)&&result.accounts.some(function(account){
+        return account.isMine&&account.libraryReadAllowed===false;
+      });
+      var connectButton=node("campaign-suno-connect");
+      if(connectButton)connectButton.textContent=ownNeedsLibrary?"Atualizar autorização Suno":"Conectar minha conta Suno";
+      setStatus(ownNeedsLibrary?
+        "Reconecte sua conta Suno para autorizar a leitura da biblioteca e recuperar gerações sem IDs.":
+        result.connectedCount?
         result.connectedCount+" conta(s) Suno conectada(s). Consulte o uso/créditos ou crie uma trilha abaixo.":
         "Nenhuma conta conectada. Conecte uma conta autorizada da campanha.");
     }catch(error){
@@ -5303,7 +5322,7 @@ try {
       showPopupNotice("Não foi possível conectar à Suno",message+" Feche esta janela e tente novamente depois de verificar a publicação do Worker.");
     }finally{busy=false}
   };
-  function generationStorageKey(){return "ymm_suno_generation_"+campaignId()}
+  function generationStorageKey(id){return "ymm_suno_generation_"+String(id||campaignId())}
   function createGenerationId(){
     if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID().replace(/-/g,"");
     var bytes=new Uint8Array(24);
@@ -5320,10 +5339,10 @@ try {
     if(statusNode)statusNode.textContent=message;
     if(callStatus)callStatus.textContent=message;
   }
-  window._ymmCampaignSunoGenerationState=function(){
-    var requestId=activeGenerationId;
+  window._ymmCampaignSunoGenerationState=function(preferActive){
+    var id=campaignId(preferActive),requestId=activeGenerationCampaignId===id?activeGenerationId:"";
     if(!requestId){
-      try{requestId=sessionStorage.getItem(generationStorageKey())||""}catch(error){console.warn("[Suno] Não foi possível ler o estado salvo da geração:",error)}
+      try{requestId=sessionStorage.getItem(generationStorageKey(id))||""}catch(error){console.warn("[Suno] Não foi possível ler o estado salvo da geração:",error)}
     }
     return {
       pending:!!requestId,
@@ -5482,21 +5501,21 @@ try {
       list.appendChild(row);
     });
   }
-  window._ymmLoadCampaignSunoTracks=async function(){
-    var id=campaignId();
+  window._ymmLoadCampaignSunoTracks=async function(preferActive){
+    var id=typeof preferActive==="string"?preferActive:campaignId(preferActive===true);
     if(!id)throw new Error("Selecione uma campanha para carregar as músicas IA.");
     if(typeof window._ymmCampaignSunoRequest!=="function")throw new Error("O serviço Suno não está disponível.");
     var result=await window._ymmCampaignSunoRequest({action:"music-list",campaignId:id});
     return Array.isArray(result.songs)?result.songs:[];
   };
-  window.refreshCampaignSunoLibrary=async function(){
-    var id=campaignId(),statusNode=node("campaign-suno-library-status");
+  window.refreshCampaignSunoLibrary=async function(preferActive){
+    var id=campaignId(preferActive===true),statusNode=node("campaign-suno-library-status");
     if(!id){if(statusNode)statusNode.textContent="Selecione uma campanha primeiro.";return}
     if(typeof window._ymmCampaignSunoRequest!=="function"){if(statusNode)statusNode.textContent="O serviço Suno não está disponível.";return}
     if(statusNode)statusNode.textContent="Carregando biblioteca da campanha...";
     try{
-      var songs=await window._ymmLoadCampaignSunoTracks();
-      if(id!==campaignId())return;
+      var songs=await window._ymmLoadCampaignSunoTracks(id);
+      if(id!==campaignId(preferActive===true))return;
       renderCampaignSunoLibrary(songs);
       window.dispatchEvent(new CustomEvent("ymm-campaign-suno-library-updated",{detail:{campaignId:id,songs:songs}}));
     }catch(error){
@@ -5583,22 +5602,23 @@ try {
       if(usageNode)usageNode.textContent=error&&error.message?error.message:"Não foi possível consultar o uso da conta.";
     }finally{busy=false}
   };
-  async function pollCampaignSunoGeneration(requestId,attempts){
+  async function pollCampaignSunoGeneration(requestId,attempts,id,preferActive){
     for(var attempt=0;attempt<attempts;attempt++){
       if(attempt)await new Promise(function(resolve){setTimeout(resolve,8000)});
       var result=await window._ymmCampaignSunoRequest({
-        action:"generation-status",campaignId:campaignId(),requestId:requestId
+        action:"generation-status",campaignId:id,requestId:requestId
       });
       if(result.status==="ready"){
         setGenerationStatus("Pronto! "+(result.tracks||[]).length+" faixa(s) foram adicionadas à biblioteca da campanha.");
-        try{sessionStorage.removeItem(generationStorageKey())}catch(error){console.warn("[Suno] Não foi possível limpar o estado da geração:",error)}
-        activeGenerationId="";
+        try{sessionStorage.removeItem(generationStorageKey(id))}catch(error){console.warn("[Suno] Não foi possível limpar o estado da geração:",error)}
+        activeGenerationId="";activeGenerationCampaignId="";
         updateGenerationControls(false);
-        await window.refreshCampaignSunoLibrary();
+        await window.refreshCampaignSunoLibrary(preferActive===true);
         return true;
       }
       if(result.status==="unknown"){
-        setGenerationStatus("A Suno não confirmou os IDs desta geração. Não gere outra faixa ainda; verifique sua biblioteca Suno.");
+        setGenerationStatus(result.recoveryMessage||
+          "A Suno não confirmou os IDs desta geração. Não gere outra faixa ainda; verifique sua biblioteca Suno.");
         updateGenerationControls(false);
         return false;
       }
@@ -5608,21 +5628,22 @@ try {
     updateGenerationControls(true);
     return false;
   }
-  window.checkCampaignSunoGeneration=async function(automaticResume){
-    var requestId=activeGenerationId;
-    if(!requestId){try{requestId=sessionStorage.getItem(generationStorageKey())||""}catch(error){console.warn("[Suno] Não foi possível ler o estado da geração:",error)}}
+  window.checkCampaignSunoGeneration=async function(automaticResume,preferActive){
+    var id=campaignId(preferActive),requestId=activeGenerationCampaignId===id?activeGenerationId:"";
+    if(!requestId){try{requestId=sessionStorage.getItem(generationStorageKey(id))||""}catch(error){console.warn("[Suno] Não foi possível ler o estado da geração:",error)}}
     if(!requestId||generationBusy)return;
-    activeGenerationId=requestId;generationBusy=true;updateGenerationControls(true);
+    activeGenerationId=requestId;activeGenerationCampaignId=id;generationBusy=true;updateGenerationControls(true);
     setGenerationStatus("Consultando o andamento na Suno...");
-    try{await pollCampaignSunoGeneration(requestId,automaticResume?20:1)}
+    try{await pollCampaignSunoGeneration(requestId,automaticResume?20:1,id,preferActive===true)}
     catch(error){
       console.error("[Suno] Não foi possível consultar a geração:",error);
       setGenerationStatus(error&&error.message?error.message:"Não foi possível consultar a geração.");
       updateGenerationControls(true);
     }finally{generationBusy=false;updateGenerationControls(!!activeGenerationId)}
   };
-  window.generateCampaignSunoMusic=async function(){
-    var id=campaignId(),mode=node("campaign-suno-mode"),prompt=node("campaign-suno-prompt");
+  window.generateCampaignSunoMusic=async function(campaignOverride){
+    var preferActive=typeof campaignOverride==="string"&&!!campaignOverride;
+    var id=String(campaignOverride||campaignId()),mode=node("campaign-suno-mode"),prompt=node("campaign-suno-prompt");
     var lyrics=node("campaign-suno-lyrics"),confirmation=node("campaign-suno-confirm-credits");
     if(!id||generationBusy)return;
     if(!confirmation||!confirmation.checked){
@@ -5637,11 +5658,13 @@ try {
       setGenerationStatus("Descreva a música que deseja criar.");
       prompt.focus();return;
     }
-    var storageKey=generationStorageKey();
+    if(activeGenerationCampaignId&&activeGenerationCampaignId!==id)activeGenerationId="";
+    var storageKey=generationStorageKey(id);
     if(!activeGenerationId){
       try{activeGenerationId=sessionStorage.getItem(storageKey)||""}catch(error){console.warn("[Suno] Não foi possível ler o estado da geração:",error)}
     }
     if(!activeGenerationId)activeGenerationId=createGenerationId();
+    activeGenerationCampaignId=id;
     try{sessionStorage.setItem(storageKey,activeGenerationId)}catch(error){console.warn("[Suno] Não foi possível guardar o identificador da geração:",error)}
     var situation=selectedSituation();
     var payload={
@@ -5663,16 +5686,16 @@ try {
       if(result.status==="ready"){
         setGenerationStatus("Pronto! As faixas já estão na biblioteca da campanha.");
         try{sessionStorage.removeItem(storageKey)}catch(error){console.warn("[Suno] Não foi possível limpar o estado da geração:",error)}
-        activeGenerationId="";
-        await window.refreshCampaignSunoLibrary();
+        activeGenerationId="";activeGenerationCampaignId="";
+        await window.refreshCampaignSunoLibrary(preferActive);
       }else{
         setGenerationStatus("Pedido enviado. A Suno está criando "+(result.clipIds||[]).length+" versão(ões)...");
-        await pollCampaignSunoGeneration(activeGenerationId,20);
+        await pollCampaignSunoGeneration(activeGenerationId,20,id,preferActive);
       }
     }catch(error){
       console.error("[Suno] Falha ao criar música:",error);
       if(error&&error.code==="invalid-argument"){
-        activeGenerationId="";
+        activeGenerationId="";activeGenerationCampaignId="";
         try{sessionStorage.removeItem(storageKey)}catch(storageError){console.warn("[Suno] Não foi possível limpar a tentativa inválida:",storageError)}
       }
       setGenerationStatus(error&&error.message?error.message:"Não foi possível iniciar a geração. Se houve timeout, use Verificar geração antes de tentar novamente.");
@@ -5682,7 +5705,8 @@ try {
     }
   };
   window.generateCampaignSunoMusicFromCall=async function(){
-    if(!campaignId()){
+    var callCampaignId=campaignId(true);
+    if(!callCampaignId){
       setGenerationStatus("Abra esta call a partir da campanha para escolher onde salvar a trilha.");
       return;
     }
@@ -5717,7 +5741,7 @@ try {
     }
     confirmation.checked=true;
     try{
-      await window.generateCampaignSunoMusic();
+      await window.generateCampaignSunoMusic(callCampaignId);
     }finally{
       confirmation.checked=false;
     }
@@ -13491,7 +13515,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
         return;
       }
       status.textContent="Carregando músicas IA da campanha...";
-      try{songs=await window._ymmLoadCampaignSunoTracks()}
+      try{songs=await window._ymmLoadCampaignSunoTracks(true)}
       catch(error){
         if(request===aiMusicRequest)status.textContent=error&&error.message?error.message:"Não foi possível carregar as músicas IA.";
         return;
@@ -13505,7 +13529,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       catch(error){return false}
     });
     var generationState=typeof window._ymmCampaignSunoGenerationState==="function"?
-      window._ymmCampaignSunoGenerationState():null;
+      window._ymmCampaignSunoGenerationState(true):null;
     status.textContent=playable.length?
       playable.length+" música(s) IA. Ao tocar, o áudio e o volume são sincronizados para a call."+
         (generationState&&generationState.pending?" Uma nova música está sendo processada e aparecerá aqui quando ficar pronta.":""):
@@ -13578,7 +13602,9 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   };
   window._ymmRefreshSoundpadAiMusic=function(songs){return renderAiMusic(songs)};
   window.addEventListener("ymm-campaign-suno-library-updated",function(event){
-    if(activeView==="ai"&&event.detail&&Array.isArray(event.detail.songs))renderAiMusic(event.detail.songs);
+    var activeCampaign=String(window._activeCampanhaId||"");
+    if(activeView==="ai"&&event.detail&&Array.isArray(event.detail.songs)&&
+      (!activeCampaign||String(event.detail.campaignId||"")===activeCampaign))renderAiMusic(event.detail.songs);
   });
   function ensureCustomTabs(){
     var tabs=document.getElementById("sb-custom-tabs");
@@ -13587,14 +13613,15 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       aiMusicPollerStarted=true;
       window.setInterval(function(){
         if(document.visibilityState==="hidden")return;
-        if(window.auth&&window.auth.currentUser&&window._activeCampanhaId&&
+        if(window.auth&&window.auth.currentUser&&typeof window._ymmGetActiveSunoCampaignId==="function"&&
+          window._ymmGetActiveSunoCampaignId()&&
           typeof window.checkCampaignSunoGeneration==="function"){
-          window.checkCampaignSunoGeneration(true);
+          window.checkCampaignSunoGeneration(true,true);
         }
         if(activeView!=="ai"||aiMusicPollBusy||
           typeof window.refreshCampaignSunoLibrary!=="function")return;
         aiMusicPollBusy=true;
-        Promise.resolve(window.refreshCampaignSunoLibrary()).then(function(){
+        Promise.resolve(window.refreshCampaignSunoLibrary(true)).then(function(){
           aiMusicPollBusy=false;
         },function(error){
           aiMusicPollBusy=false;
@@ -13620,7 +13647,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
         if(config.view==="presets")renderPresets();
         if(config.view==="ai"){
           renderAiMusic();
-          if(typeof window.checkCampaignSunoGeneration==="function")window.checkCampaignSunoGeneration(true);
+          if(typeof window.checkCampaignSunoGeneration==="function")window.checkCampaignSunoGeneration(true,true);
         }
       };
     });
