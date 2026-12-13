@@ -5081,7 +5081,23 @@ try {
     if(!id||busy)return;
     var popup=window.open("about:blank","suno-campaign-auth","popup,width=560,height=760");
     if(!popup){setStatus("O navegador bloqueou a janela de autorização. Permita pop-ups e tente novamente.");return}
+    function showPopupNotice(title,message){
+      if(popup.closed)return;
+      var doc=popup.document,body=doc.body;
+      if(!body)return;
+      doc.title=title;
+      body.textContent="";
+      body.style.cssText="margin:0;padding:32px;background:#111018;color:#f5f0ff;font:16px/1.6 sans-serif";
+      var heading=doc.createElement("h1");
+      heading.textContent=title;
+      heading.style.cssText="font-size:21px";
+      var detail=doc.createElement("p");
+      detail.textContent=message;
+      body.appendChild(heading);
+      body.appendChild(detail);
+    }
     busy=true;setStatus("Preparando a autorização segura da Suno...");
+    showPopupNotice("Conectando à Suno","Aguarde enquanto preparamos a autorização segura da sua conta.");
     try{
       var result=await window._ymmCampaignSunoRequest({action:"connect",campaignId:id});
       var authUrl=new URL(result.authorizationUrl);
@@ -5091,9 +5107,10 @@ try {
       popup.location.replace(authUrl.toString());
       setStatus("Autorize o acesso na janela Suno. Depois volte aqui e atualize o status.");
     }catch(error){
-      popup.close();
       console.error("[Suno da campanha] Não foi possível iniciar OAuth:",error);
-      setStatus(error&&error.message?error.message:"Não foi possível iniciar a autorização Suno.");
+      var message=error&&error.message?error.message:"Não foi possível iniciar a autorização Suno.";
+      setStatus(message);
+      showPopupNotice("Não foi possível conectar à Suno",message+" Feche esta janela e tente novamente depois de verificar a publicação das Cloud Functions.");
     }finally{busy=false}
   };
   window.inspectCampaignSunoTools=async function(){

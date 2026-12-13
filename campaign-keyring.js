@@ -1,5 +1,4 @@
 "use strict";
-s
 const crypto = require("node:crypto");
 
 const maxCampaignKeys = 5;
