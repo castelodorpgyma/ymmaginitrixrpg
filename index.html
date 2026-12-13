@@ -2984,6 +2984,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <input type="range" class="call-range green" id="call-music-vol" min="0" max="100" value="60" oninput="callSetMusicVol(this)">
       <span class="call-range-val" id="call-music-vol-val">60%</span>
     </div>
+    <small style="display:block;margin-top:4px;color:rgba(255,255,255,.52);font-size:.52rem;line-height:1.4">Em faixas Suno, quem iniciou a música controla o volume compartilhado; cada pessoa ainda pode ajustar o volume do próprio dispositivo.</small>
     <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;font-family:'Share Tech Mono',monospace;font-size:.57rem;line-height:1.45;color:rgba(255,255,255,.78)">
       <input type="checkbox" id="call-ambient-autoplay" checked onchange="setCallAmbientAutoplay(this.checked)" style="margin-top:2px;accent-color:#57f287">
       <span>Ouvir automaticamente as músicas compartilhadas<small style="display:block;margin-top:3px;color:rgba(255,255,255,.48);font-size:.52rem">Desative para silenciar a música sem ensurdecer a call.</small></span>
@@ -14709,6 +14710,7 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
   var audioControl=window.callAudioControl;
   var toggleLoop=window.toggleAmbientAudioLoop;
   var setAmbientAutoplay=window.setCallAmbientAutoplay;
+  var setMusicVol=window.callSetMusicVol;
   var sunoState=null,remoteWarningShown=false;
   function localAudio(){return document.getElementById("call-local-audio")}
   function remoteAudio(){return document.getElementById("call-remote-music-audio")}
@@ -14740,6 +14742,8 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
     var state={
       type:"suno",trackId:sunoState.trackId,audioUrl:sunoState.audioUrl,name:sunoState.name,
       loop:!!window._musicLoopEnabled,playing:!!playing,
+      volume:localAudio()?Math.max(0,Math.min(1,Number(localAudio().volume)||0)):
+        Number.isFinite(Number(sunoState.volume))?Math.max(0,Math.min(1,Number(sunoState.volume))):.6,
       bySession:window._myCallSessionId||null
     };
     if(playing){state.startedAt=serverNow()-Math.max(0,currentPosition)*1000;state.posAtPause=0}
@@ -14755,7 +14759,9 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
     audio.loop=!!sunoState.loop;
     audio.muted=!ambientEnabled()||!!(window.callState&&window.callState.deafened);
     var volume=document.getElementById("call-music-vol");
-    audio.volume=volume?Math.max(0,Math.min(1,Number(volume.value)/100)):.6;
+    var sharedVolume=Number(sunoState.volume);
+    audio.volume=Number.isFinite(sharedVolume)?Math.max(0,Math.min(1,sharedVolume)):
+      volume?Math.max(0,Math.min(1,Number(volume.value)/100)):.6;
     if(!ambientEnabled()||!sunoState.playing){audio.pause();return}
     if(audio.readyState>=1){
       var target=position(sunoState);
@@ -14784,6 +14790,8 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
       audio.pause();
       if(!owns(sunoState)){audio.removeAttribute("src");audio.srcObject=null;audio.load()}
     }
+    var volume=document.getElementById("call-music-vol");
+    if(volume)volume.disabled=false;
     if(window._musicActiveSource==="suno"||window._musicActiveSource==="suno-remote")window._musicActiveSource=null;
     sunoState=null;
   }
@@ -14793,7 +14801,17 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
     var isMine=owns(state),audio=isMine?localAudio():remoteAudio();
     if(!audio)return;
     var changed=!sunoState||sunoState.trackId!==state.trackId||sunoState.audioUrl!==url||owns(sunoState)!==isMine;
-    sunoState=Object.assign({},state,{audioUrl:url});
+    var sharedVolume=Number(state.volume);
+    if(!Number.isFinite(sharedVolume))sharedVolume=.6;
+    sharedVolume=Math.max(0,Math.min(1,sharedVolume));
+    sunoState=Object.assign({},state,{audioUrl:url,volume:sharedVolume});
+    var volume=document.getElementById("call-music-vol"),volumeLabel=document.getElementById("call-music-vol-val");
+    if(volume){
+      volume.value=String(Math.round(sharedVolume*100));
+      volume.disabled=!isMine;
+      volume.style.setProperty("--p",Math.round(sharedVolume*100)+"%");
+    }
+    if(volumeLabel)volumeLabel.textContent=Math.round(sharedVolume*100)+"%";
     if(changed){
       var previous=isMine?remoteAudio():localAudio();
       if(previous&&previous!==audio)previous.pause();
@@ -14829,6 +14847,7 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
     if(oldRemote){oldRemote.pause();oldRemote.removeAttribute("src");oldRemote.srcObject=null;oldRemote.load()}
     audio.pause();audio.src=url;audio.load();
     var volume=document.getElementById("call-music-vol");
+    if(volume)volume.disabled=false;
     audio.volume=volume?Math.max(0,Math.min(1,Number(volume.value)/100)):.6;
     audio.loop=!!window._musicLoopEnabled;
     audio.style.display="block";
@@ -14857,6 +14876,20 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
     remoteWarningShown=false;
     syncRemote();
   };
+  if(typeof setMusicVol==="function"){
+    window.callSetMusicVol=function(input){
+      var result=setMusicVol.apply(this,arguments);
+      if(sunoState&&owns(sunoState)){
+        var audio=localAudio(),level=Number(input&&input.value);
+        if(Number.isFinite(level)){
+          sunoState.volume=Math.max(0,Math.min(1,level/100));
+          if(audio)audio.volume=sunoState.volume;
+        }
+        broadcastState(!!(audio&&!audio.paused),audio?Number(audio.currentTime)||0:0);
+      }
+      return result;
+    };
+  }
   if(typeof applyRemote==="function"){
     window._applyRemoteMusicState=function(state){
       var result=applyRemote.apply(this,arguments);
