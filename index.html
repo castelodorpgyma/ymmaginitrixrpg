@@ -2207,6 +2207,11 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <button type="button" class="btn btn-small" onclick="refreshCampaignSunoLibrary()">Atualizar biblioteca</button>
       </div>
       <div id="campaign-suno-library-status" class="ai-campaign-key-note" role="status" style="margin-top:7px">Carregando faixas...</div>
+      <div id="campaign-suno-import-controls" hidden style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px">
+        <input id="campaign-suno-import-link" type="url" inputmode="url" placeholder="Cole o link da faixa no Suno" aria-label="Link da faixa no Suno" style="flex:1;min-width:220px">
+        <button type="button" class="btn btn-small btn-primary" id="campaign-suno-import-button" onclick="importCampaignSunoTrack()">Importar faixa</button>
+      </div>
+      <div id="campaign-suno-import-status" class="ai-campaign-key-note" role="status" style="margin-top:6px"></div>
       <div id="campaign-suno-library" style="display:grid;gap:8px;margin-top:8px"></div>
     </section>
     <section id="campaign-suno-tool-panel" class="ai-campaign-key-manager" hidden style="margin:12px 0 0">
@@ -5167,6 +5172,8 @@ try {
     if(controls)controls.hidden=!result.canConnect;
     var accounts=Array.isArray(result.accounts)?result.accounts:[];
     canManageCampaignMusic=!!result.canConnect;
+    var importControls=node("campaign-suno-import-controls");
+    if(importControls)importControls.hidden=!canManageCampaignMusic;
     var composer=node("campaign-suno-composer");
     if(composer)composer.hidden=!canManageCampaignMusic||!accounts.some(function(account){return account.isMine});
     if(!accounts.length){
@@ -5460,6 +5467,38 @@ try {
     }catch(error){
       console.error("[Biblioteca Suno] Não foi possível carregar as faixas:",error);
       if(statusNode)statusNode.textContent=error&&error.message?error.message:"Não foi possível carregar a biblioteca.";
+    }
+  };
+  window.importCampaignSunoTrack=async function(){
+    var id=campaignId(),input=node("campaign-suno-import-link");
+    var statusNode=node("campaign-suno-import-status"),button=node("campaign-suno-import-button");
+    if(!id||busy||!canManageCampaignMusic||!input)return;
+    var clipId="";
+    try{
+      var url=new URL(String(input.value||"").trim());
+      var match=url.protocol==="https:"&&
+        (url.hostname==="suno.com"||url.hostname==="www.suno.com")?
+        url.pathname.match(/^\/song\/([A-Za-z0-9_-]{1,120})(?:\/|$)/):null;
+      if(!match)throw new Error("Cole o link completo da faixa, no formato suno.com/song/ID.");
+      clipId=match[1];
+    }catch(error){
+      if(statusNode)statusNode.textContent=error&&error.message?error.message:"Link da faixa Suno inválido.";
+      return;
+    }
+    busy=true;
+    if(button)button.disabled=true;
+    if(statusNode)statusNode.textContent="Buscando a faixa na sua conta Suno...";
+    try{
+      await window._ymmCampaignSunoRequest({action:"music-import",campaignId:id,clipId:clipId});
+      if(input)input.value="";
+      if(statusNode)statusNode.textContent="Faixa importada para a biblioteca da campanha.";
+      await window.refreshCampaignSunoLibrary();
+    }catch(error){
+      console.error("[Biblioteca Suno] Não foi possível importar a faixa:",error);
+      if(statusNode)statusNode.textContent=error&&error.message?error.message:"Não foi possível importar a faixa.";
+    }finally{
+      busy=false;
+      if(button)button.disabled=false;
     }
   };
   window.removeCampaignSunoTrack=async function(clipId){
