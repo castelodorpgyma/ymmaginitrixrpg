@@ -2131,7 +2131,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
   <div class="modal" style="max-width:900px;max-height:88vh;overflow:auto">
     <button class="modal-close" onclick="closeModal('modal-campaign-suno')">✕</button>
     <div class="modal-title">🎵 Estúdio musical da campanha</div>
-    <p class="ai-campaign-key-note">Conecte sua própria conta Suno por OAuth. Crie trilhas por situação, salve as versões prontas na biblioteca da campanha e toque uma faixa sincronizada na call. A geração usa os créditos da sua conta Suno; uma solicitação pode criar duas versões. Nunca cole sua senha ou token aqui.</p>
+    <p class="ai-campaign-key-note">Cada membro da campanha pode conectar sua própria conta Suno e criar músicas usando os próprios créditos. Faixas prontas ficam compartilhadas na biblioteca da campanha e na aba 🤖 IA do soundpad. Para recuperar músicas antigas, importe os links do Suno; cada pessoa deve importar as faixas da própria conta. Nunca cole sua senha ou token aqui.</p>
     <div id="campaign-suno-status" class="ai-campaign-keys-status" role="status">Carregando conexões...</div>
     <div id="campaign-suno-manager-controls" hidden style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
       <button type="button" class="btn btn-small btn-primary" id="campaign-suno-connect" onclick="connectCampaignSunoAccount()">Conectar minha conta Suno</button>
@@ -2207,9 +2207,10 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
         <button type="button" class="btn btn-small" onclick="refreshCampaignSunoLibrary()">Atualizar biblioteca</button>
       </div>
       <div id="campaign-suno-library-status" class="ai-campaign-key-note" role="status" style="margin-top:7px">Carregando faixas...</div>
-      <div id="campaign-suno-import-controls" hidden style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:10px">
-        <input id="campaign-suno-import-link" type="url" inputmode="url" placeholder="Cole o link da faixa no Suno" aria-label="Link da faixa no Suno" style="flex:1;min-width:220px">
-        <button type="button" class="btn btn-small btn-primary" id="campaign-suno-import-button" onclick="importCampaignSunoTrack()">Importar faixa</button>
+      <div id="campaign-suno-import-controls" hidden style="display:grid;gap:7px;margin-top:10px">
+        <label class="ai-campaign-key-note" for="campaign-suno-import-link">Para resgatar músicas antigas, cole até 10 links ou IDs, um por linha. A importação usa a sua conta Suno conectada.</label>
+        <textarea id="campaign-suno-import-link" inputmode="url" maxlength="10000" rows="3" placeholder="https://suno.com/song/ID&#10;https://suno.com/song/OUTRO_ID" aria-label="Links ou IDs das faixas Suno, um por linha" style="width:100%;min-width:220px"></textarea>
+        <button type="button" class="btn btn-small btn-primary" id="campaign-suno-import-button" onclick="importCampaignSunoTrack()">Importar faixas</button>
       </div>
       <div id="campaign-suno-import-status" class="ai-campaign-key-note" role="status" style="margin-top:6px"></div>
       <div id="campaign-suno-library" style="display:grid;gap:8px;margin-top:8px"></div>
@@ -5149,7 +5150,7 @@ try {
 <script id="campaign-suno-mcp-connection-ui">
 (function(){
   "use strict";
-  var activeCampaignId="",busy=false,generationBusy=false,activeGenerationId="",canManageCampaignMusic=false;
+  var activeCampaignId="",busy=false,generationBusy=false,activeGenerationId="",canUseCampaignMusic=false,canManageCampaignMusic=false;
   function node(id){return document.getElementById(id)}
   function campaignId(){return activeCampaignId||String(window._activeCampanhaId||"")}
   function setStatus(message){var statusNode=node("campaign-suno-status");if(statusNode)statusNode.textContent=message}
@@ -5185,15 +5186,16 @@ try {
     list.replaceChildren();
     if(controls)controls.hidden=!result.canConnect;
     var accounts=Array.isArray(result.accounts)?result.accounts:[];
-    canManageCampaignMusic=!!result.canConnect;
+    canUseCampaignMusic=!!result.canConnect;
+    canManageCampaignMusic=!!result.canManage;
     var importControls=node("campaign-suno-import-controls");
-    if(importControls)importControls.hidden=!canManageCampaignMusic;
+    if(importControls)importControls.hidden=!canUseCampaignMusic;
     var composer=node("campaign-suno-composer");
-    if(composer)composer.hidden=!canManageCampaignMusic||!accounts.some(function(account){return account.isMine});
+    if(composer)composer.hidden=!canUseCampaignMusic||!accounts.some(function(account){return account.isMine});
     if(!accounts.length){
       var empty=document.createElement("div");
       empty.className="ai-campaign-key-note";
-      empty.textContent=result.canConnect?"Nenhuma conta Suno conectada.": "Nenhuma conta Suno foi conectada a esta campanha.";
+      empty.textContent="Nenhuma conta Suno conectada. Conecte sua própria conta para criar músicas ou importar suas faixas antigas.";
       list.appendChild(empty);
       return;
     }
@@ -5494,26 +5496,48 @@ try {
   window.importCampaignSunoTrack=async function(){
     var id=campaignId(),input=node("campaign-suno-import-link");
     var statusNode=node("campaign-suno-import-status"),button=node("campaign-suno-import-button");
-    if(!id||busy||!canManageCampaignMusic||!input)return;
-    var clipId="";
+    if(!id||busy||!canUseCampaignMusic||!input)return;
+    var lines=String(input.value||"").split(/\r?\n/).map(function(line){return line.trim()}).filter(Boolean);
+    if(!lines.length){
+      if(statusNode)statusNode.textContent="Cole pelo menos um link ou ID de faixa Suno.";
+      return;
+    }
+    if(lines.length>10){
+      if(statusNode)statusNode.textContent="Importe no máximo 10 faixas por vez.";
+      return;
+    }
+    var clipIds=[];
     try{
-      var url=new URL(String(input.value||"").trim());
-      var match=url.protocol==="https:"&&
-        (url.hostname==="suno.com"||url.hostname==="www.suno.com")?
-        url.pathname.match(/^\/song\/([A-Za-z0-9_-]{1,120})(?:\/|$)/):null;
-      if(!match)throw new Error("Cole o link completo da faixa, no formato suno.com/song/ID.");
-      clipId=match[1];
+      lines.forEach(function(line){
+        var clipId=line;
+        if(/^https?:\/\//i.test(line)){
+          var url=new URL(line);
+          var match=url.protocol==="https:"&&
+            (url.hostname==="suno.com"||url.hostname==="www.suno.com")?
+            url.pathname.match(/^\/song\/([A-Za-z0-9_-]{1,120})(?:\/|$)/):null;
+          if(!match)throw new Error("Cada link deve usar o formato https://suno.com/song/ID.");
+          clipId=match[1];
+        }else if(!/^[A-Za-z0-9_-]{1,120}$/.test(line)){
+          throw new Error("Cada linha deve ser um link Suno válido ou o ID de uma faixa.");
+        }
+        if(clipIds.indexOf(clipId)<0)clipIds.push(clipId);
+      });
     }catch(error){
       if(statusNode)statusNode.textContent=error&&error.message?error.message:"Link da faixa Suno inválido.";
       return;
     }
     busy=true;
     if(button)button.disabled=true;
-    if(statusNode)statusNode.textContent="Buscando a faixa na sua conta Suno...";
+    if(statusNode)statusNode.textContent="Importando "+clipIds.length+" faixa(s) da sua conta Suno...";
     try{
-      await window._ymmCampaignSunoRequest({action:"music-import",campaignId:id,clipId:clipId});
-      if(input)input.value="";
-      if(statusNode)statusNode.textContent="Faixa importada para a biblioteca da campanha.";
+      var result=await window._ymmCampaignSunoRequest({action:"music-import-many",campaignId:id,clipIds:clipIds});
+      var songs=Array.isArray(result.songs)?result.songs:[];
+      var failed=Array.isArray(result.failed)?result.failed:[];
+      if(!failed.length)input.value="";
+      if(statusNode){
+        statusNode.textContent="Importadas "+songs.length+" de "+clipIds.length+" faixa(s).";
+        if(failed.length)statusNode.textContent+=" Falhas: "+failed.map(function(item){return item.id+": "+item.error}).join(" | ");
+      }
       await window.refreshCampaignSunoLibrary();
     }catch(error){
       console.error("[Biblioteca Suno] Não foi possível importar a faixa:",error);
@@ -13366,7 +13390,7 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       ["Aplausos da plateia","crowd applause sound"],["Comemoração animada","celebration party ambience"],["Chuva tranquila","gentle rain ambience"],["Café movimentado","busy cafe ambience"],["Lounge descontraído","jazz lounge ambience"],["Piano melancólico","sad piano instrumental"],["Comédia pastelão","cartoon boing sound effect"],["Brilho mágico","magical sparkle sound effect"],["Momento romântico","romantic ambience"],["Sino de conquista","achievement success chime"],["Torcida vibrando","crowd cheering sound"],["Revelação dramática","dramatic reveal sound effect"]
     ]
   };
-  var activeView="list",aiMusicRequest=0,voiceEffectLabels={normal:"Natural",radio:"Rádio",telephone:"Telefone",robot:"Robô",echo:"Eco"},voiceEffectLevels={normal:100,radio:48,telephone:42,robot:35,echo:24},voicePreview={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,graph:null,callTrack:null,callMicButtonWasDisabled:null},voiceOutput={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,destination:null,graph:null,audio:null};
+  var activeView="list",aiMusicRequest=0,aiMusicPollerStarted=false,aiMusicPollBusy=false,voiceEffectLabels={normal:"Natural",radio:"Rádio",telephone:"Telefone",robot:"Robô",echo:"Eco"},voiceEffectLevels={normal:100,radio:48,telephone:42,robot:35,echo:24},voicePreview={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,graph:null,callTrack:null,callMicButtonWasDisabled:null},voiceOutput={active:false,starting:false,context:null,stream:null,ownsStream:false,source:null,destination:null,graph:null,audio:null};
   function artwork(key){
     var seed=5381;for(var charIndex=0;charIndex<key.length;charIndex++)seed=(Math.imul(seed,33)+key.charCodeAt(charIndex))>>>0;
     var colors=palettes[seed%palettes.length],bars="";
@@ -13543,6 +13567,20 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
   function ensureCustomTabs(){
     var tabs=document.getElementById("sb-custom-tabs");
     if(!tabs)return;
+    if(!aiMusicPollerStarted){
+      aiMusicPollerStarted=true;
+      window.setInterval(function(){
+        if(activeView!=="ai"||document.visibilityState==="hidden"||aiMusicPollBusy||
+          typeof window.refreshCampaignSunoLibrary!=="function")return;
+        aiMusicPollBusy=true;
+        Promise.resolve(window.refreshCampaignSunoLibrary()).then(function(){
+          aiMusicPollBusy=false;
+        },function(error){
+          aiMusicPollBusy=false;
+          console.error("[Soundboard IA] Não foi possível atualizar a biblioteca:",error);
+        });
+      },60000);
+    }
     [
       {id:"sb-pad-tab",label:"🎛 PAD",aria:"Abrir sound pad visual",view:"pad"},
       {id:"sb-ai-music-tab",label:"🤖 IA",aria:"Abrir músicas geradas por IA",view:"ai"},
