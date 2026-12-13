@@ -385,7 +385,7 @@ async function mcpPost(accessToken, message, sessionId, protocolVersion) {
   return { response, message: await parseMcpResponse(response) };
 }
 
-async function listTools(accessToken) {
+async function initializeMcpSession(accessToken) {
   const initialized = await mcpPost(accessToken, {
     jsonrpc: "2.0",
     id: 1,
@@ -399,23 +399,323 @@ async function listTools(accessToken) {
   if (!initialized.message || initialized.message.error || !initialized.message.result) {
     throw new Error("Não foi possível iniciar a sessão oficial do Suno MCP.");
   }
-  const protocolVersion = initialized.message.result.protocolVersion || "2025-03-26";
-  const sessionId = initialized.response.headers.get("mcp-session-id") || "";
+  const session = {
+    protocolVersion: initialized.message.result.protocolVersion || "2025-03-26",
+    sessionId: initialized.response.headers.get("mcp-session-id") || ""
+  };
   const notification = await mcpPost(accessToken, {
     jsonrpc: "2.0",
     method: "notifications/initialized"
-  }, sessionId, protocolVersion);
+  }, session.sessionId, session.protocolVersion);
   if (!notification.response.ok) throw new Error("O Suno MCP não confirmou a inicialização.");
+  return session;
+}
+
+async function listTools(accessToken) {
+  const session = await initializeMcpSession(accessToken);
   const listed = await mcpPost(accessToken, {
     jsonrpc: "2.0",
     id: 2,
     method: "tools/list",
     params: {}
-  }, sessionId, protocolVersion);
+  }, session.sessionId, session.protocolVersion);
   if (!listed.message || listed.message.error) throw new Error("Não foi possível consultar as ferramentas Suno.");
   const tools = listed.message.result && listed.message.result.tools;
   if (!Array.isArray(tools)) throw new Error("O Suno MCP não retornou uma lista de ferramentas.");
   return tools;
+}
+
+export function normalizeSunoToolResult(result) {
+  if (!result || typeof result !== "object") return { text: String(result || "") };
+  if (result.structuredContent && typeof result.structuredContent === "object") return result.structuredContent;
+  const text = Array.isArray(result.content) ?
+    result.content.filter(function(item) { return item && typeof item.text === "string"; })
+      .map(function(item) { return item.text; }).join("\n").slice(0, 20000) : "";
+  if (text) {
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { text };
+    }
+  }
+  return result;
+}
+
+async function callSunoTool(accessToken, toolName, argumentsValue) {
+  const session = await initializeMcpSession(accessToken);
+  const response = await mcpPost(accessToken, {
+    jsonrpc: "2.0",
+    id: 2,
+    method: "tools/call",
+    params: { name: toolName, arguments: argumentsValue }
+  }, session.sessionId, session.protocolVersion);
+  if (!response.message || response.message.error) {
+    const message = response.message && response.message.error && response.message.error.message;
+    throw new Error(String(message || "A Suno não concluiu a operação MCP.").slice(0, 500));
+  }
+  const result = response.message.result;
+  if (!result || result.isError) {
+    const normalized = normalizeSunoToolResult(result);
+    throw new Error(String(normalized.error || normalized.message || normalized.text ||
+      "A Suno recusou a operação.").slice(0, 500));
+  }
+  return normalizeSunoToolResult(result);
+}
+
+function invalidSunoRequest(message) {
+  throw Object.assign(new Error(message), { status: 400 });
+}
+
+function limitedText(value, maxLength) {
+  const text = String(value || "").trim();
+  if (text.length > maxLength) invalidSunoRequest("Um dos campos da música excede o limite permitido.");
+  return text;
+}
+
+export function buildSunoGenerationArguments(data, idempotencyKey) {
+  const mode = String(data.mode || "");
+  const title = limitedText(data.title, 120);
+  const situation = limitedText(data.situation, 80);
+  const prompt = limitedText(data.prompt, 2500);
+  const style = limitedText(data.style, 700);
+  const lyrics = limitedText(data.lyrics, 4500);
+  const durationText = String(data.duration || "").trim();
+  const args = { idempotency_key: idempotencyKey };
+  const titleText = title ? "Título desejado: " + title + ". " : "";
+  const situationText = situation ? "Cena: " + situation + ". " : "";
+  const duration = durationText ? Number(durationText) : 0;
+
+  if (durationText && (!Number.isInteger(duration) || duration < 15 || duration > 360)) {
+    invalidSunoRequest("A duração deve ser um número inteiro entre 15 e 360 segundos.");
+  }
+  if (duration) args.duration = duration;
+
+  if (mode === "simple" || mode === "instrumental") {
+    if (!prompt) invalidSunoRequest("Descreva a música que deseja criar.");
+    args.description = (titleText + situationText + prompt).slice(0, 3000);
+    if (mode === "instrumental") args.instrumental = true;
+    if (style) args.description = (args.description + " Estilo musical: " + style).slice(0, 3000);
+  } else if (mode === "custom" || mode === "acapella") {
+    if (!lyrics) invalidSunoRequest("Adicione a letra para usar este modo.");
+    args.lyrics = lyrics;
+    args.title = title || (situation ? "Trilha — " + situation : "Trilha da campanha").slice(0, 120);
+    const directions = [situation && "Cena: " + situation, prompt && "Direção: " + prompt, style]
+      .filter(Boolean);
+    if (mode === "acapella") directions.unshift("a cappella, solo vocals, voice only, no instruments");
+    if (directions.length) args.style = directions.join(", ").slice(0, 1000);
+  } else {
+    invalidSunoRequest("Escolha um modo de criação válido.");
+  }
+
+  return args;
+}
+
+function findClipIds(value, output, seen) {
+  if (!value || typeof value !== "object" || output.length >= 12) return;
+  if (Array.isArray(value)) {
+    value.forEach(function(item) { findClipIds(item, output, seen); });
+    return;
+  }
+  Object.keys(value).forEach(function(key) {
+    const item = value[key];
+    if ((key === "clip_ids" || key === "audio_ids" || key === "ids") && Array.isArray(item)) {
+      item.forEach(function(id) {
+        const normalized = String(id || "");
+        if (/^[A-Za-z0-9_-]{1,120}$/.test(normalized) && !seen.has(normalized)) {
+          seen.add(normalized);
+          output.push(normalized);
+        }
+      });
+    } else if ((key === "clip_id" || key === "audio_id") && typeof item === "string" &&
+        /^[A-Za-z0-9_-]{1,120}$/.test(item) && !seen.has(item)) {
+      seen.add(item);
+      output.push(item);
+    } else if (key === "id" && typeof item === "string" &&
+        (value.status || value.song_url || value.audio_url) &&
+        /^[A-Za-z0-9_-]{1,120}$/.test(item) && !seen.has(item)) {
+      seen.add(item);
+      output.push(item);
+    } else {
+      findClipIds(item, output, seen);
+    }
+  });
+}
+
+function findAudioRecords(value, output, seen) {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    value.forEach(function(item) { findAudioRecords(item, output, seen); });
+    return;
+  }
+  const id = String(value.id || value.clip_id || value.audio_id || "");
+  const rawUrl = value.song_url || value.audio_url || value.audioUrl || value.stream_url || "";
+  if (id && /^[A-Za-z0-9_-]{1,120}$/.test(id) && (rawUrl || value.status) && !seen.has(id)) {
+    seen.add(id);
+    let audioUrl = "";
+    try {
+      const parsed = new URL(String(rawUrl));
+      if (parsed.protocol === "https:" && !parsed.username && !parsed.password) audioUrl = parsed.toString();
+    } catch {}
+    output.push({
+      id,
+      title: String(value.title || value.name || "Música Suno").trim().slice(0, 256),
+      status: String(value.status || "processing").trim().slice(0, 40),
+      audioUrl,
+      imageUrl: String(value.image_url || value.imageUrl || "").slice(0, 2000)
+    });
+  }
+  Object.keys(value).forEach(function(key) {
+    if (key !== "content" && key !== "text") findAudioRecords(value[key], output, seen);
+  });
+}
+
+function generationJobKey(campaignId, uid, requestId) {
+  return "generation:" + campaignId + ":" + uid + ":" + requestId;
+}
+
+function campaignMusicKey(campaignId, clipId) {
+  return "campaign-music:" + campaignId + ":" + clipId;
+}
+
+async function listCampaignMusic(env, campaignId) {
+  const listed = await env.SUNO_KV.list({ prefix: "campaign-music:" + campaignId + ":", limit: 100 });
+  const songs = [];
+  for (const item of listed.keys) {
+    const song = await env.SUNO_KV.get(item.name, "json");
+    if (song && song.id && song.audioUrl) songs.push(song);
+  }
+  songs.sort(function(a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+  return songs;
+}
+
+async function saveCampaignMusic(env, campaignId, uid, username, job, tracks) {
+  const saved = [];
+  for (const track of tracks) {
+    if (!track.audioUrl) continue;
+    const key = campaignMusicKey(campaignId, track.id);
+    const previous = await env.SUNO_KV.get(key, "json");
+    const song = {
+      id: track.id,
+      title: track.title,
+      status: track.status,
+      audioUrl: track.audioUrl,
+      imageUrl: track.imageUrl,
+      situation: job.situation || "",
+      mode: job.mode || "",
+      createdBy: previous && previous.createdBy || uid,
+      createdByName: previous && previous.createdByName || username,
+      createdAt: previous && previous.createdAt || Date.now()
+    };
+    await env.SUNO_KV.put(key, JSON.stringify(song));
+    saved.push(song);
+  }
+  return saved;
+}
+
+async function generationRequestHash(args) {
+  const canonical = Object.assign({}, args);
+  delete canonical.idempotency_key;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(canonical)));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+async function getConnectedSunoAccount(env, campaignId, auth, redirectUri) {
+  const client = await getOAuthClient(env, redirectUri);
+  const connected = await loadAccount(env, campaignId, auth.claims.sub, client);
+  return { client, connected };
+}
+
+async function startSunoGeneration(env, campaignId, auth, data, redirectUri) {
+  if (data.confirmCredits !== true) {
+    invalidSunoRequest("Confirme que esta solicitação pode usar créditos da sua conta Suno.");
+  }
+  const requestId = String(data.requestId || "");
+  if (!/^[A-Za-z0-9_-]{16,80}$/.test(requestId)) invalidSunoRequest("Identificador de geração inválido.");
+  const argsWithoutKey = buildSunoGenerationArguments(data, "placeholder");
+  const requestHash = await generationRequestHash(argsWithoutKey);
+  const key = generationJobKey(campaignId, auth.claims.sub, requestId);
+  let job = await env.SUNO_KV.get(key, "json");
+  if (job && job.requestHash !== requestHash) {
+    throw Object.assign(new Error("Esta solicitação já foi usada para outra música. Inicie uma nova geração."), { status: 409 });
+  }
+  if (job && (job.status === "processing" || job.status === "ready" || job.status === "unknown")) {
+    return { requestId, status: job.status, clipIds: job.clipIds || [], tracks: job.tracks || [] };
+  }
+
+  const account = await getConnectedSunoAccount(env, campaignId, auth, redirectUri);
+  if (!job) {
+    job = {
+      requestHash,
+      idempotencyKey: randomBase64Url(24),
+      status: "creating",
+      clipIds: [],
+      tracks: [],
+      situation: limitedText(data.situation, 80),
+      mode: String(data.mode || ""),
+      createdAt: Date.now()
+    };
+    await env.SUNO_KV.put(key, JSON.stringify(job), { expirationTtl: 172800 });
+  }
+  const tools = await listTools(account.connected.tokens.access_token);
+  if (!tools.some(function(tool) { return tool && tool.name === "audio-create"; })) {
+    throw new Error("Sua conexão Suno não oferece a ferramenta oficial audio-create.");
+  }
+  const args = buildSunoGenerationArguments(data, job.idempotencyKey);
+  const result = await callSunoTool(account.connected.tokens.access_token, "audio-create", args);
+  const clipIds = [];
+  findClipIds(result, clipIds, new Set());
+  if (!clipIds.length) {
+    job.status = "unknown";
+    await env.SUNO_KV.put(key, JSON.stringify(job), { expirationTtl: 172800 });
+    throw new Error("A Suno aceitou a chamada, mas não retornou os IDs das músicas. Não envie outra geração ainda; atualize o status para evitar cobrança duplicada.");
+  }
+  job.status = "processing";
+  job.clipIds = clipIds;
+  job.submittedAt = Date.now();
+  await env.SUNO_KV.put(key, JSON.stringify(job), { expirationTtl: 172800 });
+  return { requestId, status: job.status, clipIds };
+}
+
+async function checkSunoGeneration(env, campaignId, auth, data, redirectUri, access) {
+  const requestId = String(data.requestId || "");
+  if (!/^[A-Za-z0-9_-]{16,80}$/.test(requestId)) invalidSunoRequest("Identificador de geração inválido.");
+  const key = generationJobKey(campaignId, auth.claims.sub, requestId);
+  const job = await env.SUNO_KV.get(key, "json");
+  if (!job) throw Object.assign(new Error("Esta geração não foi encontrada. Atualize a página e confira a biblioteca da campanha."), { status: 404 });
+  if (job.status === "ready") {
+    return { requestId, status: "ready", clipIds: job.clipIds || [], tracks: job.tracks || [] };
+  }
+  if (!Array.isArray(job.clipIds) || !job.clipIds.length) {
+    return { requestId, status: job.status || "processing", clipIds: [], tracks: job.tracks || [] };
+  }
+
+  const account = await getConnectedSunoAccount(env, campaignId, auth, redirectUri);
+  const tools = await listTools(account.connected.tokens.access_token);
+  const names = new Set(tools.map(function(tool) { return tool && tool.name; }));
+  let result;
+  if (names.has("audio-wait")) {
+    result = await callSunoTool(account.connected.tokens.access_token, "audio-wait", {
+      ids: job.clipIds,
+      until: "playable"
+    });
+  } else if (names.has("audio-retrieve")) {
+    const responses = [];
+    for (const id of job.clipIds) {
+      responses.push(await callSunoTool(account.connected.tokens.access_token, "audio-retrieve", { id }));
+    }
+    result = { clips: responses };
+  } else {
+    throw new Error("A Suno não disponibilizou audio-wait nem audio-retrieve para acompanhar a geração.");
+  }
+
+  const tracks = [];
+  findAudioRecords(result, tracks, new Set());
+  const saved = await saveCampaignMusic(env, campaignId, auth.claims.sub, access.username, job, tracks);
+  job.tracks = tracks;
+  job.status = saved.length >= job.clipIds.length ? "ready" : "processing";
+  job.checkedAt = Date.now();
+  await env.SUNO_KV.put(key, JSON.stringify(job), { expirationTtl: 172800 });
+  return { requestId, status: job.status, clipIds: job.clipIds, tracks };
 }
 
 function accountKey(campaignId, uid) {
@@ -495,8 +795,39 @@ async function handleApi(request, env) {
     };
   }
 
+  if (action === "music-list") {
+    return { songs: await listCampaignMusic(env, campaignId) };
+  }
+
   if (!manager) throw Object.assign(new Error("Somente o dono, os subdonos ou os ajudantes podem gerenciar a Suno."), { status: 403 });
   const redirectUri = new URL("/callback", request.url).toString();
+
+  if (action === "generate") {
+    return startSunoGeneration(env, campaignId, auth, data, redirectUri);
+  }
+
+  if (action === "generation-status") {
+    return checkSunoGeneration(env, campaignId, auth, data, redirectUri, access);
+  }
+
+  if (action === "usage") {
+    const account = await getConnectedSunoAccount(env, campaignId, auth, redirectUri);
+    const tools = await listTools(account.connected.tokens.access_token);
+    if (!tools.some(function(tool) { return tool && tool.name === "account-usage"; })) {
+      throw new Error("Sua conexão Suno não oferece a consulta oficial de uso e créditos.");
+    }
+    return { usage: await callSunoTool(account.connected.tokens.access_token, "account-usage", {}) };
+  }
+
+  if (action === "music-remove") {
+    const clipId = String(data.clipId || "");
+    if (!/^[A-Za-z0-9_-]{1,120}$/.test(clipId)) invalidSunoRequest("Faixa da campanha inválida.");
+    const key = campaignMusicKey(campaignId, clipId);
+    const existing = await env.SUNO_KV.get(key, "json");
+    if (!existing) throw Object.assign(new Error("Essa faixa não está na biblioteca da campanha."), { status: 404 });
+    await env.SUNO_KV.delete(key);
+    return { ok: true };
+  }
 
   if (action === "connect") {
     const client = await getOAuthClient(env, redirectUri);

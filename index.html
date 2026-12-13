@@ -2128,19 +2128,90 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
 </div>
 
 <div class="modal-overlay" id="modal-campaign-suno" onclick="if(event.target===this)closeModal('modal-campaign-suno')">
-  <div class="modal" style="max-width:620px">
+  <div class="modal" style="max-width:900px;max-height:88vh;overflow:auto">
     <button class="modal-close" onclick="closeModal('modal-campaign-suno')">✕</button>
-    <div class="modal-title">🎵 Contas Suno da campanha</div>
-    <p class="ai-campaign-key-note">O dono, os subdonos e os ajudantes podem conectar suas próprias contas Suno. Esta etapa de protótipo valida o OAuth oficial e descobre as ferramentas disponíveis; geração no site e leitura do saldo ainda não estão ativadas. A conexão usa OAuth e nunca pede que você cole sua senha ou token.</p>
+    <div class="modal-title">🎵 Estúdio musical da campanha</div>
+    <p class="ai-campaign-key-note">Conecte sua própria conta Suno por OAuth. Crie trilhas por situação, salve as versões prontas na biblioteca da campanha e toque uma faixa sincronizada na call. A geração usa os créditos da sua conta Suno; uma solicitação pode criar duas versões. Nunca cole sua senha ou token aqui.</p>
     <div id="campaign-suno-status" class="ai-campaign-keys-status" role="status">Carregando conexões...</div>
     <div id="campaign-suno-manager-controls" hidden style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
       <button type="button" class="btn btn-small btn-primary" id="campaign-suno-connect" onclick="connectCampaignSunoAccount()">Conectar minha conta Suno</button>
       <button type="button" class="btn btn-small" onclick="refreshCampaignSunoStatus()">Atualizar</button>
     </div>
     <div class="ai-campaign-key-list" id="campaign-suno-account-list"></div>
+    <section id="campaign-suno-composer" hidden class="ai-campaign-key-manager" style="margin:14px 0 0;padding:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <strong>CRIAR TRILHA PARA UMA SITUAÇÃO</strong>
+        <button type="button" class="btn btn-small" onclick="checkCampaignSunoUsage()">Consultar uso/créditos Suno</button>
+      </div>
+      <div id="campaign-suno-usage" class="ai-campaign-key-note" role="status" style="margin-top:7px"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px">
+        <label class="form-group" style="margin:0">Nome da trilha
+          <input id="campaign-suno-title" maxlength="120" placeholder="Ex.: Emboscada na floresta">
+        </label>
+        <label class="form-group" style="margin:0">Situação da campanha
+          <select id="campaign-suno-situation">
+            <option value="Batalha">⚔ Batalha</option>
+            <option value="Exploração">🧭 Exploração</option>
+            <option value="Mistério e investigação">🔎 Mistério e investigação</option>
+            <option value="Suspense e perigo">🌑 Suspense e perigo</option>
+            <option value="Descanso e acampamento">🔥 Descanso e acampamento</option>
+            <option value="Vitória e celebração">🏆 Vitória e celebração</option>
+            <option value="Tristeza e despedida">🌧 Tristeza e despedida</option>
+            <option value="Romance">💜 Romance</option>
+            <option value="Outra">✍ Outra situação</option>
+          </select>
+        </label>
+        <label id="campaign-suno-other-situation-wrap" class="form-group" style="margin:0;display:none">Descreva a situação
+          <input id="campaign-suno-other-situation" maxlength="80" placeholder="Ex.: chegada ao castelo">
+        </label>
+        <label class="form-group" style="margin:0">Como será a música?
+          <select id="campaign-suno-mode" onchange="updateCampaignSunoMode()">
+            <option value="simple">Com voz — Suno cria letra e música</option>
+            <option value="custom">Com voz — vou escrever a letra</option>
+            <option value="instrumental">Só instrumental</option>
+            <option value="acapella">Só voz, sem instrumentos</option>
+          </select>
+        </label>
+        <label class="form-group" style="margin:0">Duração desejada (opcional)
+          <select id="campaign-suno-duration">
+            <option value="">Deixar a Suno escolher</option>
+            <option value="30">30 segundos</option>
+            <option value="60">1 minuto</option>
+            <option value="90">1 minuto e 30 segundos</option>
+            <option value="120">2 minutos</option>
+          </select>
+        </label>
+      </div>
+      <label class="form-group" style="display:block;margin:10px 0 0">Descreva a cena, emoção e instrumentos desejados
+        <textarea id="campaign-suno-prompt" maxlength="2500" rows="3" placeholder="Ex.: começa discreta e sombria; cresce durante a batalha, com percussão intensa e metais épicos."></textarea>
+      </label>
+      <label class="form-group" style="display:block;margin:10px 0 0">Estilo musical / referências de clima
+        <input id="campaign-suno-style" maxlength="700" placeholder="Ex.: fantasia sombria, orquestral, percussão cinematográfica">
+      </label>
+      <label id="campaign-suno-lyrics-wrap" class="form-group" style="display:none;margin:10px 0 0">Letra (obrigatória nos modos personalizados e a cappella)
+        <textarea id="campaign-suno-lyrics" maxlength="4500" rows="5" placeholder="[Verso]&#10;Escreva sua letra aqui...&#10;&#10;[Refrão]"></textarea>
+      </label>
+      <label style="display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:.68rem;line-height:1.45;color:rgba(255,230,180,.9)">
+        <input type="checkbox" id="campaign-suno-confirm-credits" style="margin-top:2px">
+        <span>Confirmo que esta solicitação pode gastar créditos da conta Suno conectada. A Suno pode criar duas versões; não vou clicar novamente enquanto esta geração estiver em andamento.</span>
+      </label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
+        <button type="button" class="btn btn-small btn-primary" id="campaign-suno-generate" onclick="generateCampaignSunoMusic()">🎼 GERAR TRILHA</button>
+        <button type="button" class="btn btn-small" id="campaign-suno-check-generation" onclick="checkCampaignSunoGeneration()" hidden>Verificar geração</button>
+        <div id="campaign-suno-generation-status" class="ai-campaign-key-note" role="status" style="margin:0"></div>
+      </div>
+    </section>
+    <section id="campaign-suno-library-panel" class="ai-campaign-key-manager" style="margin:14px 0 0;padding:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <strong>🎧 BIBLIOTECA MUSICAL DA CAMPANHA</strong>
+        <button type="button" class="btn btn-small" onclick="refreshCampaignSunoLibrary()">Atualizar biblioteca</button>
+      </div>
+      <div id="campaign-suno-library-status" class="ai-campaign-key-note" role="status" style="margin-top:7px">Carregando faixas...</div>
+      <div id="campaign-suno-library" style="display:grid;gap:8px;margin-top:8px"></div>
+    </section>
     <section id="campaign-suno-tool-panel" class="ai-campaign-key-manager" hidden style="margin:12px 0 0">
       <strong>Ferramentas descobertas no Suno MCP</strong>
-      <p class="ai-campaign-key-note">Esta etapa confirma quais operações a conexão oficial oferece. A criação e a leitura do saldo só serão ativadas depois de validar os parâmetros e a resposta de áudio reais.</p>
+      <p class="ai-campaign-key-note">Operações devolvidas pela sua conexão Suno.</p>
       <div id="campaign-suno-tools" class="ai-campaign-keys-status"></div>
     </section>
   </div>
@@ -2899,12 +2970,14 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
       <input type="file" id="call-audio-file" accept="audio/*,video/*" style="display:none" onchange="callLoadLocalAudio(event)">
     </label>
     <audio id="call-local-audio" controls="" style="width:100%;border-radius:8px;display:none"></audio>
+    <audio id="call-remote-music-audio" preload="none" style="display:none"></audio>
     
     <div class="call-vol-row" style="margin-top:8px">
       <span class="call-vol-lbl">🏷 NOME</span>
       <input type="text" id="call-audio-name" class="call-music-inp" style="flex:1" placeholder="Ex: Trilha da Taverna..." maxlength="60" oninput="_updateNowPlayingLabel()">
     </div>
     <div id="call-audio-nowplaying" style="display:none;margin-top:4px;font-family:'Share Tech Mono',monospace;font-size:.5rem;color:rgba(100,255,180,0.85);letter-spacing:.04em"></div>
+    <button type="button" id="call-suno-unlock" class="call-music-btn" style="display:none;width:100%;margin-top:7px" onclick="_ymmUnlockSunoAudio()">🔊 ATIVAR FAIXA SUNO COMPARTILHADA</button>
     
     <div class="call-vol-row" style="margin-top:8px">
       <span class="call-vol-lbl">🔊 VOL. MÚSICA</span>
@@ -2935,7 +3008,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     </p>
     <button type="button" class="call-music-btn" style="width:100%" onclick="openCampaignSunoManager(window._activeCampanhaId)">🎵 CONTAS SUNO DA CAMPANHA</button>
     <div style="margin-top:10px;padding:9px 10px;border:1px solid rgba(255,190,70,.24);border-radius:8px;background:rgba(255,190,70,.06);font-size:.62rem;line-height:1.5;color:rgba(255,220,160,.85)">
-      A conexão e a descoberta das ferramentas estão disponíveis. A geração de músicas e a consulta de créditos ainda não foram ativadas.
+      Crie trilhas por situação, salve as versões prontas na biblioteca e toque uma faixa sincronizada para a call.
     </div>
   </div>
 
@@ -4889,7 +4962,7 @@ try {
 <script id="campaign-ai-keys-in-edit-campaign">
 (function(){
   "use strict";
-  var activeCampaignId="",busy=false;
+  var activeCampaignId="",busy=false,generationBusy=false,activeGenerationId="",canManageCampaignMusic=false;
   function node(id){return document.getElementById(id)}
   function setStatus(message){var statusNode=node("ec-campaign-ai-key-status");if(statusNode)statusNode.textContent=message}
   function currentCampaignId(){return activeCampaignId||String(node("ec-id")&&node("ec-id").value||"")}
@@ -5040,6 +5113,9 @@ try {
     list.replaceChildren();
     if(controls)controls.hidden=!result.canConnect;
     var accounts=Array.isArray(result.accounts)?result.accounts:[];
+    canManageCampaignMusic=!!result.canConnect;
+    var composer=node("campaign-suno-composer");
+    if(composer)composer.hidden=!canManageCampaignMusic||!accounts.some(function(account){return account.isMine});
     if(!accounts.length){
       var empty=document.createElement("div");
       empty.className="ai-campaign-key-note";
@@ -5077,7 +5153,7 @@ try {
     if(panel)panel.hidden=true;
     if(tools)tools.replaceChildren();
     if(typeof window.openModal==="function")window.openModal("modal-campaign-suno");
-    await window.refreshCampaignSunoStatus();
+    await Promise.all([window.refreshCampaignSunoStatus(),window.refreshCampaignSunoLibrary()]);
   };
   window.refreshCampaignSunoStatus=async function(){
     var id=campaignId();
@@ -5089,7 +5165,7 @@ try {
       if(id!==campaignId())return;
       renderAccounts(result);
       setStatus(result.connectedCount?
-        result.connectedCount+" conta(s) Suno conectada(s). O saldo exato será exibido quando a ferramenta oficial de créditos for confirmada.":
+        result.connectedCount+" conta(s) Suno conectada(s). Consulte o uso/créditos ou crie uma trilha abaixo.":
         "Nenhuma conta conectada. Conecte uma conta autorizada da campanha.");
     }catch(error){
       console.error("[Suno da campanha] Não foi possível carregar as conexões:",error);
@@ -5136,6 +5212,224 @@ try {
       setStatus(message);
       showPopupNotice("Não foi possível conectar à Suno",message+" Feche esta janela e tente novamente depois de verificar a publicação do Worker.");
     }finally{busy=false}
+  };
+  function generationStorageKey(){return "ymm_suno_generation_"+campaignId()}
+  function createGenerationId(){
+    if(window.crypto&&typeof window.crypto.randomUUID==="function")return window.crypto.randomUUID().replace(/-/g,"");
+    var bytes=new Uint8Array(24);
+    if(window.crypto&&window.crypto.getRandomValues)window.crypto.getRandomValues(bytes);
+    else for(var i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);
+    return Array.prototype.map.call(bytes,function(value){return value.toString(16).padStart(2,"0")}).join("");
+  }
+  function selectedSituation(){
+    var selected=node("campaign-suno-situation"),other=node("campaign-suno-other-situation");
+    return selected&&selected.value==="Outra"?String(other&&other.value||"").trim():String(selected&&selected.value||"");
+  }
+  function setGenerationStatus(message){
+    var statusNode=node("campaign-suno-generation-status");
+    if(statusNode)statusNode.textContent=message;
+  }
+  function updateGenerationControls(pending){
+    var button=node("campaign-suno-generate"),check=node("campaign-suno-check-generation");
+    if(button)button.disabled=generationBusy;
+    if(check){check.hidden=!pending;check.disabled=generationBusy}
+  }
+  window.updateCampaignSunoMode=function(){
+    var mode=node("campaign-suno-mode"),lyricsWrap=node("campaign-suno-lyrics-wrap");
+    var lyrics=node("campaign-suno-lyrics"),situation=node("campaign-suno-situation");
+    var otherWrap=node("campaign-suno-other-situation-wrap");
+    var custom=mode&&(mode.value==="custom"||mode.value==="acapella");
+    if(lyricsWrap)lyricsWrap.style.display=custom?"block":"none";
+    if(lyrics)lyrics.required=!!custom;
+    if(otherWrap)otherWrap.style.display=situation&&situation.value==="Outra"?"block":"none";
+  };
+  var situationSelect=node("campaign-suno-situation");
+  if(situationSelect)situationSelect.addEventListener("change",window.updateCampaignSunoMode);
+  window.updateCampaignSunoMode();
+
+  function renderCampaignSunoLibrary(songs){
+    var list=node("campaign-suno-library"),statusNode=node("campaign-suno-library-status");
+    if(!list)return;
+    list.replaceChildren();
+    if(!songs.length){
+      if(statusNode)statusNode.textContent="Ainda não há músicas salvas nesta campanha. As faixas geradas prontas aparecerão aqui.";
+      return;
+    }
+    if(statusNode)statusNode.textContent=songs.length+" faixa(s) da campanha. Use “Tocar na call” para compartilhar o áudio.";
+    songs.forEach(function(song){
+      var row=document.createElement("article");
+      row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.035)";
+      var details=document.createElement("div");
+      details.style.cssText="min-width:180px;flex:1";
+      var title=document.createElement("strong");
+      title.textContent=String(song.title||"Música Suno");
+      var meta=document.createElement("div");
+      meta.className="ai-campaign-key-note";
+      meta.style.margin="3px 0 0";
+      meta.textContent=[song.situation,song.mode==="instrumental"?"Instrumental":song.mode==="acapella"?"A cappella":song.mode==="custom"?"Letra personalizada":"Com voz",song.createdByName].filter(Boolean).join(" · ");
+      details.append(title,meta);
+      var actions=document.createElement("div");
+      actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+      if(song.audioUrl){
+        var play=document.createElement("button");
+        play.type="button";play.className="btn btn-small btn-primary";play.textContent="▶ Tocar na call";
+        play.addEventListener("click",function(){
+          if(typeof window._ymmPlayCampaignSunoTrack==="function")window._ymmPlayCampaignSunoTrack(song);
+          else setGenerationStatus("O player compartilhado ainda está carregando. Tente novamente.");
+        });
+        actions.appendChild(play);
+      }
+      var open=document.createElement("a");
+      open.className="btn btn-small";open.target="_blank";open.rel="noopener noreferrer";
+      open.href="https://suno.com/song/"+encodeURIComponent(String(song.id||""));
+      open.textContent="Abrir no Suno";
+      actions.appendChild(open);
+      if(canManageCampaignMusic){
+        var remove=document.createElement("button");
+        remove.type="button";remove.className="btn btn-small";remove.textContent="Remover";
+        remove.addEventListener("click",function(){window.removeCampaignSunoTrack(song.id)});
+        actions.appendChild(remove);
+      }
+      row.append(details,actions);
+      list.appendChild(row);
+    });
+  }
+  window.refreshCampaignSunoLibrary=async function(){
+    var id=campaignId(),statusNode=node("campaign-suno-library-status");
+    if(!id){if(statusNode)statusNode.textContent="Selecione uma campanha primeiro.";return}
+    if(typeof window._ymmCampaignSunoRequest!=="function"){if(statusNode)statusNode.textContent="O serviço Suno não está disponível.";return}
+    if(statusNode)statusNode.textContent="Carregando biblioteca da campanha...";
+    try{
+      var result=await window._ymmCampaignSunoRequest({action:"music-list",campaignId:id});
+      if(id!==campaignId())return;
+      renderCampaignSunoLibrary(Array.isArray(result.songs)?result.songs:[]);
+    }catch(error){
+      console.error("[Biblioteca Suno] Não foi possível carregar as faixas:",error);
+      if(statusNode)statusNode.textContent=error&&error.message?error.message:"Não foi possível carregar a biblioteca.";
+    }
+  };
+  window.removeCampaignSunoTrack=async function(clipId){
+    var id=campaignId();
+    if(!id||busy||!window.confirm("Remover esta faixa da biblioteca da campanha? Ela continuará na sua biblioteca Suno."))return;
+    busy=true;
+    try{
+      await window._ymmCampaignSunoRequest({action:"music-remove",campaignId:id,clipId:clipId});
+      await window.refreshCampaignSunoLibrary();
+    }catch(error){
+      console.error("[Biblioteca Suno] Não foi possível remover a faixa:",error);
+      if(typeof window.showToast==="function")window.showToast(error&&error.message?error.message:"Não foi possível remover a faixa.","err");
+    }finally{busy=false}
+  };
+  window.checkCampaignSunoUsage=async function(){
+    var id=campaignId(),usageNode=node("campaign-suno-usage");
+    if(!id||busy)return;
+    busy=true;
+    if(usageNode)usageNode.textContent="Consultando a Suno...";
+    try{
+      var result=await window._ymmCampaignSunoRequest({action:"usage",campaignId:id});
+      if(usageNode)usageNode.textContent="Uso informado pela Suno: "+JSON.stringify(result.usage||{}).slice(0,1600);
+    }catch(error){
+      console.error("[Suno] Não foi possível consultar o uso:",error);
+      if(usageNode)usageNode.textContent=error&&error.message?error.message:"Não foi possível consultar o uso da conta.";
+    }finally{busy=false}
+  };
+  async function pollCampaignSunoGeneration(requestId,attempts){
+    for(var attempt=0;attempt<attempts;attempt++){
+      if(attempt)await new Promise(function(resolve){setTimeout(resolve,7000)});
+      var result=await window._ymmCampaignSunoRequest({
+        action:"generation-status",campaignId:campaignId(),requestId:requestId
+      });
+      if(result.status==="ready"){
+        setGenerationStatus("Pronto! "+(result.tracks||[]).length+" faixa(s) foram adicionadas à biblioteca da campanha.");
+        try{sessionStorage.removeItem(generationStorageKey())}catch(error){console.warn("[Suno] Não foi possível limpar o estado da geração:",error)}
+        activeGenerationId="";
+        updateGenerationControls(false);
+        await window.refreshCampaignSunoLibrary();
+        return true;
+      }
+      if(result.status==="unknown"){
+        setGenerationStatus("A Suno não confirmou os IDs desta geração. Não gere outra faixa ainda; verifique sua biblioteca Suno.");
+        updateGenerationControls(false);
+        return false;
+      }
+      setGenerationStatus("A Suno está criando "+(result.clipIds||[]).length+" versão(ões). Acompanhar a geração não consome outro pedido.");
+    }
+    setGenerationStatus("A geração continua em andamento. Use “Verificar geração” para consultar de novo.");
+    updateGenerationControls(true);
+    return false;
+  }
+  window.checkCampaignSunoGeneration=async function(){
+    var requestId=activeGenerationId;
+    if(!requestId){try{requestId=sessionStorage.getItem(generationStorageKey())||""}catch(error){console.warn("[Suno] Não foi possível ler o estado da geração:",error)}}
+    if(!requestId||generationBusy)return;
+    activeGenerationId=requestId;generationBusy=true;updateGenerationControls(true);
+    setGenerationStatus("Consultando o andamento na Suno...");
+    try{await pollCampaignSunoGeneration(requestId,1)}
+    catch(error){
+      console.error("[Suno] Não foi possível consultar a geração:",error);
+      setGenerationStatus(error&&error.message?error.message:"Não foi possível consultar a geração.");
+      updateGenerationControls(true);
+    }finally{generationBusy=false;updateGenerationControls(!!activeGenerationId)}
+  };
+  window.generateCampaignSunoMusic=async function(){
+    var id=campaignId(),mode=node("campaign-suno-mode"),prompt=node("campaign-suno-prompt");
+    var lyrics=node("campaign-suno-lyrics"),confirmation=node("campaign-suno-confirm-credits");
+    if(!id||generationBusy)return;
+    if(!confirmation||!confirmation.checked){
+      setGenerationStatus("Marque a confirmação de uso de créditos antes de gerar.");
+      return;
+    }
+    if((mode.value==="custom"||mode.value==="acapella")&&!String(lyrics.value||"").trim()){
+      setGenerationStatus("Escreva a letra para usar este modo.");
+      lyrics.focus();return;
+    }
+    if((mode.value==="simple"||mode.value==="instrumental")&&!String(prompt.value||"").trim()){
+      setGenerationStatus("Descreva a música que deseja criar.");
+      prompt.focus();return;
+    }
+    var storageKey=generationStorageKey();
+    if(!activeGenerationId){
+      try{activeGenerationId=sessionStorage.getItem(storageKey)||""}catch(error){console.warn("[Suno] Não foi possível ler o estado da geração:",error)}
+    }
+    if(!activeGenerationId)activeGenerationId=createGenerationId();
+    try{sessionStorage.setItem(storageKey,activeGenerationId)}catch(error){console.warn("[Suno] Não foi possível guardar o identificador da geração:",error)}
+    var situation=selectedSituation();
+    var payload={
+      action:"generate",campaignId:id,requestId:activeGenerationId,confirmCredits:true,
+      title:String(node("campaign-suno-title").value||"").trim(),
+      situation:situation,
+      mode:mode.value,
+      prompt:String(prompt.value||"").trim(),
+      style:String(node("campaign-suno-style").value||"").trim(),
+      lyrics:String(lyrics.value||"").trim(),
+      duration:String(node("campaign-suno-duration").value||"")
+    };
+    generationBusy=true;updateGenerationControls(true);
+    setGenerationStatus("Enviando uma solicitação de geração à Suno...");
+    try{
+      var result=await window._ymmCampaignSunoRequest(payload);
+      activeGenerationId=result.requestId||activeGenerationId;
+      try{sessionStorage.setItem(storageKey,activeGenerationId)}catch(error){console.warn("[Suno] Não foi possível guardar o identificador da geração:",error)}
+      if(result.status==="ready"){
+        setGenerationStatus("Pronto! As faixas já estão na biblioteca da campanha.");
+        try{sessionStorage.removeItem(storageKey)}catch(error){console.warn("[Suno] Não foi possível limpar o estado da geração:",error)}
+        activeGenerationId="";
+        await window.refreshCampaignSunoLibrary();
+      }else{
+        setGenerationStatus("Pedido enviado. A Suno está criando "+(result.clipIds||[]).length+" versão(ões)...");
+        await pollCampaignSunoGeneration(activeGenerationId,8);
+      }
+    }catch(error){
+      console.error("[Suno] Falha ao criar música:",error);
+      if(error&&error.code==="invalid-argument"){
+        activeGenerationId="";
+        try{sessionStorage.removeItem(storageKey)}catch(storageError){console.warn("[Suno] Não foi possível limpar a tentativa inválida:",storageError)}
+      }
+      setGenerationStatus(error&&error.message?error.message:"Não foi possível iniciar a geração. Se houve timeout, use Verificar geração antes de tentar novamente.");
+    }finally{
+      generationBusy=false;
+      updateGenerationControls(!!activeGenerationId);
+    }
   };
   window.inspectCampaignSunoTools=async function(){
     var id=campaignId();
@@ -14288,6 +14582,221 @@ window._fbSetPasswordForObs=async function(currentPassword,newPassword){
     }
     return result;
   };
+})();
+</script>
+<script id="ymm-suno-call-playback">
+(function(){
+  "use strict";
+  var applyRemote=window._applyRemoteMusicState;
+  var audioControl=window.callAudioControl;
+  var toggleLoop=window.toggleAmbientAudioLoop;
+  var setAmbientAutoplay=window.setCallAmbientAutoplay;
+  var sunoState=null,remoteWarningShown=false;
+  function localAudio(){return document.getElementById("call-local-audio")}
+  function remoteAudio(){return document.getElementById("call-remote-music-audio")}
+  function serverNow(){return typeof window._ymmServerNow==="function"?window._ymmServerNow():Date.now()}
+  function owns(state){
+    return !!(state&&(state.localOnly||state.bySession&&state.bySession===window._myCallSessionId));
+  }
+  function position(state){
+    var paused=Number(state&&state.posAtPause)||0;
+    return Math.max(0,paused+(state&&state.playing&&Number(state.startedAt)>0?Math.max(0,serverNow()-Number(state.startedAt))/1000:0));
+  }
+  function ambientEnabled(){
+    var checkbox=document.getElementById("call-ambient-autoplay");
+    return !checkbox||checkbox.checked;
+  }
+  function safeAudioUrl(value){
+    try{
+      var url=new URL(String(value||""));
+      return url.protocol==="https:"&&!url.username&&!url.password?url.toString():"";
+    }catch(error){return ""}
+  }
+  function updateNowPlaying(name){
+    var input=document.getElementById("call-audio-name");
+    if(input)input.value=name;
+    if(typeof window._updateNowPlayingLabel==="function")window._updateNowPlayingLabel();
+  }
+  function broadcastState(playing,currentPosition){
+    if(!sunoState)return;
+    var state={
+      type:"suno",trackId:sunoState.trackId,audioUrl:sunoState.audioUrl,name:sunoState.name,
+      loop:!!window._musicLoopEnabled,playing:!!playing,
+      bySession:window._myCallSessionId||null
+    };
+    if(playing){state.startedAt=serverNow()-Math.max(0,currentPosition)*1000;state.posAtPause=0}
+    else state.posAtPause=Math.max(0,currentPosition);
+    state.localOnly=!window._myCallId;
+    sunoState=state;
+    if(window._myCallId&&typeof window._broadcastMusicState==="function")window._broadcastMusicState(state);
+  }
+  function syncRemote(){
+    if(!sunoState||owns(sunoState))return;
+    var audio=remoteAudio();
+    if(!audio||!sunoState.audioUrl)return;
+    audio.loop=!!sunoState.loop;
+    audio.muted=!ambientEnabled()||!!(window.callState&&window.callState.deafened);
+    var volume=document.getElementById("call-music-vol");
+    audio.volume=volume?Math.max(0,Math.min(1,Number(volume.value)/100)):.6;
+    if(!ambientEnabled()||!sunoState.playing){audio.pause();return}
+    if(audio.readyState>=1){
+      var target=position(sunoState);
+      if(Math.abs((Number(audio.currentTime)||0)-target)>1.25){
+        try{audio.currentTime=target}catch(error){console.warn("[Suno call] Não foi possível sincronizar a posição:",error)}
+      }
+    }
+    if(audio.paused)audio.play().then(function(){
+      var unlock=node("call-suno-unlock");
+      if(unlock)unlock.style.display="none";
+      remoteWarningShown=false;
+    }).catch(function(error){
+      if(!remoteWarningShown){
+        remoteWarningShown=true;
+        console.warn("[Suno call] O navegador bloqueou a reprodução automática:",error);
+        var unlock=node("call-suno-unlock");
+        if(unlock)unlock.style.display="block";
+      }
+    });
+  }
+  function node(id){return document.getElementById(id)}
+  function stopSunoAudio(){
+    if(!sunoState)return;
+    var audio=owns(sunoState)?localAudio():remoteAudio();
+    if(audio){
+      audio.pause();
+      if(!owns(sunoState)){audio.removeAttribute("src");audio.srcObject=null;audio.load()}
+    }
+    if(window._musicActiveSource==="suno"||window._musicActiveSource==="suno-remote")window._musicActiveSource=null;
+    sunoState=null;
+  }
+  function applySunoState(state){
+    var url=safeAudioUrl(state.audioUrl);
+    if(!url||!state.trackId)return;
+    var isMine=owns(state),audio=isMine?localAudio():remoteAudio();
+    if(!audio)return;
+    var changed=!sunoState||sunoState.trackId!==state.trackId||sunoState.audioUrl!==url||owns(sunoState)!==isMine;
+    sunoState=Object.assign({},state,{audioUrl:url});
+    if(changed){
+      var previous=isMine?remoteAudio():localAudio();
+      if(previous&&previous!==audio)previous.pause();
+      audio.pause();
+      audio.srcObject=null;
+      audio.src=url;
+      audio.load();
+    }
+    if(isMine){
+      window._musicActiveSource="suno";
+      updateNowPlaying(state.name||"Trilha Suno");
+      return;
+    }
+    window._musicActiveSource="suno-remote";
+    updateNowPlaying(state.name||"Trilha Suno");
+    syncRemote();
+  }
+  function finishSuno(){
+    if(!sunoState||!owns(sunoState))return;
+    if(window._myCallId&&typeof window._broadcastMusicStop==="function")window._broadcastMusicStop();
+    var audio=localAudio();
+    if(audio){audio.pause();try{audio.currentTime=0}catch(error){console.warn("[Suno call] Não foi possível reiniciar a faixa:",error)}}
+    window._musicActiveSource=null;
+    sunoState=null;
+  }
+  window._ymmPlayCampaignSunoTrack=function(track){
+    var url=safeAudioUrl(track&&track.audioUrl);
+    if(!url){if(typeof window.showToast==="function")window.showToast("Esta faixa não tem um endereço de áudio válido.","err");return}
+    var audio=localAudio();
+    if(!audio){if(typeof window.showToast==="function")window.showToast("O player de áudio da call não está disponível.","err");return}
+    if(typeof window.callAudioControl==="function")window.callAudioControl("stop");
+    var oldRemote=remoteAudio();
+    if(oldRemote){oldRemote.pause();oldRemote.removeAttribute("src");oldRemote.srcObject=null;oldRemote.load()}
+    audio.pause();audio.src=url;audio.load();
+    var volume=document.getElementById("call-music-vol");
+    audio.volume=volume?Math.max(0,Math.min(1,Number(volume.value)/100)):.6;
+    audio.loop=!!window._musicLoopEnabled;
+    audio.style.display="block";
+    var name=String(track.title||"Trilha Suno").slice(0,120);
+    updateNowPlaying(name);
+    window._musicActiveSource="suno";
+    var pendingState={
+      type:"suno",trackId:String(track.id),audioUrl:url,name:name,
+      bySession:window._myCallSessionId||null,playing:true,posAtPause:0
+    };
+    audio.play().then(function(){
+      sunoState=pendingState;
+      broadcastState(true,Number(audio.currentTime)||0);
+      if(typeof window.toggleCallPanel==="function"){
+        var panel=document.getElementById("call-panel-music");
+        if(panel&&!panel.classList.contains("open"))window.toggleCallPanel("music");
+      }
+    }).catch(function(error){
+      console.error("[Suno call] Não foi possível reproduzir a faixa:",error);
+      window._musicActiveSource=null;
+      if(typeof window.showToast==="function")window.showToast("Não foi possível tocar esta faixa. Abra-a no Suno e confira se está disponível.","err");
+    });
+  };
+  window._ymmUnlockSunoAudio=function(){
+    if(!sunoState||owns(sunoState)){return}
+    remoteWarningShown=false;
+    syncRemote();
+  };
+  if(typeof applyRemote==="function"){
+    window._applyRemoteMusicState=function(state){
+      var result=applyRemote.apply(this,arguments);
+      if(state&&state.active&&state.type==="suno")applySunoState(state);
+      else if(sunoState&&!owns(sunoState))stopSunoAudio();
+      else if(sunoState&&owns(sunoState)&&state&&state.active===false)stopSunoAudio();
+      return result;
+    };
+  }
+  if(typeof audioControl==="function"){
+    window.callAudioControl=function(action){
+      if(!sunoState||!owns(sunoState))return audioControl.apply(this,arguments);
+      var audio=localAudio();
+      if(!audio)return;
+      if(action==="play"){
+        audio.play().then(function(){broadcastState(true,Number(audio.currentTime)||0)}).catch(function(error){
+          console.warn("[Suno call] Não foi possível retomar a faixa:",error);
+          if(typeof window.showToast==="function")window.showToast("Não foi possível retomar a faixa Suno.","err");
+        });
+      }else if(action==="pause"){
+        audio.pause();broadcastState(false,Number(audio.currentTime)||0);
+      }else if(action==="stop"){
+        finishSuno();
+      }else if(action==="loop"){
+        window._musicLoopEnabled=!window._musicLoopEnabled;
+        audio.loop=window._musicLoopEnabled;
+        var button=document.getElementById("call-loop-btn");
+        if(button)button.textContent="🔁 Loop:"+(window._musicLoopEnabled?"ON":"OFF");
+        broadcastState(!audio.paused,Number(audio.currentTime)||0);
+      }
+      return;
+    };
+  }
+  if(typeof toggleLoop==="function"){
+    window.toggleAmbientAudioLoop=function(){
+      if(sunoState&&owns(sunoState))return window.callAudioControl("loop");
+      return toggleLoop.apply(this,arguments);
+    };
+  }
+  if(typeof setAmbientAutoplay==="function"){
+    window.setCallAmbientAutoplay=function(enabled){
+      var result=setAmbientAutoplay.apply(this,arguments);
+      syncRemote();
+      return result;
+    };
+  }
+  var local=localAudio();
+  if(local){
+    local.addEventListener("seeked",function(){
+      if(sunoState&&owns(sunoState))broadcastState(!local.paused,Number(local.currentTime)||0);
+    });
+    local.addEventListener("ended",finishSuno);
+  }
+  window.addEventListener("beforeunload",function(){
+    var audio=remoteAudio();
+    if(audio&&sunoState&&!owns(sunoState)){audio.pause();audio.removeAttribute("src");audio.srcObject=null}
+  });
+  setInterval(syncRemote,2000);
 })();
 </script>
 corr</body>
