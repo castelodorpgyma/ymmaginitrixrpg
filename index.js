@@ -3,7 +3,7 @@ import { importX509, jwtVerify } from "jose";
 const OAUTH_BASE = "https://studio-api-prod.suno.com/api/v2/external/oauth";
 const MCP_URL = "https://api.suno.com/mcp";
 const MCP_RESOURCE = "https://api.suno.com/mcp";
-const SCOPES = ["api:v0", "generate_music", "credits:spend", "profile:read", "offline_access"];
+const SCOPES = ["api:v0", "credits:spend", "profile:read", "offline_access"];
 const FIREBASE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com";
 
 let firebaseCerts;
@@ -584,8 +584,17 @@ async function handleCallback(request, env) {
   if (!pending || Number(pending.expiresAt) <= Date.now()) {
     return callbackPage(400, "Conexão Suno expirada", "Inicie a conexão novamente pelo site.");
   }
-  if (url.searchParams.get("error")) {
-    return callbackPage(400, "Conexão Suno cancelada", "A conta não foi conectada à campanha.");
+  const oauthError = url.searchParams.get("error");
+  if (oauthError) {
+    const errorCode = oauthError.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 80) || "unknown";
+    const description = String(url.searchParams.get("error_description") || "")
+      .replace(/[\r\n]/g, " ")
+      .slice(0, 300);
+    console.warn("[campaignSuno callback] Suno OAuth declined authorization:", errorCode);
+    const detail = description ?
+      "A Suno recusou a autorização (" + errorCode + "): " + description :
+      "A Suno recusou a autorização (" + errorCode + "). Se sua conta Suno usa Google, selecione essa opção na tela da própria Suno e aprove o acesso.";
+    return callbackPage(400, "Autorização Suno não concluída", detail);
   }
   const code = url.searchParams.get("code") || "";
   if (!code) {

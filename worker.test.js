@@ -36,3 +36,24 @@ test("unknown routes return 404", async function() {
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: "Rota não encontrada." });
 });
+
+test("OAuth cancellation shows the provider's reason safely", async function() {
+  const state = "a".repeat(43);
+  const response = await worker.fetch(new Request(
+    "https://worker.test/callback?state=" + state +
+    "&error=access_denied&error_description=" + encodeURIComponent("Login recusado <tente novamente>")
+  ), {
+    SUNO_KV: {
+      async get() {
+        return { expiresAt: Date.now() + 60000 };
+      },
+      async delete() {}
+    }
+  });
+  const html = await response.text();
+
+  assert.equal(response.status, 400);
+  assert.match(html, /Autorização Suno não concluída/);
+  assert.match(html, /access_denied/);
+  assert.match(html, /Login recusado &lt;tente novamente&gt;/);
+});
