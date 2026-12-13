@@ -5320,6 +5320,17 @@ try {
     if(statusNode)statusNode.textContent=message;
     if(callStatus)callStatus.textContent=message;
   }
+  window._ymmCampaignSunoGenerationState=function(){
+    var requestId=activeGenerationId;
+    if(!requestId){
+      try{requestId=sessionStorage.getItem(generationStorageKey())||""}catch(error){console.warn("[Suno] Não foi possível ler o estado salvo da geração:",error)}
+    }
+    return {
+      pending:!!requestId,
+      message:String(node("campaign-suno-generation-status")&&node("campaign-suno-generation-status").textContent||
+        node("call-suno-generation-status")&&node("call-suno-generation-status").textContent||"")
+    };
+  };
   function updateGenerationControls(pending){
     var button=node("campaign-suno-generate"),check=node("campaign-suno-check-generation");
     var callButton=node("call-suno-generate"),callCheck=node("call-suno-check-generation");
@@ -5574,7 +5585,7 @@ try {
   };
   async function pollCampaignSunoGeneration(requestId,attempts){
     for(var attempt=0;attempt<attempts;attempt++){
-      if(attempt)await new Promise(function(resolve){setTimeout(resolve,7000)});
+      if(attempt)await new Promise(function(resolve){setTimeout(resolve,8000)});
       var result=await window._ymmCampaignSunoRequest({
         action:"generation-status",campaignId:campaignId(),requestId:requestId
       });
@@ -5593,17 +5604,17 @@ try {
       }
       setGenerationStatus("A Suno está criando "+(result.clipIds||[]).length+" versão(ões). Acompanhar a geração não consome outro pedido.");
     }
-    setGenerationStatus("A geração continua em andamento. Use “Verificar geração” para consultar de novo.");
+    setGenerationStatus("A Suno ainda está processando. Vou retomar as consultas automaticamente; não gere outra faixa.");
     updateGenerationControls(true);
     return false;
   }
-  window.checkCampaignSunoGeneration=async function(){
+  window.checkCampaignSunoGeneration=async function(automaticResume){
     var requestId=activeGenerationId;
     if(!requestId){try{requestId=sessionStorage.getItem(generationStorageKey())||""}catch(error){console.warn("[Suno] Não foi possível ler o estado da geração:",error)}}
     if(!requestId||generationBusy)return;
     activeGenerationId=requestId;generationBusy=true;updateGenerationControls(true);
     setGenerationStatus("Consultando o andamento na Suno...");
-    try{await pollCampaignSunoGeneration(requestId,1)}
+    try{await pollCampaignSunoGeneration(requestId,automaticResume?20:1)}
     catch(error){
       console.error("[Suno] Não foi possível consultar a geração:",error);
       setGenerationStatus(error&&error.message?error.message:"Não foi possível consultar a geração.");
@@ -5656,7 +5667,7 @@ try {
         await window.refreshCampaignSunoLibrary();
       }else{
         setGenerationStatus("Pedido enviado. A Suno está criando "+(result.clipIds||[]).length+" versão(ões)...");
-        await pollCampaignSunoGeneration(activeGenerationId,8);
+        await pollCampaignSunoGeneration(activeGenerationId,20);
       }
     }catch(error){
       console.error("[Suno] Falha ao criar música:",error);
@@ -13493,9 +13504,14 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       try{var url=new URL(String(song.audioUrl||""));return url.protocol==="https:"&&!url.username&&!url.password}
       catch(error){return false}
     });
+    var generationState=typeof window._ymmCampaignSunoGenerationState==="function"?
+      window._ymmCampaignSunoGenerationState():null;
     status.textContent=playable.length?
-      playable.length+" música(s) IA. Ao tocar, o áudio e o volume são sincronizados para a call.":
-      "Ainda não há músicas IA prontas nesta campanha.";
+      playable.length+" música(s) IA. Ao tocar, o áudio e o volume são sincronizados para a call."+
+        (generationState&&generationState.pending?" Uma nova música está sendo processada e aparecerá aqui quando ficar pronta.":""):
+      generationState&&generationState.pending?
+        generationState.message||"Uma música está sendo processada pela Suno; ela aparecerá aqui quando ficar pronta.":
+        "Ainda não há músicas IA prontas nesta campanha.";
     playable.forEach(function(song){
       var id=String(song.id),name=String(song.title||"Música IA").slice(0,120),audioUrl;
       try{audioUrl=new URL(String(song.audioUrl)).toString()}catch(error){return}
@@ -13570,7 +13586,12 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
     if(!aiMusicPollerStarted){
       aiMusicPollerStarted=true;
       window.setInterval(function(){
-        if(activeView!=="ai"||document.visibilityState==="hidden"||aiMusicPollBusy||
+        if(document.visibilityState==="hidden")return;
+        if(window.auth&&window.auth.currentUser&&window._activeCampanhaId&&
+          typeof window.checkCampaignSunoGeneration==="function"){
+          window.checkCampaignSunoGeneration(true);
+        }
+        if(activeView!=="ai"||aiMusicPollBusy||
           typeof window.refreshCampaignSunoLibrary!=="function")return;
         aiMusicPollBusy=true;
         Promise.resolve(window.refreshCampaignSunoLibrary()).then(function(){
@@ -13597,7 +13618,10 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
         activeView=config.view;syncView();
         if(config.view==="pad")renderCards();
         if(config.view==="presets")renderPresets();
-        if(config.view==="ai")renderAiMusic();
+        if(config.view==="ai"){
+          renderAiMusic();
+          if(typeof window.checkCampaignSunoGeneration==="function")window.checkCampaignSunoGeneration(true);
+        }
       };
     });
   }
