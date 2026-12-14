@@ -24,8 +24,8 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra+Display&family=Cinzel+Decorative:wght@400;700&family=Ewert&family=Grenze+Gotisch:wght@400;700&family=IM+Fell+English+SC&family=Pirata+One&family=Rye&family=Uncial+Antiqua&display=swap"></noscript>
 <script>
 (function(){try{var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8,r=matchMedia("(prefers-reduced-motion:reduce)").matches,sd=navigator.connection&&navigator.connection.saveData,u=localStorage.getItem("ymm_lite");
-if(u==="1"||(u!=="0"&&(c<=4||m<=4||r||sd)))document.documentElement.classList.add("lite");
-if(localStorage.getItem("ymm_px")==="1")document.documentElement.classList.add("px")}catch(e){}})();
+if(u!=="0")document.documentElement.classList.add("lite");
+var px=localStorage.getItem("ymm_px");if(!localStorage.getItem("ymm_px_v2")){px="1";localStorage.setItem("ymm_px","1");localStorage.setItem("ymm_px_v2","1")}if(px==="1")document.documentElement.classList.add("px")}catch(e){}})();
 window.addEventListener("load",function(){var go=function(){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:wght@300;400;600;700&family=Audiowide&family=Major+Mono+Display&family=Cinzel:wght@400;600;700&family=Black+Ops+One&family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Marcellus&family=Nunito+Sans:wght@400;600;700;800&family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&family=Fira+Code:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700&family=Bungee&family=Merriweather:wght@400;700&family=Comfortaa:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600;700&family=Special+Elite&display=swap";document.head.appendChild(l)};
 window.requestIdleCallback?requestIdleCallback(go,{timeout:4000}):setTimeout(go,1500)});
 window.lucide=window.lucide||{createIcons:function(){}};
@@ -15767,5 +15767,267 @@ html:not(.px) body:not(.ymm-site-kawaii) #call-overlay#call-overlay #call-contro
 }
 @media(max-width:520px){html:not(.px) body:not(.ymm-site-kawaii) #call-overlay #call-more-menu{bottom:150px!important;max-height:calc(100vh - 230px)!important}}
 </style>
+<style id="ymm-outline-perf">
+/* === CONTORNO GERAL === */
+:root{--ymm-stroke:#05030a;--ymm-hi:var(--c-accent,#ff4444)}
+body.ymm-site-kawaii{--ymm-stroke:#5b2a63}
+:is(.card,.modal,.campaign-card,.player-card,.hab-card,.creature-card,.stat-box,.btn,.d-btn,.d-die,.nav-btn,.tab,.camp-tab,.auth-card,.auth-irow,.auth-inp,input[type=text],input[type=number],input[type=password],select,textarea,.chat-box,.cm-av,.call-participant,.call-panel,.call-more-menu,.dice-card,.fstat,.fattr,.fskill,.finv-item,.usr-popout,.profile-modal,.ai-box,.tag,.perm-row,.live-player-row,.roleta-opt-item,.media-thumb,.custom-item-row,#user-bar,#bottom-nav,.bn-icon-wrap,.sp-item,.cm-reaction-btn,.dm-bub,.cm-text code,.prof-stat-card,.prof-achievement,.attr-box){outline:2px solid var(--ymm-stroke)!important;outline-offset:-1px}
+:is(input,select,textarea,.btn,button):focus-visible{outline:2px solid var(--ymm-hi)!important}
+:is(h1,h2,h3,h4,.card-title,.modal-title,.cc-name,.pc-name,.nav-btn,.tab,.camp-tab,.btn,.fstat-lbl,.ficha-nome,.hab-nome){text-shadow:1px 0 var(--ymm-stroke),-1px 0 var(--ymm-stroke),0 1px var(--ymm-stroke),0 -1px var(--ymm-stroke)!important}
+/* === MAIS LEVE === */
+body{background-attachment:scroll!important}
+html.lite body::before,html.lite body::after,html.lite .call-overlay::before,html.lite .chat-box::after,html.lite .dm-main::before,html.lite .dice-arena::before{display:none!important}
+html.lite :is(a,b,div,label,li,p,span,strong,td,th,small){text-shadow:none}
+html.lite :is(.card,.modal,.campaign-card,.player-card,.mine-card,.dice-card,.usr-popout,.profile-modal){box-shadow:3px 3px 0 var(--ymm-stroke)!important}
+html.lite .card:hover,html.lite .campaign-card:hover,html.lite .player-card:hover{transform:none!important}
+.hab-card,.creature-card{content-visibility:auto;contain-intrinsic-size:auto 140px}
+/* === MESA: IMERSAO === */
+#ymm-ttx-fx{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+#ymm-ttx-cv,#ymm-ttx-vg,#ymm-ttx-pl{position:absolute;inset:0;width:100%;height:100%}
+#ymm-ttx-vg,#ymm-ttx-pl{opacity:0;transition:opacity .4s}
+#ymm-ttx-vg.on{opacity:1;background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.8) 100%)}
+#ymm-ttx-pl.on{opacity:1;background:radial-gradient(ellipse at center,transparent 50%,rgba(190,0,20,.6) 100%);animation:ymmPl 1.1s ease-in-out infinite alternate}
+html.lite #ymm-ttx-pl.on{animation-iteration-count:infinite!important}
+@keyframes ymmPl{from{opacity:.2}to{opacity:1}}
+@keyframes ymmShake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,3px)}}
+.ymm-shake{animation:ymmShake .35s}
+#ymm-ttx-cap{position:absolute;inset:0;z-index:8;cursor:crosshair;display:none}
+#ymm-ttx-b,#ymm-ttx-p{position:absolute;left:12px;z-index:30;font:700 12px "Share Tech Mono",monospace;color:#fff}
+#ymm-ttx-b{bottom:12px;padding:9px 13px;background:#2a1650;border:3px solid #000;box-shadow:0 0 0 2px #b58cff,4px 4px 0 2px #000;cursor:pointer}
+#ymm-ttx-b:hover{background:#3d2275}
+#ymm-ttx-p{bottom:62px;width:min(350px,calc(100vw - 24px));max-height:62vh;overflow:auto;background:#12101c;border:3px solid #000;box-shadow:0 0 0 2px #b58cff,4px 4px 0 2px #000;padding:10px}
+#ymm-ttx-p[hidden]{display:none}
+#ymm-ttx-p .tb{display:flex;gap:4px;margin-bottom:10px}
+#ymm-ttx-p .tb b{flex:1;text-align:center;padding:6px 2px;background:#1c1830;border:2px solid #000;cursor:pointer;font-size:10px}
+#ymm-ttx-p .tb b.on{background:#b58cff;color:#12101c}
+#ymm-ttx-p section{display:none}#ymm-ttx-p section.on{display:block}
+#ymm-ttx-p button,#ymm-ttx-p input,#ymm-ttx-p select{font:inherit;color:#fff;background:#1c1830;border:2px solid #000;padding:5px 7px;margin:2px;cursor:pointer;min-height:0}
+#ymm-ttx-p input[type=text],#ymm-ttx-p input[type=number]{cursor:text;width:64px}
+#ymm-ttx-p input[name]{width:110px}
+#ymm-ttx-p button.on{background:#b58cff;color:#12101c}
+#ymm-ttx-p label{display:block;margin:6px 2px;font-size:11px}
+#ymm-ttx-p ul{list-style:none;margin:8px 0 0;padding:0}
+#ymm-ttx-p li{display:flex;align-items:center;gap:3px;padding:4px;margin-bottom:3px;background:#1c1830;border:2px solid #000}
+#ymm-ttx-p li.cur{background:#4a2a8a;border-color:#ffd34d}
+#ymm-ttx-p li.dead{opacity:.45;text-decoration:line-through}
+#ymm-ttx-p li span{flex:1;font-size:11px}#ymm-ttx-p li small{color:#ffd34d}
+#ymm-ttx-p li b{color:#ffd34d;min-width:22px}#ymm-ttx-p li em{color:#ff8a8a;font-style:normal;min-width:24px;text-align:right}
+#ymm-ttx-p li button{padding:1px 6px;margin:0}
+#ymm-ttx-p .emp{justify-content:center;color:#9a95b0}
+#ymm-ttx-ban{position:absolute;left:50%;top:72px;z-index:31;transform:translateX(-50%);padding:10px 20px;background:#0c0a14;color:#fff;font:700 18px "Share Tech Mono",monospace;border:3px solid #ffd34d;box-shadow:4px 4px 0 #000;opacity:0;pointer-events:none;white-space:nowrap}
+#ymm-ttx-ban.on{animation:ymmBan 2.2s forwards}
+@keyframes ymmBan{0%{opacity:0;transform:translate(-50%,-10px) scale(.8)}10%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
+</style>
+<script id="ymm-tt-immersion">
+(function(){
+if(window._ymmTT)return;window._ymmTT=1;
+var LS=localStorage,ov,cv,cx,cap,P=[],fx="none",lvl=1,raf=0,lt=0,flash=0,fc="255,255,255",shapes=[],arm=null,pend=null,mx=0,my=0,pings=[],init=[],turn=0,rnd=1,mode="n",log=[];
+try{init=JSON.parse(LS.getItem("ymm_tt_init")||"[]");turn=+LS.getItem("ymm_tt_turn")||0;rnd=+LS.getItem("ymm_tt_round")||1}catch(e){}
+var CND=["","☠ Veneno","🔥 Em chamas","❄ Congelado","💤 Atordoado","👁 Cego","🩸 Sangrando","😱 Medo"];
+var CNT={rain:130,storm:170,snow:90,ember:60,fly:36,ash:80,fog:9};
+var HTML='<div id="ymm-ttx-fx"><canvas id="ymm-ttx-cv"></canvas><div id="ymm-ttx-vg"></div><div id="ymm-ttx-pl"></div></div><div id="ymm-ttx-cap"></div><div id="ymm-ttx-ban"></div>'+
+'<button id="ymm-ttx-b" type="button">⚔ IMERSÃO</button><div id="ymm-ttx-p" hidden>'+
+'<div class="tb"><b data-t="c" class="on">CLIMA</b><b data-t="i">INICIATIVA</b><b data-t="a">ÁREA</b><b data-t="d">DADOS</b></div>'+
+'<section data-s="c" class="on"><button data-fx="none" class="on">Nenhum</button><button data-fx="rain">🌧 Chuva</button><button data-fx="storm">⛈ Tempestade</button><button data-fx="snow">❄ Neve</button><button data-fx="ember">🔥 Brasas</button><button data-fx="fly">✨ Vagalumes</button><button data-fx="ash">🌫 Cinzas</button><button data-fx="fog">☁ Névoa</button>'+
+'<label>Intensidade <input type="range" id="ymm-ttx-lv" min=".3" max="1.6" step=".1" value="1"></label><label><input type="checkbox" id="ymm-ttx-cvg"> Vinheta sombria</label><label><input type="checkbox" id="ymm-ttx-cpl"> Pulso de perigo</label><div style="font-size:10px;color:#9a95b0">Alt + clique na mesa = ping.</div></section>'+
+'<section data-s="i"><input name="n" id="ymm-ttx-in" type="text" placeholder="Nome"><input id="ymm-ttx-ii" type="number" placeholder="Ini"><input id="ymm-ttx-ih" type="number" placeholder="HP" value="10"><button data-a="ad">+ ADD</button><div><button data-a="pv">◀</button><button data-a="nx">PRÓXIMO ▶</button><span id="ymm-ttx-rd"></span> dano/cura <input id="ymm-ttx-am" type="number" value="5"><button data-a="cl">LIMPAR</button></div><ul id="ymm-ttx-il"></ul></section>'+
+'<section data-s="a"><button data-k="c">⭕ Círculo</button><button data-k="s">⬛ Quadrado</button><button data-k="k">◢ Cone</button><button data-k="l">➖ Linha</button><label>Tamanho <input type="range" id="ymm-ttx-sz" min="1" max="8" step=".5" value="2"></label><label>Cor <select id="ymm-ttx-col"><option value="#ff5a2a">Fogo</option><option value="#5ab0ff">Gelo</option><option value="#9dff6a">Veneno</option><option value="#c77dff">Arcano</option></select></label><button data-a="ca">LIMPAR ÁREAS</button><div style="font-size:10px;color:#9a95b0">Clique para colocar. Cone/linha: 2 cliques (origem, direção). Botão direito ou Esc sai.</div></section>'+
+'<section data-s="d"><div><button data-d="4">d4</button><button data-d="6">d6</button><button data-d="8">d8</button><button data-d="10">d10</button><button data-d="12">d12</button><button data-d="20">d20</button><button data-d="100">d100</button></div><div>d20: <button data-m="n" class="on">Normal</button><button data-m="v">Vantagem</button><button data-m="d">Desvantagem</button></div><label>Modificador <input type="number" id="ymm-ttx-mod" value="0"></label><ul id="ymm-ttx-dl"></ul></section></div>';
+function sv(){try{LS.setItem("ymm_tt_init",JSON.stringify(init));LS.setItem("ymm_tt_turn",turn);LS.setItem("ymm_tt_round",rnd)}catch(e){}}
+function q(s){return ov.querySelector(s)}
+function d(n){return 1+Math.floor(Math.random()*n)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function vis(){return ov&&ov.isConnected&&ov.getClientRects().length>0&&!document.hidden}
+function kick(){if(!raf&&vis())raf=requestAnimationFrame(step)}
+function shake(){var c=document.getElementById("tt2d-canvas");if(c){c.classList.remove("ymm-shake");void c.offsetWidth;c.classList.add("ymm-shake")}}
+function ban(t,c){var b=q("#ymm-ttx-ban");b.textContent=t;b.style.borderColor=c||"#ffd34d";b.classList.remove("on");void b.offsetWidth;b.classList.add("on")}
+function spawn(){P=[];var n=Math.round((CNT[fx]||0)*lvl);for(var i=0;i<n;i++)P.push({x:Math.random()*cv.width,y:Math.random()*cv.height,p:Math.random()*6.3,s:.5+Math.random()})}
+function shape(s,a){cx.save();var u=50*s.z;cx.fillStyle=s.c;cx.strokeStyle="#000";cx.lineWidth=4;cx.beginPath();
+ if(s.k==="c")cx.arc(s.x,s.y,u,0,6.2832);else if(s.k==="s")cx.rect(s.x-u,s.y-u,u*2,u*2);
+ else if(s.k==="k"){cx.moveTo(s.x,s.y);cx.arc(s.x,s.y,u*2,s.a-.46,s.a+.46);cx.closePath()}
+ else{cx.translate(s.x,s.y);cx.rotate(s.a);cx.rect(0,-25,u*2,50)}
+ cx.globalAlpha=a;cx.fill();cx.globalAlpha=1;cx.stroke();cx.lineWidth=2;cx.strokeStyle=s.c;cx.stroke();cx.restore()}
+function step(ts){raf=0;if(!vis())return;
+ if(ts-lt<33){raf=requestAnimationFrame(step);return}lt=ts;
+ var w=ov.clientWidth,h=ov.clientHeight,t=ts/1000,i,o;if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h;cx.clearRect(0,0,w,h);
+ for(i=0;i<P.length;i++){o=P[i];
+  if(fx==="rain"||fx==="storm"){o.x-=3*o.s;o.y+=16*o.s;if(o.y>h){o.y=-14;o.x=Math.random()*(w+60)}cx.fillStyle="rgba(170,205,255,.55)";cx.fillRect(o.x|0,o.y|0,2,8*o.s+4)}
+  else if(fx==="snow"){o.y+=1.1*o.s;o.x+=Math.sin(t+o.p)*.6;if(o.y>h){o.y=-4;o.x=Math.random()*w}cx.fillStyle="rgba(255,255,255,.85)";cx.fillRect(o.x|0,o.y|0,3,3)}
+  else if(fx==="ember"){o.y-=1.2*o.s;o.x+=Math.sin(t*2+o.p);if(o.y<-4){o.y=h+4;o.x=Math.random()*w}cx.fillStyle=o.s>1?"#ffb347":"#ff5a2a";cx.fillRect(o.x|0,o.y|0,3,3)}
+  else if(fx==="fly"){o.x+=Math.sin(t*.7+o.p)*.8;o.y+=Math.cos(t*.5+o.p*2)*.6;cx.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.5+o.p));cx.fillStyle="#d8ff6a";cx.fillRect(o.x|0,o.y|0,3,3);cx.globalAlpha=1}
+  else if(fx==="ash"){o.y+=.9*o.s;o.x+=.5+Math.sin(t+o.p)*.5;if(o.y>h||o.x>w){o.y=-4;o.x=Math.random()*w}cx.fillStyle="rgba(190,190,200,.6)";cx.fillRect(o.x|0,o.y|0,2,2)}
+  else if(fx==="fog"){o.x+=.25*o.s;if(o.x>w+200)o.x=-200;cx.globalAlpha=.07;cx.fillStyle="#cfd8e6";cx.beginPath();cx.arc(o.x,o.y,160+o.s*90,0,6.2832);cx.fill();cx.globalAlpha=1}}
+ if(fx==="storm"&&Math.random()<.006){fc="255,255,255";flash=1;shake()}
+ if(flash>.02){cx.fillStyle="rgba("+fc+","+(flash*.55)+")";cx.fillRect(0,0,w,h);flash*=.86}
+ for(i=0;i<shapes.length;i++)shape(shapes[i],.3);
+ if(arm){var p=pend||{x:mx,y:my};shape({k:arm,x:p.x,y:p.y,z:+q("#ymm-ttx-sz").value,c:q("#ymm-ttx-col").value,a:pend?Math.atan2(my-pend.y,mx-pend.x):0},.18)}
+ pings=pings.filter(function(g){return ts-g.t<1300});
+ pings.forEach(function(g){var r=(ts-g.t)/1300;cx.strokeStyle="rgba(255,230,90,"+(1-r)+")";cx.lineWidth=3;cx.strokeRect(g.x-8-r*40,g.y-8-r*40,16+r*80,16+r*80)});
+ if(fx!=="none"||pings.length||flash>.02)raf=requestAnimationFrame(step)}
+function rI(){q("#ymm-ttx-il").innerHTML=init.map(function(o,i){var a=' data-i="'+i+'"';return'<li class="'+(i===turn?"cur":"")+(o.hp<=0?" dead":"")+'"><b>'+o.i+'</b><span>'+esc(o.n)+(o.c?" <small>"+CND[o.c]+"</small>":"")+'</span><em>'+o.hp+'</em><button data-a="hm"'+a+'>−</button><button data-a="hp"'+a+'>+</button><button data-a="cd"'+a+'>☠</button><button data-a="dl"'+a+'>✕</button></li>'}).join("")||'<li class="emp">Ninguém na iniciativa ainda.</li>';q("#ymm-ttx-rd").textContent=" RODADA "+rnd+" ";sv()}
+function nxt(dir){var n=init.length;if(!n)return;for(var k=0;k<n;k++){turn+=dir;if(turn>=n){turn=0;rnd++}if(turn<0){turn=n-1;rnd=Math.max(1,rnd-1)}if(init[turn].hp>0)break}rI();ban("⚔ VEZ DE "+init[turn].n.toUpperCase()+" · RODADA "+rnd)}
+function roll(n){var m=+q("#ymm-ttx-mod").value||0,a=d(n),b=d(n),r=a,tx="d"+n;
+ if(n===20&&mode==="v"){r=Math.max(a,b);tx+=" vant ["+a+","+b+"]"}else if(n===20&&mode==="d"){r=Math.min(a,b);tx+=" desv ["+a+","+b+"]"}
+ var tot=r+m,c20=n===20&&r===20,f20=n===20&&r===1;tx+=(m?(m>0?"+":"")+m:"")+" = "+tot;log.unshift(tx);log=log.slice(0,6);
+ q("#ymm-ttx-dl").innerHTML=log.map(function(x){return"<li><span>"+x+"</span></li>"}).join("");
+ ban("🎲 "+tot+(c20?" · CRÍTICO!":f20?" · FALHA CRÍTICA":""),c20?"#ffd34d":f20?"#ff4a4a":"#9ad");
+ if(c20){fc="255,215,80";flash=1;kick()}else if(f20){fc="255,40,40";flash=1;shake();kick()}}
+function pos(e){var r=ov.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top}
+function disarm(){arm=null;pend=null;if(cap)cap.style.display="none";kick()}
+function onClick(e){var t=e.target.closest("[data-a],[data-fx],[data-t],[data-k],[data-d],[data-m],#ymm-ttx-b");if(!t)return;var D=t.dataset,i=+D.i,o=init[i];
+ if(t.id==="ymm-ttx-b"){var p=q("#ymm-ttx-p");p.hidden=!p.hidden;return}
+ if(D.t){[].forEach.call(ov.querySelectorAll("#ymm-ttx-p .tb b,#ymm-ttx-p section"),function(x){x.classList.toggle("on",x.dataset.t===D.t||x.dataset.s===D.t)});if(D.t==="i")rI();return}
+ if(D.fx){fx=D.fx;[].forEach.call(ov.querySelectorAll("[data-fx]"),function(x){x.classList.toggle("on",x===t)});spawn();kick();return}
+ if(D.m){mode=D.m;[].forEach.call(ov.querySelectorAll("[data-m]"),function(x){x.classList.toggle("on",x===t)});return}
+ if(D.d){roll(+D.d);return}
+ if(D.k){arm=D.k;pend=null;cap.style.display="block";kick();return}
+ var a=D.a;
+ if(a==="ca"){shapes=[];disarm()}
+ else if(a==="ad"){var n=q("#ymm-ttx-in").value.trim()||"???",v=q("#ymm-ttx-ii").value,cur=init[turn];init.push({n:n,i:v===""?d(20):+v,hp:+q("#ymm-ttx-ih").value||10,c:0});init.sort(function(x,y){return y.i-x.i});if(cur)turn=Math.max(0,init.indexOf(cur));q("#ymm-ttx-in").value="";q("#ymm-ttx-ii").value="";rI()}
+ else if(a==="nx")nxt(1);else if(a==="pv")nxt(-1);
+ else if(a==="cl"){init=[];turn=0;rnd=1;rI()}
+ else if(o){var am=+q("#ymm-ttx-am").value||0;
+  if(a==="hm"){o.hp-=am;if(o.hp<=0){ban("☠ "+o.n.toUpperCase()+" CAIU","#ff4a4a");shake()}}
+  else if(a==="hp")o.hp+=am;else if(a==="cd")o.c=(o.c+1)%CND.length;else if(a==="dl"){init.splice(i,1);if(turn>=init.length)turn=0}
+  rI()}}
+function mount(){ov=document.getElementById("tt2d-overlay");if(!ov||ov.querySelector("#ymm-ttx"))return;
+ if(getComputedStyle(ov).position==="static")ov.style.position="relative";
+ var w=document.createElement("div");w.id="ymm-ttx";w.innerHTML=HTML;ov.appendChild(w);
+ cv=q("#ymm-ttx-cv");cx=cv.getContext("2d");cap=q("#ymm-ttx-cap");
+ w.addEventListener("click",onClick);
+ q("#ymm-ttx-lv").addEventListener("input",function(e){lvl=+e.target.value;spawn()});
+ q("#ymm-ttx-cvg").addEventListener("change",function(e){q("#ymm-ttx-vg").classList.toggle("on",e.target.checked)});
+ q("#ymm-ttx-cpl").addEventListener("change",function(e){q("#ymm-ttx-pl").classList.toggle("on",e.target.checked)});
+ cap.addEventListener("mousemove",function(e){pos(e);kick()});
+ cap.addEventListener("click",function(e){pos(e);var z=+q("#ymm-ttx-sz").value,c=q("#ymm-ttx-col").value;
+  if(arm==="c"||arm==="s")shapes.push({k:arm,x:mx,y:my,z:z,c:c,a:0});
+  else if(!pend){pend={x:mx,y:my};kick();return}
+  else{shapes.push({k:arm,x:pend.x,y:pend.y,z:z,c:c,a:Math.atan2(my-pend.y,mx-pend.x)});pend=null}
+  if(shapes.length>14)shapes.shift();kick()});
+ cap.addEventListener("contextmenu",function(e){e.preventDefault();if(pend){pend=null;kick()}else disarm()});
+ spawn()}
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&arm)disarm()});
+document.addEventListener("pointerdown",function(e){if(!e.altKey||!ov||e.target.id!=="tt2d-canvas")return;var r=ov.getBoundingClientRect();pings.push({x:e.clientX-r.left,y:e.clientY-r.top,t:performance.now()});kick()},true);
+mount();setInterval(function(){mount();if(ov&&ov.isConnected&&(fx!=="none"||shapes.length||arm)&&!raf)kick()},2000);
+})();
+</script>
+<style id="ymm-visibility-hub">
+/* === VISIBILIDADE === */
+body{font-size:17.5px}
+:root{--c-muted:rgba(240,243,255,.96)}
+.nav-btn,.btn,.tab,.camp-tab,label.lbl,.card-title,.cc-meta,.pc-char,.sb-title{color:#fff!important;font-weight:700!important}
+.cc-desc,.hab-desc,.op-cat-item-desc,.cm-text,.dm-bub,.call-setting-lbl,.call-perm-name,.rs-opt-desc,.ach-desc,.psc-lbl,.stat-lbl,.fattr-lbl,.fskill-lbl,.attr-lbl{color:#f4f6ff!important}
+input::placeholder,textarea::placeholder{color:rgba(240,243,255,.78)!important}
+:is(.card,.modal,.campaign-card,.player-card,.hab-card,.chat-box,.call-panel,.call-participant,.btn,.nav-btn,.tab,input[type=text],input[type=number],input[type=password],select,textarea){outline-width:3px!important;border-color:rgba(255,255,255,.34)!important}
+#sidebar{border-right:3px solid var(--ymm-stroke)!important}
+#call-yt-wrap iframe{height:230px!important}
+/* === MIDIA HUB === */
+#ymm-hub-b{position:fixed;right:14px;bottom:96px;z-index:100040;display:none;padding:10px 14px;font:700 13px "Share Tech Mono",monospace;color:#fff;background:#7a1fa2;border:3px solid #000;box-shadow:0 0 0 2px #ffd34d,4px 4px 0 2px #000;cursor:pointer}
+#ymm-hub{position:fixed;right:12px;top:12px;bottom:12px;z-index:100050;width:min(470px,calc(100vw - 24px));display:flex;flex-direction:column;background:#100d1b;color:#fff;font:600 13px "Share Tech Mono",monospace;border:3px solid #000;box-shadow:0 0 0 2px #ffd34d,6px 6px 0 2px #000;transform:translateX(125%);transition:transform .18s}
+#ymm-hub.open{transform:none}
+#ymm-hub .hd{display:flex;gap:4px;padding:8px;border-bottom:3px solid #000}
+#ymm-hub .hd b{flex:1;text-align:center;padding:8px 2px;background:#1c1830;border:2px solid #000;cursor:pointer}
+#ymm-hub .hd b.on{background:#ffd34d;color:#100d1b}
+#ymm-hub .bd{flex:1;overflow:auto;padding:10px}
+#ymm-hub section{display:none}#ymm-hub section.on{display:block}
+#ymm-hub input,#ymm-hub button{font:inherit;color:#fff;background:#1c1830;border:2px solid #000;padding:7px 9px;margin:2px 0;min-height:0}
+#ymm-hub input{width:100%;cursor:text}
+#ymm-hub button{cursor:pointer}#ymm-hub button:hover{background:#4a2a8a}
+#ymm-hub .row{display:flex;gap:4px}#ymm-hub .row input{flex:1}
+#ymm-hub details{margin:6px 0;font-size:11px;color:#c9c4e0}
+#ymm-hub ul{list-style:none;margin:8px 0;padding:0}
+#ymm-hub li{display:flex;gap:8px;align-items:center;padding:6px;margin-bottom:5px;background:#1c1830;border:2px solid #000}
+#ymm-hub li img{width:72px;height:54px;object-fit:cover;border:2px solid #000;flex:none}
+#ymm-hub li div{flex:1;min-width:0}#ymm-hub li b{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ymm-hub li small{color:#b9b3d6}
+#ymm-hub .st{font-size:11px;color:#ffd34d;min-height:16px;margin:4px 0}
+#ymm-sb-extra{margin:6px 0 8px;padding:8px;background:rgba(255,255,255,.06);border:2px solid #000;font:700 11px "Share Tech Mono",monospace;color:#fff}
+#ymm-sb-extra input[type=text]{width:100%;margin:4px 0;padding:6px;background:#1c1830;color:#fff;border:2px solid #000}
+#ymm-sb-extra button,.ymm-hub-open{margin:3px 0;padding:6px 10px;background:#7a1fa2;color:#fff;border:2px solid #000;cursor:pointer;font:700 11px "Share Tech Mono",monospace;width:100%}
+</style>
+<script id="ymm-media-hub">
+(function(){
+if(window._ymmHub)return;window._ymmHub=1;
+var LS=localStorage,R={yt:[],sp:[]},SPA=null,SPC=null,sQ=null,sCur="",sApply=0,sPaused=null,sBoot=0,subRoom="",unsubs=[],tv={},curTab="GERAL",RU=location.origin+location.pathname;
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function toast(m,t){if(window.showToast)window.showToast(m,t||"info")}
+function room(){try{return typeof window._curCallRoom==="function"?window._curCallRoom():"main"}catch(e){return"main"}}
+function inCall(){return !!(window.callState&&window.callState.active)}
+function fbOk(){return window.db&&window._ref&&window._set}
+function fbSet(p,v){if(!fbOk())return;try{window._set(window._ref(window.db,"calls/"+room()+"/"+p),v)}catch(e){}}
+function me(){return window._myCallSessionId||null}
+function st(m){var e=$("#ymm-hub .st");if(e)e.textContent=m||""}
+function tmo(u,o){var c=new AbortController();setTimeout(function(){c.abort()},6500);return fetch(u,Object.assign({signal:c.signal},o||{}))}
+/* ---------- YOUTUBE ---------- */
+var PIPED=["https://pipedapi.kavin.rocks","https://api.piped.private.coffee","https://pipedapi.adminforge.de","https://pipedapi.leptons.xyz"],INV=["https://yewtu.be","https://invidious.nerdvpn.de"];
+async function ytSearch(q){var k=LS.getItem("ymm_yt_key"),r,j,b,i;
+ if(k){try{r=await tmo("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&q="+encodeURIComponent(q)+"&key="+encodeURIComponent(k));j=await r.json();if(j.items)return j.items.map(function(x){return{id:x.id.videoId,t:x.snippet.title,c:x.snippet.channelTitle,th:x.snippet.thumbnails.medium.url}})}catch(e){}}
+ for(i=0;i<PIPED.length;i++){b=PIPED[i];try{r=await tmo(b+"/search?q="+encodeURIComponent(q)+"&filter=videos");j=await r.json();if(j.items&&j.items.length)return j.items.map(function(x){return{id:((x.url||"").match(/v=([\w-]{11})/)||[])[1],t:x.title,c:x.uploaderName,th:x.thumbnail}}).filter(function(x){return x.id})}catch(e){}}
+ for(i=0;i<INV.length;i++){b=INV[i];try{r=await tmo(b+"/api/v1/search?type=video&q="+encodeURIComponent(q));j=await r.json();if(j.length)return j.map(function(x){return{id:x.videoId,t:x.title,c:x.author,th:(x.videoThumbnails&&x.videoThumbnails[4]||x.videoThumbnails&&x.videoThumbnails[0]||{}).url}})}catch(e){}}
+ throw new Error("sem servidor de busca")}
+function playYT(id,t){if(!inCall()){toast("⚠ Entre na call para tocar para todos","warn");return}
+ var i=$("#call-yt-input"),n=$("#call-audio-name");if(!i||typeof window.callLoadYoutube!=="function"){toast("Player do YouTube indisponível","err");return}
+ i.value="https://www.youtube.com/watch?v="+id;if(n)n.value=t||"Vídeo do YouTube";window.callLoadYoutube();st("▶ Tocando para todos: "+(t||id));
+ if(!$("#call-yt-wrap")||$("#call-yt-wrap").offsetParent===null)try{window.toggleCallPanel("music")}catch(e){}}
+async function doYT(){var q=$("#ymm-yq").value.trim();if(!q)return;var id=typeof window.extractYoutubeId==="function"&&/youtu/.test(q)?window.extractYoutubeId(q):null;if(id){playYT(id,"Vídeo do YouTube");return}
+ st("Buscando no YouTube...");try{R.yt=await ytSearch(q);st(R.yt.length+" resultados");}catch(e){R.yt=[];st("Busca indisponível agora. Cole um link do YouTube ou informe uma chave de API abaixo.")}
+ $("#ymm-yl").innerHTML=R.yt.map(function(x,i){return'<li><img loading="lazy" src="'+esc(x.th)+'" alt=""><div><b>'+esc(x.t)+'</b><small>'+esc(x.c)+'</small></div><button data-yp="'+i+'">▶ CALL</button></li>'}).join("")}
+/* ---------- SPOTIFY ---------- */
+function cid(){return LS.getItem("ymm_sp_cid")||""}
+function b64(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function spLogin(){var c=cid();if(!c){st("Informe o Client ID do Spotify primeiro");return}var v=b64(crypto.getRandomValues(new Uint8Array(48)));LS.setItem("ymm_sp_v",v);var ch=b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)));location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:c,response_type:"code",redirect_uri:RU,code_challenge_method:"S256",code_challenge:ch})}
+async function spTok(body){var r=await tmo("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(body)}),j=await r.json();if(j.access_token){LS.setItem("ymm_sp_t",j.access_token);LS.setItem("ymm_sp_e",Date.now()+j.expires_in*1000-60000);if(j.refresh_token)LS.setItem("ymm_sp_r",j.refresh_token);return j.access_token}}
+async function spToken(){if(+LS.getItem("ymm_sp_e")>Date.now())return LS.getItem("ymm_sp_t");var r=LS.getItem("ymm_sp_r");return r?spTok({grant_type:"refresh_token",refresh_token:r,client_id:cid()}):null}
+async function spSearch(q){var t=await spToken();if(!t)throw new Error("login");var r=await tmo("https://api.spotify.com/v1/search?limit=8&type=track,album,playlist&q="+encodeURIComponent(q),{headers:{Authorization:"Bearer "+t}}),j=await r.json(),o=[];
+ (j.tracks&&j.tracks.items||[]).forEach(function(x){o.push({u:x.uri,t:x.name,c:"Faixa · "+x.artists.map(function(a){return a.name}).join(", "),th:(x.album.images[2]||x.album.images[0]||{}).url})});
+ (j.albums&&j.albums.items||[]).forEach(function(x){if(x)o.push({u:x.uri,t:x.name,c:"Álbum · "+x.artists.map(function(a){return a.name}).join(", "),th:(x.images[2]||x.images[0]||{}).url})});
+ (j.playlists&&j.playlists.items||[]).forEach(function(x){if(x)o.push({u:x.uri,t:x.name,c:"Playlist",th:(x.images[0]||{}).url})});return o}
+function spUri(s){var m=s.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]+)/)||s.match(/spotify:(track|album|playlist|episode|show|artist):([A-Za-z0-9]+)/);return m?"spotify:"+m[1]+":"+m[2]:null}
+async function doSP(){var q=$("#ymm-sq").value.trim();if(!q)return;var u=spUri(q);if(u){spPlay(u);return}
+ st("Buscando no Spotify...");try{R.sp=await spSearch(q);st(R.sp.length+" resultados")}catch(e){R.sp=[];st(cid()?"Faça login no Spotify (botão abaixo) para pesquisar.":"Para pesquisar, informe o Client ID abaixo. Ou cole um link do Spotify.")}
+ $("#ymm-sl").innerHTML=R.sp.map(function(x,i){return'<li><img loading="lazy" src="'+esc(x.th)+'" alt=""><div><b>'+esc(x.t)+'</b><small>'+esc(x.c)+'</small></div><button data-sp="'+i+'">▶ CALL</button></li>'}).join("")}
+function spBoot(){if(sBoot)return;sBoot=1;window.onSpotifyIframeApiReady=function(A){SPA=A;A.createController($("#ymm-sp-box"),{uri:sQ?sQ.uri:"spotify:track:4cOdK2wGLETKBW3PvgPWqT",width:"100%",height:152},function(c){SPC=c;sCur=sQ?sQ.uri:"";c.addListener("playback_update",function(e){if(sApply||!e.data||e.data.isPaused===sPaused)return;sPaused=e.data.isPaused;spPush(!sPaused,Math.round((e.data.position||0)/1000))});if(sQ)spRun()})};var s=document.createElement("script");s.src="https://open.spotify.com/embed/iframe-api/v1";s.async=true;document.head.appendChild(s)}
+function spRun(){var q=sQ;if(!q||!SPC)return;sApply=1;setTimeout(function(){sApply=0},2500);var ch=sCur!==q.uri;if(ch){sCur=q.uri;SPC.loadUri(q.uri)}
+ setTimeout(function(){if(q.playing){SPC.play();if(q.pos>2)SPC.seek(q.pos)}else SPC.pause();sPaused=!q.playing},ch?900:50)}
+function spLoad(u,pl,pos){sQ={uri:u,playing:pl,pos:pos||0};if(SPC)spRun();else spBoot()}
+function spPush(pl,pos){if(!sCur)return;fbSet("spotify",{uri:sCur,playing:pl,pos:pos||0,ts:Date.now(),bySession:me(),byName:(window.currentUser&&(currentUser.username||currentUser.nome))||"Alguém"})}
+function spPlay(u){if(!inCall()){toast("⚠ Entre na call para tocar para todos","warn");return}spLoad(u,true,0);sCur=u;setTimeout(function(){spPush(true,0)},300);st("▶ Spotify tocando para todos");toggle("sp")}
+/* ---------- SYNC (Firebase) ---------- */
+function subscribe(){var r=room();if(!inCall()||!fbOk()||typeof window._onValue!=="function"||r===subRoom)return;unsubs.forEach(function(f){try{f()}catch(e){}});unsubs=[];subRoom=r;
+ var a=window._onValue(window._ref(window.db,"calls/"+r+"/spotify"),function(s){var v=s.val();if(!v||!v.uri||v.bySession===me())return;spLoad(v.uri,!!v.playing,(v.pos||0)+(v.playing?(Date.now()-v.ts)/1000:0))});
+ var b=window._onValue(window._ref(window.db,"calls/"+r+"/sbtabvol"),function(s){tv=s.val()||{};syncVol()});
+ [a,b].forEach(function(f){if(typeof f==="function")unsubs.push(f)})}
+/* ---------- VOLUME POR ABA ---------- */
+function kk(k){return String(k).replace(/[.#$\[\]\/\s]/g,"_")}
+function syncVol(){var s=$("#ymm-tabvol"),o=$("#ymm-tabvol-v"),n=$("#ymm-tabvol-n");if(!s)return;if(n)n.textContent=curTab;var v=tv[kk(curTab)];if(v!=null){s.value=v;if(o)o.textContent=v+"%";if(typeof window._setSoundboardVolume==="function")window._setSoundboardVolume(v,false)}else{var g=$("#sb-volume");if(g){s.value=g.value;if(o)o.textContent=g.value+"%"}}}
+function injectSB(){var p=$("#soundboard-panel");if(!p||$("#ymm-sb-extra"))return;var h=$("#sb-hint");if(!h)return;var d=document.createElement("div");d.id="ymm-sb-extra";
+ d.innerHTML='<input type="text" id="ymm-sb-q" placeholder="🔎 Pesquisar sons deste soundboard..."><label>VOLUME DA ABA: <span id="ymm-tabvol-n">GERAL</span> <output id="ymm-tabvol-v">60%</output></label><input type="range" id="ymm-tabvol" min="0" max="100" value="60" style="width:100%"><div style="font-weight:400;color:#d8d3ee">Sincroniza para todos na call.</div><button type="button" class="ymm-hub-open">🔎 BUSCAR NO YOUTUBE / SPOTIFY</button>';
+ h.parentNode.insertBefore(d,h);
+ $("#ymm-sb-q").addEventListener("input",function(e){var t=e.target.value.toLowerCase();[].forEach.call(document.querySelectorAll("#sb-list button,#sb-list .sb-btn,#sb-pad-grid>*"),function(b){b.style.display=!t||b.textContent.toLowerCase().indexOf(t)>-1?"":"none"})});
+ var sl=$("#ymm-tabvol");sl.addEventListener("input",function(e){$("#ymm-tabvol-v").textContent=e.target.value+"%";if(window._setSoundboardVolume)window._setSoundboardVolume(+e.target.value,false)});
+ sl.addEventListener("change",function(e){var v=+e.target.value;tv[kk(curTab)]=v;if(window._setSoundboardVolume)window._setSoundboardVolume(v,true);fbSet("sbtabvol/"+kk(curTab),v)});
+ d.querySelector(".ymm-hub-open").onclick=function(){toggle("yt",1)};
+ var bar=$("#sb-tabbar");if(bar)bar.addEventListener("click",function(e){var b=e.target.closest("button,.sb-tab-btn,[data-tab]");if(!b||b.id==="ymm-tabvol")return;curTab=(b.textContent||"GERAL").trim().slice(0,24)||"GERAL";setTimeout(syncVol,60)})}
+function injectCall(){var i=$("#call-yt-input");if(!i||$("#ymm-hub-cb"))return;var b=document.createElement("button");b.id="ymm-hub-cb";b.type="button";b.className="ymm-hub-open";b.textContent="🔎 BUSCAR NO YOUTUBE / SPOTIFY";b.onclick=function(){toggle("yt",1)};i.parentNode.insertBefore(b,i)}
+/* ---------- UI ---------- */
+function toggle(tab,open){var h=$("#ymm-hub");if(!h)return;if(tab){[].forEach.call(h.querySelectorAll(".hd b,section"),function(x){x.classList.toggle("on",x.dataset.t===tab||x.dataset.s===tab)})}
+ if(open===1)h.classList.add("open");else if(!tab)h.classList.toggle("open");else h.classList.add("open")}
+function mount(){if($("#ymm-hub"))return;var b=document.createElement("button");b.id="ymm-hub-b";b.type="button";b.textContent="🎵 MÍDIA";b.onclick=function(){toggle()};document.body.appendChild(b);
+ var h=document.createElement("div");h.id="ymm-hub";h.innerHTML='<div class="hd"><b data-t="yt" class="on">▶ YOUTUBE</b><b data-t="sp">♪ SPOTIFY</b><b data-t="x">✕</b></div><div class="bd"><div class="st"></div>'+
+ '<section data-s="yt" class="on"><div class="row"><input id="ymm-yq" type="text" placeholder="Pesquisar vídeo/música ou colar link"><button data-a="yq">🔎</button></div><ul id="ymm-yl"></ul><details><summary>Chave da API do YouTube (opcional, deixa a busca mais estável)</summary><input id="ymm-ykey" type="password" placeholder="AIza..."></details></section>'+
+ '<section data-s="sp"><div class="row"><input id="ymm-sq" type="text" placeholder="Pesquisar ou colar link do Spotify"><button data-a="sq">🔎</button></div><ul id="ymm-sl"></ul><div id="ymm-sp-box"></div><details><summary>Login para pesquisar no Spotify</summary><input id="ymm-scid" type="text" placeholder="Client ID do app Spotify"><div style="margin:4px 0">Redirect URI do app: <code>'+esc(RU)+'</code></div><button data-a="sl">ENTRAR NO SPOTIFY</button></details><div style="font-size:11px;color:#c9c4e0">Quem tem Spotify logado ouve a faixa inteira; os demais ouvem prévia de 30s.</div></section></div>';
+ document.body.appendChild(h);$("#ymm-ykey").value=LS.getItem("ymm_yt_key")||"";$("#ymm-scid").value=cid();
+ $("#ymm-ykey").onchange=function(e){LS.setItem("ymm_yt_key",e.target.value.trim())};$("#ymm-scid").onchange=function(e){LS.setItem("ymm_sp_cid",e.target.value.trim())};
+ $("#ymm-yq").onkeydown=function(e){if(e.key==="Enter")doYT()};$("#ymm-sq").onkeydown=function(e){if(e.key==="Enter")doSP()};
+ h.addEventListener("click",function(e){var t=e.target.closest("[data-t],[data-a],[data-yp],[data-sp]");if(!t)return;var D=t.dataset;
+  if(D.t==="x"){h.classList.remove("open");return}if(D.t){toggle(D.t,1);if(D.t==="sp")spBoot();return}
+  if(D.yp!=null){var x=R.yt[+D.yp];playYT(x.id,x.t)}else if(D.sp!=null)spPlay(R.sp[+D.sp].u);
+  else if(D.a==="yq")doYT();else if(D.a==="sq")doSP();else if(D.a==="sl")spLogin()})}
+function tick(){mount();injectSB();injectCall();var o=$("#call-overlay"),b=$("#ymm-hub-b");if(b)b.style.display=o&&o.classList.contains("open")?"block":"none";subscribe();if(!inCall())subRoom=""}
+(async function(){var m=location.search.match(/[?&]code=([^&]+)/),v=LS.getItem("ymm_sp_v");if(m&&v&&cid()){try{await spTok({grant_type:"authorization_code",code:decodeURIComponent(m[1]),redirect_uri:RU,client_id:cid(),code_verifier:v});LS.removeItem("ymm_sp_v");history.replaceState(null,"",RU);toast("✓ Spotify conectado","ok")}catch(e){}}})();
+tick();setInterval(tick,2500);
+})();
+</script>
 </body>
 </html>
