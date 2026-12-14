@@ -16131,6 +16131,8 @@ html[data-pxfont] body :not(i):not(svg):not(svg *):not(code){font-family:var(--y
 #ymm-panel label{display:block;margin:6px 0;font-size:.8rem}#ymm-panel input,#ymm-panel select{max-width:100%}
 #ymm-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ymm-grid img{width:54px;height:54px;object-fit:contain}
 #ymm-unlock{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2147483002;padding:12px 18px;border:2px solid #57f287;border-radius:10px;background:#10251a;color:#fff;cursor:pointer}
+#ymm-stop{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:2147483002;padding:10px 16px;border:2px solid #f2c14e;border-radius:10px;background:#3a1218;color:#fff;cursor:pointer}
+#ymm-stop[hidden]{display:none}
 .ymm-fly{position:fixed;width:96px;height:96px;object-fit:contain;z-index:2147482999;pointer-events:none}
 </style>
 <script>
@@ -16175,20 +16177,27 @@ var art={compass:'3c 42 89 91 a1 81 42 3c',sword:'03 07 0e 5c 78 30 58 80',scrol
 function icon(rows){var r='';rows.split(' ').forEach(function(h,y){var n=parseInt(h,16);for(var i=0;i<8;i++)if(n&(128>>i))r+='M'+i+' '+y+'h1v1h-1z'});
   return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="#f2c14e" d="'+r+'"/></svg>')+'")'}
 var probe=new Image();
-probe.onerror=function(){
-  var sel='html body #sidebar .nav-btn',end='{background-image:';
-  var css=sel+' .ni-icon'+end+icon(art.other)+'!important;background-size:24px!important;background-position:center!important}';
-  Object.keys(art).forEach(function(k){css+=sel+'[data-pixel-icon="'+k+'"] .ni-icon'+end+icon(art[k])+'!important;background-position:center!important}'});
+function paint(png){
+  var pos={compass:'-36px 0',sword:'-72px 0',scroll:'-108px 0',dice:'-144px 0',chest:'0 -36px',lightning:'-36px -36px',books:'-72px -36px'},css='';
+  var sel='html body #app #sidebar .nav-btn.nav-btn.nav-btn';
+  document.querySelectorAll('#sidebar .nav-btn[data-pixel-icon]').forEach(function(btn){
+    var k=btn.getAttribute('data-pixel-icon'),q=sel+'[data-pixel-icon="'+k+'"] .ni-icon';
+    var usePng=png&&pos[k];
+    if(png&&!usePng)return;
+    css+=q+'{display:inline-block!important;flex:0 0 36px!important;width:36px!important;height:36px!important;opacity:1!important;visibility:visible!important;background-color:transparent!important;-webkit-mask:none!important;mask:none!important;image-rendering:pixelated;background-repeat:no-repeat!important;background-image:'+(usePng?'url("pixel-sidebar-icons.png")':icon(art[k]||art.other))+'!important;background-size:'+(usePng?'180px 72px':'24px')+'!important;background-position:'+(usePng?pos[k]:'center')+'!important}';
+    css+=q+'::before{content:none!important}';
+  });
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-};
+}
+probe.onload=function(){paint(true)};probe.onerror=function(){paint(false)};
 probe.src='pixel-sidebar-icons.png';
 
 /* fonts + floating stickers */
 var fonts=['Press Start 2P','VT323','Silkscreen','Pixelify Sans','Jersey 10','Tiny5','Micro 5','DotGothic16','Jacquard 12'];
 var saved=[];try{saved=JSON.parse(localStorage.getItem('ymm_flies')||'[]')}catch(e){}
-var dock=el('<div id="ymm-dock"><button title="Reações da call">🪰</button><button title="Fontes pixel">Aa</button></div>');
+var dock=el('<div id="ymm-dock"><button title="Reações da call">🐝</button><button title="Fontes pixel">Aa</button></div>');
 var panel=el('<div id="ymm-panel" hidden></div>');
-panel.innerHTML='<div data-r><b>Reações da call</b><label>Figurinha ou GIF <input type="file" accept="image/*" data-img></label><label>Áudio (opcional) <input type="file" accept="audio/*" data-snd></label><button data-add>Salvar reação</button><div id="ymm-grid"></div></div><div data-f><label><b>Fonte pixel</b><br><select><option value="">Fonte do tema</option>'+fonts.map(function(f){return '<option>'+f+'</option>'}).join('')+'</select></label></div>';
+panel.innerHTML='<div data-r><b>Reações da call</b><label>Figurinha ou GIF <input type="file" accept="image/*" data-img></label><label>Áudio (opcional) <input type="file" accept="audio/*" data-snd></label><button data-add>Salvar reação</button><button data-stop>⏹ Parar para todos</button><div id="ymm-grid"></div></div><div data-f><label><b>Fonte pixel</b><br><select><option value="">Fonte do tema</option>'+fonts.map(function(f){return '<option>'+f+'</option>'}).join('')+'</select></label></div>';
 document.body.append(dock,panel);
 function show(part){var same=!panel.hidden&&!panel.querySelector(part).hidden;panel.hidden=same;
   ['[data-r]','[data-f]'].forEach(function(p){panel.querySelector(p).hidden=p!==part})}
@@ -16222,9 +16231,22 @@ function fly(r){
   var m=new Image();m.src=r.img;m.className='ymm-fly';document.body.appendChild(m);
   var frames=[];for(var i=0;i<12;i++)frames.push({left:Math.random()*85+'vw',top:Math.random()*80+'vh',transform:'rotate('+(Math.random()*50-25)+'deg)'});
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)frames=[frames[0],frames[0]];
-  m.animate(frames,{duration:6000,fill:'forwards'}).onfinish=function(){m.remove()};
-  if(/^data:audio\//.test(r.audio||''))new Audio(r.audio).play().catch(function(){});
+  var a=/^data:audio\//.test(r.audio||'')?new Audio(r.audio):null,flying=true;
+  var item={stop:function(){if(a){a.pause();a.removeAttribute('src');blocked.delete(a)}m.remove();playing.delete(item);stopBtn.hidden=!playing.size}};
+  function done(){if(!flying&&(!a||a.ended||a.error))item.stop()}
+  playing.add(item);stopBtn.hidden=false;
+  m.animate(frames,{duration:6000,fill:'forwards'}).onfinish=function(){flying=false;m.style.display='none';done()};
+  if(a){a.onended=a.onerror=done;a.play().catch(function(){})}
 }
+var playing=new Set(),stopBtn=el('<button id="ymm-stop" hidden>⏹ Parar áudio</button>');
+document.body.appendChild(stopBtn);
+function stopAll(){Array.from(playing).forEach(function(i){i.stop()})}
+stopBtn.onclick=stopAll;
+panel.querySelector('[data-stop]').onclick=function(){
+  stopAll();var p=room();if(!p)return;
+  Promise.resolve(window._set(window._ref(window.db,p),{stop:true,id:Date.now()+'-'+Math.random()}))
+    .catch(function(){toast('Não consegui parar para os outros.')});
+};
 var path='',off=null,seen='';
 function room(){return window._myCallId&&window.db&&window._ref&&typeof _curCallRoom==='function'?'calls/'+_curCallRoom()+'/flyReaction':''}
 setInterval(function(){
@@ -16233,7 +16255,7 @@ setInterval(function(){
   var first=true;
   off=window._onValue(window._ref(window.db,p),function(snap){
     var v=snap&&snap.val(),was=first;first=false;
-    if(!v||v.id===seen)return;seen=v.id;if(!was)fly(v);
+    if(!v||v.id===seen)return;seen=v.id;if(!was){if(v.stop)stopAll();else fly(v)}
   });
 },1000);
 function send(r){
@@ -16242,6 +16264,17 @@ function send(r){
     .catch(function(){toast('Não consegui enviar a reação (verifique as regras do Firebase).')});
 }
 })();
+</script>
+<style id="ymm-incall-tray">
+html.ymm-incall body #quick-dice-tray{display:flex!important;flex-direction:column;align-items:flex-end;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;right:14px!important;bottom:110px!important;top:auto!important;left:auto!important;z-index:2147482000!important}
+html.ymm-incall #quick-dice-tray #qdt-toggle{display:flex!important;order:2}
+</style>
+<script>
+setInterval(function(){
+  var on=!!window._myCallId,t=document.getElementById('quick-dice-tray');
+  document.documentElement.classList.toggle('ymm-incall',on);
+  if(on&&t&&t.parentNode!==document.body)document.body.appendChild(t);
+},1000);
 </script>
 </body>
 </html>
