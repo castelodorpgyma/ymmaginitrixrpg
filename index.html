@@ -16670,7 +16670,7 @@ function side(){
   '<div class="dcs-vbtns"><button class="dcs-vb" data-k="cam" title="Câmera"></button><button class="dcs-vb" data-k="screen" title="Compartilhar tela"></button><button class="dcs-vb" data-k="map" title="Mesa"></button><button class="dcs-vb" data-k="sb" title="Soundboard"></button></div></div>'+
   '<div class="dcs-user"><div class="dcs-uav" id="dcs-uav"></div><div class="dcs-un"><b id="dcs-uname">Você</b><small>Em voz</small></div><button class="dcs-ib" data-k="mic" title="Microfone"></button><button class="dcs-ib" data-k="deaf" title="Ensurdecer"></button><button class="dcs-ib" data-k="cfg" title="Mais opções"></button></div>';
   main.insertBefore(sb,main.firstChild);
-  sb.addEventListener("click",function(e){var b=e.target.closest("button[data-k]");if(!b)return;var m={cam:"#ctrl-cam",screen:"#ctrl-screen",map:"#ctrl-tabletop",sb:"#ymm-dc-sb",end:"#ctrl-end",mic:"#ctrl-mic",deaf:"#ctrl-deafen",cfg:"#ctrl-more"}[b.dataset.k],t=m&&$(m);if(t)t.click()})}
+  sb.addEventListener("click",function(e){var b=e.target.closest("button[data-k]");if(!b)return;if(b.dataset.k==="cfg"){window.toggleCallPanel("settings");return}var m={cam:"#ctrl-cam",screen:"#ctrl-screen",map:"#ctrl-tabletop",sb:"#ymm-dc-sb",end:"#ctrl-end",mic:"#ctrl-mic",deaf:"#ctrl-deafen",cfg:"#ctrl-more"}[b.dataset.k],t=m&&$(m);if(t)t.click()})}
  var tm=$("#call-timer"),lab=$("#call-header-label");
  $("#dcs-time").textContent=tm?tm.textContent:"";
  var cp=lab&&lab.textContent;if(cp&&$("#dcs-vsub").dataset.cp!==cp){$("#dcs-vsub").dataset.cp=cp;$("#dcs-vsub").textContent="Sessão / "+cp}
@@ -16716,6 +16716,30 @@ html body #call-overlay#call-overlay #call-controls .call-ctrl-chevron::after{di
 @media(hover:none){#ymm-dc-side .hub-x{visibility:visible}}
 #ymm-hub-form{margin:4px 8px;display:flex;flex-direction:column;gap:4px}
 #ymm-hub-form :is(input,select,button),#ymm-hub-chat input{background:#1e1f22!important;color:#f2f3f5!important;border:1px solid #2b2d31!important;border-radius:6px!important;padding:8px!important;font-size:14px!important;min-width:0}
+#ymm-new-ch{position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.75);display:grid;place-items:center;padding:12px}
+#ymm-new-ch form{position:relative;width:min(520px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:24px;border-radius:12px;background:#121214;border:1px solid #2b2d31;color:#dbdee1;text-align:left}
+#ymm-new-ch h2{margin:0;font-size:20px;color:#f2f3f5}#ymm-new-ch h3{font-size:15px;margin:18px 0 8px}#ymm-new-ch .nc-sub{margin:4px 0 0;color:#949ba4}
+#ymm-new-ch .nc-type{display:flex;gap:14px;align-items:center;padding:8px 4px;cursor:pointer}
+#ymm-new-ch input[type=radio],#ymm-new-ch input[type=checkbox]{width:20px;height:20px;accent-color:#5865f2;flex:none}
+#ymm-new-ch .nc-type b{display:block}#ymm-new-ch small{color:#949ba4;font-size:13px}
+#ymm-new-ch .nc-name{width:100%;box-sizing:border-box;padding:12px!important;background:#0b0b0d!important;border:1px solid #5865f2!important;border-radius:8px!important;color:#fff!important;font-size:15px!important}
+#ymm-new-ch .nc-priv{display:flex;justify-content:space-between;gap:12px;margin-top:16px;cursor:pointer}
+#ymm-new-ch .nc-foot{display:flex;gap:12px;margin-top:22px}
+html body #ymm-new-ch button{border:0!important;border-radius:8px!important;box-shadow:none!important;color:#fff!important;cursor:pointer;font-size:14px!important;text-transform:none!important}
+html body #ymm-new-ch .nc-foot button{flex:1;padding:12px!important;background:#2b2d31!important}
+html body #ymm-new-ch .nc-foot .nc-ok{background:#5865f2!important}#ymm-new-ch .nc-ok:disabled{opacity:.45;cursor:default}
+html body #ymm-new-ch .nc-x{position:absolute;right:12px;top:12px;background:transparent!important}
+#ymm-cfg{position:absolute;inset:0;z-index:100;display:flex;background:#121214;color:#dbdee1;text-align:left}
+#ymm-cfg[hidden],#ymm-cfg section[hidden]{display:none}
+#ymm-cfg nav{width:240px;flex:none;overflow:auto;padding:20px 12px;background:#0b0b0d;display:flex;flex-direction:column;gap:2px}
+#ymm-cfg nav h3{margin:0 10px 8px;font-size:12px;color:#949ba4}
+html body #ymm-cfg nav button{text-align:left;padding:10px!important;border:0!important;border-radius:6px!important;box-shadow:none!important;background:transparent!important;color:#b5bac1!important;font-size:15px!important;cursor:pointer;text-transform:none!important}
+html body #ymm-cfg nav button:hover,html body #ymm-cfg nav button.on{background:#232428!important;color:#fff!important}
+#ymm-cfg .cfg-page{flex:1;min-width:0;overflow:auto;padding:24px 32px;position:relative}
+#ymm-cfg h2{margin:0 0 18px;font-size:20px;color:#f2f3f5}
+html body #ymm-cfg .cfg-x{position:absolute;right:20px;top:18px;background:transparent!important;border:1px solid #4e5058!important;border-radius:16px!important;box-shadow:none!important;color:#b5bac1!important;padding:5px 12px!important;cursor:pointer}
+html body #ymm-cfg #call-panel-settings{display:block!important;position:static!important;transform:none!important;width:100%!important;max-width:660px;max-height:none!important;overflow:visible!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;animation:none!important}
+@media(max-width:700px){#ymm-cfg{flex-direction:column}#ymm-cfg nav{width:auto;flex-direction:row;overflow-x:auto;padding:8px}#ymm-cfg nav h3{display:none}html body #ymm-cfg nav button{white-space:nowrap}#ymm-cfg .cfg-page{padding:16px}}
 #ymm-hub-chat{position:absolute;left:240px;top:0;right:0;bottom:0;z-index:40;background:#111214;display:flex;flex-direction:column;color:#dbdee1;font-size:14px}
 #ymm-hub-chat[hidden]{display:none}
 #ymm-hub-chat header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #2b2d31}
@@ -16734,8 +16758,8 @@ html body #call-overlay.floating #ymm-hub-chat{display:none!important}
 "use strict";
 var ov=document.getElementById("call-overlay"),main=document.getElementById("call-main");
 if(!ov||!main)return;
-var TYPES={voice:["🔊","Canais de call"],text:["#","Chats de texto"],topic:["🧵","Chats de tópicos"],news:["📢","Avisos"]};
-var cid=null,channels={},off=null,offChat=null,current=null,topic=null,formOpen=false,panel;
+var TYPES={voice:["🔊","Salas de voz"],text:["#","Chats de texto"],topic:["🧵","Chats de tópicos"],news:["📢","Avisos"]};
+var cid=null,channels={},off=null,offChat=null,current=null,topic=null,panel;
 function toast(m){if(window.showToast)window.showToast(m,"warn")}
 function camp(){var id=window._activeCampanhaId;return(typeof data!=="undefined"&&(data.campanhas||[]).find(function(c){return c.id===id}))||null}
 function canManage(){var c=camp(),u=window.currentUser||(typeof currentUser!=="undefined"?currentUser:null);if(!c||!u)return false;return !!(window._souDonoDeVerdade&&window._souDonoDeVerdade(c))||(Array.isArray(c.coMestres)&&c.coMestres.indexOf(u.id)>=0)}
@@ -16749,8 +16773,8 @@ function list(v){return Object.keys(v||{}).map(function(k){var o=v[k];o.id=k;ret
 function sync(){
   var c=camp(),id=c&&ready()&&ov.classList.contains("open")?c.id:null;
   if(id!==cid){
-    if(off){off();off=null}close();cid=id;channels={};formOpen=false;
-    if(cid)off=window._onValue(ref("channels"),function(s){channels=s.val()||{};if(current&&!channels[current])close();render()},fail);
+    if(off){off();off=null}close();cid=id;channels={};closeCfg();var old=document.getElementById("ymm-new-ch");if(old)old.remove();
+    if(cid)off=window._onValue(ref("channels"),function(s){channels=s.val()||{};if(current&&(!channels[current]||(channels[current].priv&&!canManage())))close();render()},fail);
   }
   render();
 }
@@ -16764,37 +16788,79 @@ function render(){
     
   }
   var main0=sb.querySelector(".dcs-ch");main0.style.cursor="pointer";main0.onclick=function(){ov.classList.remove("ymm-side-open");if(cid){voice(null)}};
-  var sig=JSON.stringify([channels,canManage(),current,formOpen,cid,window._activeCallRoomId]);
+  var sig=JSON.stringify([channels,canManage(),current,cid,window._activeCallRoomId]);
   if(box.dataset.sig===sig)return;box.dataset.sig=sig;
-  var draft=box.querySelector("input"),kind=box.querySelector("select"),dv=draft&&draft.value,kv=kind&&kind.value;
   box.textContent="";
-  var all=list(channels);
+  var mg=canManage(),all=list(channels).filter(function(x){return mg||!x.priv});
   Object.keys(TYPES).forEach(function(t){
-    var items=all.filter(function(x){return x.type===t});if(!items.length)return;
-    box.appendChild(el("div","hub-sec",TYPES[t][1]));
+    var items=all.filter(function(x){return x.type===t});if(!items.length&&!(mg&&cid))return;
+    var hd=el("div","hub-sec",TYPES[t][1]);
+    if(mg&&cid){var plus=el("button","hub-b","＋");plus.title="Criar canal";plus.onclick=function(){modal(t)};hd.appendChild(plus)}
+    box.appendChild(hd);
     items.forEach(function(x){
       var on=t==="voice"?window._activeCallRoomId==="camp_"+cid+"_v_"+x.id:current===x.id;
-      var row=el("div","hub-row"+(on?" on":"")),b=el("button","hub-b",TYPES[t][0]+" "+x.name);
+      var row=el("div","hub-row"+(on?" on":"")),b=el("button","hub-b",TYPES[t][0]+" "+x.name+(x.priv?" 🔒":""));
       b.onclick=function(){ov.classList.remove("ymm-side-open");t==="voice"?voice(x.id):open(x.id)};row.appendChild(b);
-      if(canManage()){var d=el("button","hub-b hub-x","✕");d.title="Apagar canal";d.onclick=function(){remove(x)};row.appendChild(d)}
+      if(mg){var d=el("button","hub-b hub-x","✕");d.title="Apagar canal";d.onclick=function(){remove(x)};row.appendChild(d)}
       box.appendChild(row);
     });
   });
-  if(cid&&canManage()){
-    var add=el("button","hub-b",formOpen?"− Cancelar":"＋ Criar canal");add.onclick=function(){formOpen=!formOpen;render()};
-    var row=el("div","hub-row");row.appendChild(add);box.appendChild(row);
-    if(formOpen){
-      var f=el("form");f.id="ymm-hub-form";
-      var sel=el("select");[["voice","🔊 Call"],["text","# Texto"],["topic","🧵 Tópicos"],["news","📢 Avisos"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];sel.appendChild(op)});
-      var inp=el("input");inp.placeholder="Nome do canal";inp.maxLength=40;inp.required=true;
-      if(kv)sel.value=kv;if(dv)inp.value=dv;
-      var ok=el("button",null,"Criar");ok.type="submit";
-      f.append(sel,inp,ok);f.onsubmit=function(e){e.preventDefault();var n=inp.value.trim();if(!n||!canManage())return;
-        window._push(ref("channels"),{name:n,type:sel.value,by:me().uid,ts:Date.now()}).then(null,fail);formOpen=false;render()};
-      box.appendChild(f);
-    }
-  }
 }
+function modal(type){
+  if(!canManage())return;
+  var back=el("div");back.id="ymm-new-ch";
+  var f=el("form");f.setAttribute("role","dialog");f.setAttribute("aria-label","Criar canal");
+  var x=el("button","nc-x","✕");x.onclick=function(){back.remove()};
+  f.append(x,el("h2",null,"Criar canal"),el("p","nc-sub","em "+((camp()||{}).nome||"campanha")),el("h3",null,"Tipo de canal"));
+  [["text","#","Texto","Envie mensagens para a mesa"],["voice","🔊","Voz","Converse com voz, vídeo e tela"],["topic","💬","Fórum","Discussões organizadas em tópicos"],["news","📢","Avisos","Só dono e subdonos publicam"]].forEach(function(o){
+    var l=el("label","nc-type"),r=el("input");r.type="radio";r.name="nc-t";r.value=o[0];r.checked=o[0]===type;
+    var d=el("span");d.append(el("b",null,o[1]+"  "+o[2]),el("small",null,o[3]));l.append(r,d);f.appendChild(l)});
+  var name=el("input","nc-name");name.placeholder="novo-canal";name.maxLength=40;name.setAttribute("aria-label","Nome do canal");
+  var pl=el("label","nc-priv"),pv=el("input");pv.type="checkbox";pl.append(el("span",null,"🔒 Canal privado (só dono e subdonos veem)"),pv);
+  var foot=el("div","nc-foot"),no=el("button","nc-no","Cancelar"),ok=el("button","nc-ok","Criar canal");
+  no.onclick=x.onclick;ok.type="submit";ok.disabled=true;name.oninput=function(){ok.disabled=!name.value.trim()};
+  foot.append(no,ok);f.append(el("h3",null,"Nome do canal"),name,pl,foot);
+  f.onsubmit=function(e){e.preventDefault();var n=name.value.trim();if(!n||!cid||!canManage())return;
+    window._push(ref("channels"),{name:n,type:f.querySelector("[name=nc-t]:checked").value,priv:pv.checked,by:me().uid,ts:Date.now()}).then(null,fail);back.remove()};
+  back.onclick=function(e){if(e.target===back)back.remove()};
+  back.onkeydown=function(e){if(e.key==="Escape"){e.stopPropagation();back.remove()}};
+  back.appendChild(f);ov.appendChild(back);name.focus();
+}
+/* configurações em tela cheia com menu lateral */
+var cfg,origToggle=window.toggleCallPanel;
+function closeCfg(){if(!cfg||cfg.hidden)return;cfg.hidden=true;var p=document.getElementById("call-panel-settings");if(p.classList.contains("open"))origToggle("settings")}
+function buildCfg(){
+  var p=document.getElementById("call-panel-settings");if(!p)return false;
+  cfg=el("div");cfg.id="ymm-cfg";cfg.hidden=true;
+  var nav=el("nav"),page=el("div","cfg-page"),title=el("h2"),x=el("button","cfg-x","✕ ESC");x.onclick=closeCfg;
+  var groups=[],cur=null;
+  Array.prototype.slice.call(p.children).forEach(function(n){
+    if(n.classList.contains("call-panel-hd")){n.remove();return}
+    if(n.classList.contains("call-music-sep")){
+      var t=n.textContent.replace(/[—\-\/]+/g,"").trim().toLowerCase();
+      cur={name:t.charAt(0).toUpperCase()+t.slice(1),nodes:[]};groups.push(cur);n.remove();return}
+    if(!cur){cur={name:"Aparência",nodes:[]};groups.push(cur)}
+    cur.nodes.push(n)});
+  var chars=groups.filter(function(g){return /personagem/i.test(g.name)})[0];
+  if(chars)groups.forEach(function(g){g.nodes=g.nodes.filter(function(n){if(g!==chars&&n.querySelector("#call-avatar-preview")){chars.nodes.unshift(n);return false}return true})});
+  nav.appendChild(el("h3",null,"Configurações"));
+  groups.forEach(function(g,i){
+    var sec=el("section");g.nodes.forEach(function(n){sec.appendChild(n)});p.appendChild(sec);
+    var b=el("button",null,g.name);
+    b.onclick=function(){title.textContent=g.name;[].forEach.call(p.children,function(c){c.hidden=c!==sec});[].forEach.call(nav.querySelectorAll("button"),function(o){o.classList.toggle("on",o===b)});page.scrollTop=0};
+    nav.appendChild(b);if(!i)b.click()});
+  page.append(x,title,p);cfg.append(nav,page);ov.appendChild(cfg);return true;
+}
+window.toggleCallPanel=function(name){
+  if(name!=="settings"){closeCfg();return origToggle(name)}
+  if(!cfg&&!buildCfg())return origToggle(name);
+  if(!cfg.hidden)return closeCfg();
+  var menu=document.getElementById("call-more-menu");if(menu)menu.classList.remove("open");
+  origToggle("settings");cfg.hidden=false;
+  var p=document.getElementById("call-panel-settings");[].slice.call(p.children).forEach(function(c){if(c.tagName!=="SECTION")p.firstElementChild.appendChild(c)});
+};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCfg()});
+
 function remove(x){
   if(!canManage()||!window.confirm('Apagar o canal "'+x.name+'" e as mensagens dele?'))return;
   if(x.type==="voice"&&window._activeCallRoomId==="camp_"+cid+"_v_"+x.id)voice(null);
