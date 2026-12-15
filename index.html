@@ -16396,7 +16396,20 @@ dock('🎮','Jogo de adivinhar desenho',function(){W.hidden=false;if(connect())r
 setInterval(tick,1000);
 })();
 </script>
-<script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(console.warn);</script>
+<script id="ymm-no-cache">
+/* remove o service worker antigo e o cache dele, que prendiam o site numa versão velha */
+if('serviceWorker'in navigator&&location.protocol==='https:')(function(){
+  var alvo=new URL('sw.js',location.href).href;
+  navigator.serviceWorker.getRegistrations().then(function(regs){
+    var meus=regs.filter(function(r){var w=r.active||r.waiting||r.installing;return w&&w.scriptURL.split('?')[0]===alvo});
+    if(!meus.length)return;
+    var controlado=!!navigator.serviceWorker.controller;
+    return Promise.all(meus.map(function(r){return r.unregister()}))
+      .then(function(){return window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n)}))}):0})
+      .then(function(){if(controlado)location.reload()});
+  }).catch(console.warn);
+})();
+</script>
 <style id="ymm-art-css">
 .ymm-art-img{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin:8px 0}
 .ymm-art-btn{margin:6px 0;padding:5px 9px;border:1px solid #f2c14e;border-radius:8px;background:#1d1826;color:#fff;cursor:pointer;font-size:.75rem}
