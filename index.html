@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ymmaginitrix — Gerenciador de Campanhas</title>
-<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Ymmaginitrix%22%2C%22short_name%22%3A%22Ymmaginitrix%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0a0a%22%2C%22theme_color%22%3A%22%23c81414%22%7D">
+<link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16178,18 +16178,23 @@ function icon(rows){var r='';rows.split(' ').forEach(function(h,y){var n=parseIn
   return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><path fill="#f2c14e" d="'+r+'"/></svg>')+'")'}
 var probe=new Image();
 function paint(png){
-  var pos={compass:'-36px 0',sword:'-72px 0',scroll:'-108px 0',dice:'-144px 0',chest:'0 -36px',lightning:'-36px -36px',books:'-72px -36px'},css='';
-  var sel='html body #app #sidebar .nav-btn.nav-btn.nav-btn';
+  var pos={compass:'-36px 0',sword:'-72px 0',scroll:'-108px 0',dice:'-144px 0',chest:'0 -36px',lightning:'-36px -36px',books:'-72px -36px'};
+  var more={palette:'3c 7e db ff bf f8 70 00',bot:'18 7e ff a5 ff c3 7e 24',live:'18 18 3c ff 7e 3c 66 42',chat:'7e ff ff ff 7e 30 20 00'};
+  function set(n,o){Object.keys(o).forEach(function(p){n.style.setProperty(p,o[p],'important')})}
   document.querySelectorAll('#sidebar .nav-btn[data-pixel-icon]').forEach(function(btn){
-    var k=btn.getAttribute('data-pixel-icon'),q=sel+'[data-pixel-icon="'+k+'"] .ni-icon';
-    var usePng=png&&pos[k];
-    if(png&&!usePng)return;
-    css+=q+'{display:inline-block!important;flex:0 0 36px!important;width:36px!important;height:36px!important;opacity:1!important;visibility:visible!important;background-color:transparent!important;-webkit-mask:none!important;mask:none!important;image-rendering:pixelated;background-repeat:no-repeat!important;background-image:'+(usePng?'url("pixel-sidebar-icons.png")':icon(art[k]||art.other))+'!important;background-size:'+(usePng?'180px 72px':'24px')+'!important;background-position:'+(usePng?pos[k]:'center')+'!important}';
-    css+=q+'::before{content:none!important}';
+    if(btn.querySelector('.ymm-ico'))return;
+    var k=btn.getAttribute('data-pixel-icon'),usePng=png&&pos[k],n=document.createElement('span');
+    n.className='ymm-ico';n.setAttribute('aria-hidden','true');
+    set(n,{display:'inline-block',flex:'0 0 36px',width:'36px',height:'36px','vertical-align':'middle','margin-right':'8px','image-rendering':'pixelated','background-repeat':'no-repeat',
+      'background-image':usePng?'url("pixel-sidebar-icons.png")':icon(art[k]||more[k]||art.other),'background-size':usePng?'180px 72px':'24px 24px','background-position':usePng?pos[k]:'center'});
+    btn.querySelectorAll('.ni-icon').forEach(function(old){set(old,{display:'none'})});
+    btn.insertBefore(n,btn.firstChild);
   });
-  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 }
-probe.onload=function(){paint(true)};probe.onerror=function(){paint(false)};
+var hasPng=false;function repaint(){paint(hasPng)}
+probe.onload=function(){hasPng=true;repaint()};probe.onerror=repaint;
+/* lucide troca os <i> depois; repinta para esconder os originais */
+setInterval(function(){if(probe.complete){repaint();document.querySelectorAll('#sidebar .ymm-ico~.ni-icon').forEach(function(o){o.style.setProperty('display','none','important')})}},2000);
 probe.src='pixel-sidebar-icons.png';
 
 /* fonts + floating stickers */
@@ -16389,6 +16394,73 @@ gc.onpointerup=gc.onpointercancel=function(){prev=null};
 w('[data-x]').onclick=function(){W.hidden=true};
 dock('🎮','Jogo de adivinhar desenho',function(){W.hidden=false;if(connect())render()});
 setInterval(tick,1000);
+})();
+</script>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(console.warn);</script>
+<style id="ymm-art-css">
+.ymm-art-img{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin:8px 0}
+.ymm-art-btn{margin:6px 0;padding:5px 9px;border:1px solid #f2c14e;border-radius:8px;background:#1d1826;color:#fff;cursor:pointer;font-size:.75rem}
+#ymm-pick{position:fixed;inset:0;z-index:2147483004;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:12px}#ymm-pick[hidden]{display:none}
+#ymm-pick>div{width:min(460px,100%);max-height:90vh;overflow:auto;background:#120e18;color:#fff;border:2px solid #f2c14e;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+#ymm-pick button,#ymm-pick input{padding:8px;border:1px solid #f2c14e;border-radius:8px;background:#1d1826;color:#fff}
+#ymm-pick .res{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#ymm-pick .res img{width:100%;height:90px;object-fit:cover;cursor:pointer}
+</style>
+<script>
+(function(){
+var P=document.createElement('div');P.id='ymm-pick';P.hidden=true;
+P.innerHTML='<div><b data-title></b><label>Da galeria (imagem ou GIF) <input type="file" accept="image/*"></label><div><input type="text" placeholder="Buscar GIF no GIPHY"> <button data-search>Buscar</button></div><small>Powered by GIPHY</small><div class="res"></div><button data-remove>Remover imagem</button><button data-close>Fechar</button></div>';
+document.body.appendChild(P);
+var q=function(s){return P.querySelector(s)},target=null,art={},subs={};
+function warn(m){if(window.showToast)window.showToast(m,'warn');else alert(m)}
+function slug(t){return encodeURIComponent(t.trim().toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
+function base(global){var c=window._activeCampanhaId;return !global&&c?'campanhas/'+c+'/live/art':'Live/art'}
+function listen(path){if(subs[path]||!(window.db&&window._onValue))return;subs[path]=true;
+  window._onValue(window._ref(window.db,path),function(s){art[path]=s.val()||{};decorate()},function(){subs[path]=false})}
+function save(value){var t=target;P.hidden=true;
+  Promise.resolve(window._set(window._ref(window.db,t.path+'/'+t.key),value)).catch(function(){warn('Sem permissão no Firebase para salvar em '+t.path+'.')})}
+q('input[type=file]').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;var r=new FileReader();
+  if(f.type==='image/gif'){if(f.size>5*1024*1024)return warn('GIF de no máximo 5 MB. Para maiores, use o GIPHY.');r.onload=function(){save(r.result)};return r.readAsDataURL(f)}
+  r.onload=function(){var i=new Image();i.onload=function(){var k=Math.min(1,480/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);save(c.toDataURL('image/webp',.82))};i.src=r.result};r.readAsDataURL(f)};
+function search(){var key=localStorage.getItem('ymm_gif_key')||(typeof _TENOR_DEFAULT_KEY==='string'?_TENOR_DEFAULT_KEY:''),res=q('.res');res.textContent='Buscando...';
+  fetch('https://api.giphy.com/v1/gifs/search?limit=18&rating=pg-13&lang=pt&api_key='+encodeURIComponent(key)+'&q='+encodeURIComponent(q('input[type=text]').value))
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){res.textContent=j.data.length?'':'Nada encontrado.';j.data.forEach(function(g){var i=new Image();i.src=g.images.fixed_height_small.url;i.onclick=function(){save(g.images.fixed_height.url)};res.appendChild(i)})})
+  .catch(function(){res.textContent='A busca falhou. A chave do GIPHY pode ser inválida ou ter atingido o limite.'})}
+q('[data-search]').onclick=search;q('input[type=text]').onkeydown=function(e){e.stopPropagation();if(e.key==='Enter')search()};
+q('[data-remove]').onclick=function(){save(null)};q('[data-close]').onclick=function(){P.hidden=true};
+function isHost(){var b=document.getElementById('ub-hostpanel-btn');return !!b&&b.style.display!=='none'}
+var groups=[['#view-players .player-card, #view-fichas .player-card','char'],['#hab-list .hab-card','hab'],['#origens-list > *','origem'],['#view-equipamentos [class*="card"]','item']];
+function decorate(){
+  groups.forEach(function(g){
+    var global=g[1]!=='char',path=base(global);
+    document.querySelectorAll(g[0]).forEach(function(card){
+      if(g[1]==='item'&&card.parentElement.closest('#view-equipamentos [class*="card"]'))return;
+      var n=card.querySelector('.pc-name,[class*="name"],[class*="nome"],strong,h3,h4');
+      var name=(n?n.textContent:(card.innerText||'').split('\n')[0]).trim();if(!name)return;
+      listen(path);var key=g[1]+'_'+slug(name),src=(art[path]||{})[key],img=card.querySelector(':scope > .ymm-art-img');
+      if(src&&/^(data:image\/|https:\/\/)/.test(src)){if(!img){img=new Image();img.className='ymm-art-img';img.alt=name;card.appendChild(img)}if(img.getAttribute('src')!==src)img.src=src}else if(img)img.remove();
+      var can=!global||isHost(),b=card.querySelector(':scope > .ymm-art-btn');
+      if(can&&!b){b=document.createElement('button');b.type='button';b.className='ymm-art-btn';b.textContent='🖼 Imagem';card.appendChild(b);
+        b.onclick=function(e){e.stopPropagation();target={path:path,key:key};q('[data-title]').textContent='Imagem de '+name;q('.res').textContent='';P.hidden=false}}
+      else if(!can&&b)b.remove();
+    });
+  });
+}
+setInterval(decorate,1200);
+
+/* ícones em canvas: nenhuma regra de fundo, máscara ou SVG do tema afeta */
+var bits={compass:'3c 42 89 91 a1 81 42 3c',sword:'03 07 0e 5c 78 30 58 80',scroll:'7e 81 bd 81 bd 81 7e 00',dice:'ff 81 a5 81 99 81 a5 ff',chest:'3c 7e ff 00 e7 ff ff 00',lightning:'0c 18 30 7e 0c 18 30 40',books:'00 ee aa ee aa aa ee ff',palette:'3c 7e db ff bf f8 70 00',bot:'18 7e ff a5 ff c3 7e 24',live:'18 18 3c ff 7e 3c 66 42',chat:'7e ff ff ff 7e 30 20 00'};
+function icons(){
+  document.querySelectorAll('#sidebar .nav-btn[data-pixel-icon]').forEach(function(btn){
+    btn.querySelectorAll('.ni-icon,.ymm-ico').forEach(function(o){o.style.setProperty('display','none','important')});
+    if(btn.querySelector('.ymm-cv'))return;
+    var c=document.createElement('canvas');c.className='ymm-cv';c.width=c.height=8;var x=c.getContext('2d');x.fillStyle='#f2c14e';
+    (bits[btn.dataset.pixelIcon]||bits.live).split(' ').forEach(function(h,y){var n=parseInt(h,16);for(var i=0;i<8;i++)if(n&(128>>i))x.fillRect(i,y,1,1)});
+    var st={display:'inline-block',visibility:'visible',opacity:'1',width:'24px',height:'24px','min-width':'24px',flex:'0 0 24px','margin-right':'10px','image-rendering':'pixelated',filter:'none',transform:'none'};
+    Object.keys(st).forEach(function(p){c.style.setProperty(p,st[p],'important')});
+    btn.insertBefore(c,btn.firstChild);
+  });
+}
+icons();setInterval(icons,1500);
 })();
 </script>
 </body>
