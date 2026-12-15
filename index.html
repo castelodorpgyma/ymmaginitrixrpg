@@ -16660,7 +16660,7 @@ function side(){
   sb.addEventListener("click",function(e){var b=e.target.closest("button[data-k]");if(!b)return;var m={cam:"#ctrl-cam",screen:"#ctrl-screen",map:"#ctrl-tabletop",sb:"#ymm-dc-sb",end:"#ctrl-end",mic:"#ctrl-mic",deaf:"#ctrl-deafen",cfg:"#ctrl-more"}[b.dataset.k],t=m&&$(m);if(t)t.click()})}
  var tm=$("#call-timer"),lab=$("#call-header-label");
  $("#dcs-time").textContent=tm?tm.textContent:"";
- var cp=lab&&lab.textContent;if(cp&&$("#dcs-camp").textContent!==cp){$("#dcs-camp").textContent=cp;$("#dcs-vsub").textContent="Sessão / "+cp}
+ var cp=lab&&lab.textContent;if(cp&&$("#dcs-vsub").dataset.cp!==cp){$("#dcs-vsub").dataset.cp=cp;$("#dcs-vsub").textContent="Sessão / "+cp}
  [["mic","#ctrl-mic"],["deaf","#ctrl-deafen"]].forEach(function(p){var b=$('#ymm-dc-side [data-k="'+p[0]+'"]'),s=$(p[1]);if(b&&s)b.classList.toggle("off",s.classList.contains("off"))});
  var cards=$$(".call-participant",area),s=cards.map(function(c){var im=$(".call-part-av img",c);return[c.dataset.sender,im?im.src:"",c.classList.contains("is-speaking")?1:0,$(".call-part-muted.visible",c)?1:0].join("|")}).join("§");
  if(s===sig)return;sig=s;
@@ -16678,6 +16678,169 @@ mo.observe(area,{childList:true,subtree:true,attributes:true,attributeFilter:["c
 mo.observe(main,{attributes:true,attributeFilter:["class"]});mo.observe(ov,{attributes:true,attributeFilter:["class"]});
 if(window.ResizeObserver)new ResizeObserver(sched).observe(area);
 window.addEventListener("resize",sched);setInterval(sched,1000);sched();
+})();
+</script>
+<style id="ymm-hub-fix">
+/* menu flutuante: minimizável */
+html body.ymm-mini :is(#ymm-dock,#ymm-hub-b,#ymm-panel){display:none!important}
+html body #ymm-mini-b{position:fixed!important;left:0!important;top:calc(50% - 70px)!important;z-index:2147483001!important;width:38px!important;height:38px!important;min-width:0!important;padding:0!important;border:2px solid #f2c14e!important;border-left:0!important;border-radius:0 10px 10px 0!important;background:#1a1420!important;color:#fff!important;font-size:18px!important;cursor:pointer}
+html body:has(#call-overlay.open:not(.floating)) #ymm-mini-b{left:240px!important}
+@media(max-width:860px){html body:has(#call-overlay.open:not(.floating)) #ymm-mini-b{left:0!important}}
+/* cores da paleta da mesa (o tema apagava o fundo) e botões sem ícone */
+html body #call-overlay#call-overlay #call-controls .call-ctrl-btn:not(#ctrl-mic,#ctrl-cam,#ctrl-deafen,#ctrl-screen,#ctrl-tabletop,#ctrl-token-studio,#ctrl-more,#ymm-dc-sb){font-size:20px!important;line-height:1!important}
+html body #call-overlay#call-overlay #call-controls .call-ctrl-btn:not(#ctrl-mic,#ctrl-cam,#ctrl-deafen,#ctrl-screen,#ctrl-tabletop,#ctrl-token-studio,#ctrl-more,#ymm-dc-sb)::before{display:none!important}
+html body #call-overlay#call-overlay #call-controls .call-ctrl-chevron{font-size:0!important}
+html body #call-overlay#call-overlay #call-controls .call-ctrl-chevron::after{display:none!important}
+/* canais */
+#ymm-dc-side .hub-list{overflow:auto;min-height:0;flex:0 1 auto;padding-bottom:6px}
+#ymm-dc-side .hub-sec{display:flex;justify-content:space-between;align-items:center;padding:12px 10px 4px 16px;font-size:12px;font-weight:600;color:#949ba4}
+#ymm-dc-side button.hub-b,#ymm-hub-chat button{background:transparent!important;border:0!important;box-shadow:none!important;color:#949ba4!important;cursor:pointer;font-size:14px!important;text-transform:none!important}
+#ymm-dc-side .hub-row{display:flex;align-items:center;margin:0 8px;border-radius:4px}
+#ymm-dc-side .hub-row:hover,#ymm-dc-side .hub-row.on{background:#1e1f22}
+#ymm-dc-side .hub-row>.hub-b:first-child{flex:1;text-align:left;padding:6px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ymm-dc-side .hub-row.on>.hub-b{color:#f2f3f5!important}
+#ymm-dc-side .hub-x{visibility:hidden}#ymm-dc-side .hub-row:hover .hub-x{visibility:visible}
+@media(hover:none){#ymm-dc-side .hub-x{visibility:visible}}
+#ymm-hub-form{margin:4px 8px;display:flex;flex-direction:column;gap:4px}
+#ymm-hub-form :is(input,select,button),#ymm-hub-chat input{background:#1e1f22!important;color:#f2f3f5!important;border:1px solid #2b2d31!important;border-radius:6px!important;padding:8px!important;font-size:14px!important;min-width:0}
+#ymm-hub-chat{position:absolute;left:240px;top:0;right:0;bottom:0;z-index:40;background:#111214;display:flex;flex-direction:column;color:#dbdee1;font-size:14px}
+#ymm-hub-chat[hidden]{display:none}
+#ymm-hub-chat header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid #2b2d31}
+#ymm-hub-chat header b{flex:1;color:#f2f3f5}
+#ymm-hub-chat .hub-msgs{flex:1;overflow:auto;padding:12px 16px;min-height:0;overflow-wrap:anywhere}
+#ymm-hub-chat .hub-msgs p{margin:0 0 10px;white-space:pre-wrap}
+#ymm-hub-chat .hub-msgs small{color:#80848e;margin-left:6px}
+#ymm-hub-chat form{display:flex;gap:8px;padding:10px 16px}
+#ymm-hub-chat form input{flex:1}
+#ymm-hub-chat .hub-topic{display:block;width:100%;text-align:left;padding:10px!important;margin-bottom:6px;background:#1e1f22!important;color:#f2f3f5!important;border-radius:8px!important}
+html body #call-overlay.floating #ymm-hub-chat{display:none!important}
+@media(max-width:860px){#ymm-hub-chat{left:0}html body #call-overlay.ymm-side-open:not(.floating) #ymm-dc-side{display:flex!important;position:absolute;left:0;top:48px;bottom:0;z-index:50}}
+</style>
+<script id="ymm-hub-js">
+(function(){
+"use strict";
+var ov=document.getElementById("call-overlay"),main=document.getElementById("call-main");
+if(!ov||!main)return;
+var TYPES={voice:["🔊","Canais de call"],text:["#","Chats de texto"],topic:["🧵","Chats de tópicos"],news:["📢","Avisos"]};
+var cid=null,channels={},off=null,offChat=null,current=null,topic=null,formOpen=false,panel;
+function toast(m){if(window.showToast)window.showToast(m,"warn")}
+function camp(){var id=window._activeCampanhaId;return(typeof data!=="undefined"&&(data.campanhas||[]).find(function(c){return c.id===id}))||null}
+function canManage(){var c=camp(),u=window.currentUser||(typeof currentUser!=="undefined"?currentUser:null);if(!c||!u)return false;return !!(window._souDonoDeVerdade&&window._souDonoDeVerdade(c))||(Array.isArray(c.coMestres)&&c.coMestres.indexOf(u.id)>=0)}
+function me(){var u=(typeof currentUser!=="undefined"&&currentUser)||window.currentUser||{};return{uid:u.id||"",user:u.username||u.name||"Alguém"}}
+function ready(){return !!(window._fbReady&&window.db&&window._ref&&window._push&&window._onValue)}
+function ref(p){return window._ref(window.db,"calls/camp_"+cid+"/hub"+(p?"/"+p:""))}
+function fail(e){console.warn("[Canais]",e);toast("⚠ Não sincronizou: verifique login, conexão e as regras do Firebase ("+((e&&e.code)||"erro")+")")}
+function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;if(tag==="button")n.type="button";return n}
+function list(v){return Object.keys(v||{}).map(function(k){var o=v[k];o.id=k;return o}).sort(function(a,b){return(a.ts||0)-(b.ts||0)})}
+
+function sync(){
+  var c=camp(),id=c&&ready()&&ov.classList.contains("open")?c.id:null;
+  if(id!==cid){
+    if(off){off();off=null}close();cid=id;channels={};formOpen=false;
+    if(cid)off=window._onValue(ref("channels"),function(s){channels=s.val()||{};if(current&&!channels[current])close();render()},fail);
+  }
+  render();
+}
+function render(){
+  var sb=document.getElementById("ymm-dc-side");if(!sb)return;
+  var c=camp(),name=c&&c.nome||"Sessão",hd=document.getElementById("dcs-camp");
+  if(hd&&hd.textContent!==name)hd.textContent=name;
+  var box=sb.querySelector(".hub-list");
+  if(!box){
+    box=el("div","hub-list");sb.insertBefore(box,sb.querySelector(".dcs-grow"));
+    
+  }
+  var main0=sb.querySelector(".dcs-ch");main0.style.cursor="pointer";main0.onclick=function(){ov.classList.remove("ymm-side-open");if(cid){voice(null)}};
+  var sig=JSON.stringify([channels,canManage(),current,formOpen,cid,window._activeCallRoomId]);
+  if(box.dataset.sig===sig)return;box.dataset.sig=sig;
+  var draft=box.querySelector("input"),kind=box.querySelector("select"),dv=draft&&draft.value,kv=kind&&kind.value;
+  box.textContent="";
+  var all=list(channels);
+  Object.keys(TYPES).forEach(function(t){
+    var items=all.filter(function(x){return x.type===t});if(!items.length)return;
+    box.appendChild(el("div","hub-sec",TYPES[t][1]));
+    items.forEach(function(x){
+      var on=t==="voice"?window._activeCallRoomId==="camp_"+cid+"_v_"+x.id:current===x.id;
+      var row=el("div","hub-row"+(on?" on":"")),b=el("button","hub-b",TYPES[t][0]+" "+x.name);
+      b.onclick=function(){ov.classList.remove("ymm-side-open");t==="voice"?voice(x.id):open(x.id)};row.appendChild(b);
+      if(canManage()){var d=el("button","hub-b hub-x","✕");d.title="Apagar canal";d.onclick=function(){remove(x)};row.appendChild(d)}
+      box.appendChild(row);
+    });
+  });
+  if(cid&&canManage()){
+    var add=el("button","hub-b",formOpen?"− Cancelar":"＋ Criar canal");add.onclick=function(){formOpen=!formOpen;render()};
+    var row=el("div","hub-row");row.appendChild(add);box.appendChild(row);
+    if(formOpen){
+      var f=el("form");f.id="ymm-hub-form";
+      var sel=el("select");[["voice","🔊 Call"],["text","# Texto"],["topic","🧵 Tópicos"],["news","📢 Avisos"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];sel.appendChild(op)});
+      var inp=el("input");inp.placeholder="Nome do canal";inp.maxLength=40;inp.required=true;
+      if(kv)sel.value=kv;if(dv)inp.value=dv;
+      var ok=el("button",null,"Criar");ok.type="submit";
+      f.append(sel,inp,ok);f.onsubmit=function(e){e.preventDefault();var n=inp.value.trim();if(!n||!canManage())return;
+        window._push(ref("channels"),{name:n,type:sel.value,by:me().uid,ts:Date.now()}).then(null,fail);formOpen=false;render()};
+      box.appendChild(f);
+    }
+  }
+}
+function remove(x){
+  if(!canManage()||!window.confirm('Apagar o canal "'+x.name+'" e as mensagens dele?'))return;
+  if(x.type==="voice"&&window._activeCallRoomId==="camp_"+cid+"_v_"+x.id)voice(null);
+  Promise.all([window._remove(ref("channels/"+x.id)),window._remove(ref("msgs/"+x.id)),window._remove(ref("topics/"+x.id))]).then(null,fail);
+}
+function voice(chid){
+  var target="camp_"+cid+(chid?"_v_"+chid:""),cur=window._curCallRoom?window._curCallRoom():"";
+  close();if(cur===target||!window._joinCallRoom)return;
+  window._leaveCallRoom(cur);window._activeCallRoomId=target;
+  document.querySelectorAll("#call-participants-area .call-participant:not(#call-part-local)").forEach(function(n){n.remove()});
+  setTimeout(function(){window._joinCallRoom(target).catch(fail);render()},600);
+}
+function close(){if(offChat){offChat();offChat=null}current=topic=null;if(panel)panel.hidden=true}
+function open(chid,topicId){
+  close();var ch=channels[chid];if(!ch)return;
+  current=chid;topic=topicId||null;
+  if(!panel){panel=el("section");panel.id="ymm-hub-chat";main.appendChild(panel)}
+  panel.hidden=false;panel.textContent="";
+  var head=el("header");
+  if(topic){var back=el("button",null,"←");back.onclick=function(){open(chid);render()};head.appendChild(back)}
+  var title=el("b",null,TYPES[ch.type][0]+" "+ch.name),x=el("button",null,"✕");x.onclick=function(){close();render()};
+  head.append(title,x);
+  var body=el("div","hub-msgs"),topics=ch.type==="topic"&&!topic;
+  panel.append(head,body);
+  if(ch.type!=="news"||canManage()){
+    var f=el("form"),i=el("input");i.maxLength=topics?80:2000;
+    i.placeholder=topics?"Título do novo tópico":ch.type==="news"?"Escrever aviso para os players":"Mensagem";
+    var send=el("button",null,topics?"Abrir tópico":"Enviar");send.type="submit";f.append(i,send);
+    f.onsubmit=function(e){e.preventDefault();var t=i.value.trim();if(!t||(ch.type==="news"&&!canManage()))return;var m=me();
+      var p=topics?window._push(ref("topics/"+chid),{title:t,uid:m.uid,user:m.user,ts:Date.now()}):window._push(ref("msgs/"+chid+(topic?"__"+topic:"")),{uid:m.uid,user:m.user,text:t,ts:Date.now()});
+      i.value="";p.then(null,function(err){i.value=t;fail(err)})};
+    panel.appendChild(f);
+  }else panel.appendChild(el("div","hub-msgs","Só o dono e os subdonos publicam aqui.")).style.flex="none";
+  offChat=window._onValue(ref(topics?"topics/"+chid:"msgs/"+chid+(topic?"__"+topic:"")),function(s){
+    var items=list(s.val());body.textContent="";
+    if(!items.length)body.appendChild(el("p",null,topics?"Nenhum tópico ainda.":"Nenhuma mensagem ainda."));
+    items.forEach(function(m){
+      if(topics){var b=el("button","hub-topic","🧵 "+m.title+" — "+m.user);b.onclick=function(){open(chid,m.id);var h=panel.querySelector("header b");h.textContent="🧵 "+m.title;render()};body.appendChild(b);return}
+      var p=el("p"),n=el("b",null,m.user),d=el("small",null,new Date(m.ts).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}));
+      p.append(n,d,document.createElement("br"),document.createTextNode(m.text));body.appendChild(p);
+    });
+    body.scrollTop=body.scrollHeight;
+  },fail);
+  render();
+}
+/* paleta da mesa: reaplica as cores que o tema sobrescreve */
+function palette(){var p=document.getElementById("tt2d-palette");if(!p)return;p.querySelectorAll("button").forEach(function(b){
+  if(!b.dataset.cor){var m=/background:\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))/i.exec(b.getAttribute("style")||"");b.dataset.cor=m?m[1]:""}
+  if(b.dataset.cor){b.style.setProperty("background",b.dataset.cor,"important");b.style.setProperty("border-radius","50%","important")}})}
+var hb=document.querySelector("#call-overlay .call-header-controls");
+if(hb){var t=el("button","ymm-dc-hbtn ymm-hub-menu","");t.title="Canais";t.onclick=function(){ov.classList.toggle("ymm-side-open")};
+  var st=el("style");st.textContent="#call-overlay .ymm-hub-menu{display:none!important}@media(max-width:860px){html body #call-overlay .ymm-hub-menu{display:grid!important}}";document.head.appendChild(st);hb.insertBefore(t,hb.firstChild)}
+setInterval(function(){sync();palette()},1000);
+var mini=el("button");mini.id="ymm-mini-b";
+function setMini(v){document.body.classList.toggle("ymm-mini",v);mini.textContent=v?"🧰":"−";mini.title=v?"Abrir menu":"Minimizar menu";mini.setAttribute("aria-label",mini.title);try{localStorage.setItem("ymm_menu_mini",v?"1":"0")}catch(e){}}
+mini.onclick=function(){setMini(!document.body.classList.contains("ymm-mini"))};
+document.body.appendChild(mini);
+var saved=null;try{saved=localStorage.getItem("ymm_menu_mini")}catch(e){}
+setMini(saved!=="0");
 })();
 </script>
 </body>
