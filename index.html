@@ -4405,7 +4405,7 @@ window.authTab = function(tab) {
 </head>
 <body>
 <script>/* amarelo como padrão: aplica uma vez, depois a pessoa pode trocar */
-try{if(!localStorage.getItem('ymm_amarelo')){localStorage.setItem('ymm_theme','gold');localStorage.removeItem('rp_tema');localStorage.setItem('ymm_amarelo','1')}}catch(e){}
+try{if(!localStorage.getItem('ymm_amarelo')){localStorage.setItem('ymm_theme','gold');localStorage.setItem('ymm_amarelo','1')}}catch(e){}
 document.body.classList.add('theme-gold');</script>
 <div id="toast-container" style="position:fixed;top:14px;right:14px;z-index:10200;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:320px;"></div>
 
@@ -28231,5 +28231,30 @@ body.theme-gold.rt-call-on #call-overlay .call-participant:is(.speaking,:has(.sp
 body.theme-gold.rt-call-on #call-overlay,body.theme-gold.rt-call-on #call-overlay :is(.call-header,#call-controls){background:#0e0c05!important}
 body.theme-gold.rt-call-on #call-overlay .call-part-av{border:3px solid #f5c842!important}</style>
 <style>body.rt-call-on #call-overlay .call-part-av-wrap{display:flex!important;align-items:center;justify-content:center}</style>
+<style>/* preto e dourado */
+body.theme-gold:not(.light-mode) #sidebar{background:linear-gradient(180deg,#171305,#0a0903)!important;border-right:2px solid #7a6420!important}
+body.theme-gold .nav-btn{border:1px solid transparent!important;border-radius:10px!important;margin:2px 8px;width:calc(100% - 16px)!important}
+body.theme-gold .nav-btn:hover{border-color:#7a6420!important;background:#1f1a08!important}
+body.theme-gold .nav-btn.active{border-color:#f5c842!important;background:linear-gradient(90deg,#3a2e08,#17130a)!important;box-shadow:0 0 14px #f5c84233}
+body.theme-gold:not(.light-mode) :is(.card,.hab-card,.campaign-card,.modal-box){background:linear-gradient(160deg,#1c1808,#0f0d05)!important;border:1.5px solid #7a6420!important;border-radius:14px!important}
+body.theme-gold :is(.hab-card,.campaign-card):hover{border-color:#f5c842!important;box-shadow:0 0 22px #f5c84240!important}
+body.theme-gold .rt-px{border-color:#f5c842!important}
+body.theme-gold :is(.btn,input,select,textarea){border-color:#7a6420!important;border-radius:10px!important}
+body.theme-gold .hab-filter-btn.active{background:#f5c842!important;color:#141005!important}
+body.theme-gold .chat-tab-bar *,body.theme-gold .chat-channel-header{border-color:#7a6420}
+body.theme-gold .chat-text-inp{border-color:#7a6420!important;background:#17130a!important;box-shadow:none!important}
+body.theme-gold ::-webkit-scrollbar-thumb{background:#7a6420}
+</style>
+<style>.hab-card-header{flex-wrap:wrap}.hab-card-header .hab-nome{flex:1 1 140px;min-width:0}</style>
+<style>/* bordas amarelas fortes */
+body.theme-gold{--c-border:#f5c842;--c-border-r:#f5c842}
+body.theme-gold :is(.card,.hab-card,.campaign-card,.modal,.modal-box,.chat-box,.fstat,.fattr,.fskill,.finv-item,.btn,.nav-btn,input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,table,th,td,.hab-filter-btn,.tab,.camp-tab,.chat-tab,.chat-hdr-btn,.hab-fs-btn,.call-participant,.call-ctrl-btn,.call-ctrl-pill,.call-side-chat,.call-voice-status,.call-more-menu,#chat-overlay,#chat-fab){border:2px solid #f5c842!important}
+body.theme-gold #sidebar{border-right:3px solid #f5c842!important}
+body.theme-gold :is(.topbar,.call-header,.chat-channel-header){border-bottom:3px solid #f5c842!important}
+body.theme-gold #call-controls{border-top:3px solid #f5c842!important}
+body.theme-gold :is(.card,.hab-card,.campaign-card,.modal-box){box-shadow:0 0 14px #f5c84255!important}
+body.theme-gold.rt-call-on #call-overlay .call-participant:is(.speaking,:has(.speaking)){border-color:#3ddc84!important}
+</style>
+<style>body.theme-gold:not(.light-mode) #sidebar{border-right:3px solid #f5c842!important}body.theme-gold #sidebar [class*="search"],body.theme-gold .hab-efeito{border:2px solid #f5c842!important}</style>
 </body>
 </html>
