@@ -17564,7 +17564,7 @@ function pickGood(data,words,sticker){
 function gid(u){var c=String(u).split(/[?#]/)[0],p=c.split('/');return c.indexOf('klipy.com')>0?c:p[p.length-2]||u}
 function used(p){var o={};Object.keys(art[p]||{}).forEach(function(k){if(k.indexOf('gif6_')===0)o[gid(art[p][k])]=1});Object.keys(fixed).forEach(function(k){o[gid(fixed[k])]=1});return o}
 function hash(s){for(var h=0,i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-var cache=LS.get('ymm_autogif_v6'),pending={},blockedUntil=0;
+var cache=LS.get('ymm_autogif_v7'),pending={},blockedUntil=0;
 var KLIPY='txcjqabe5RluFOMpxYhu0WQfNVjX8xTz1c4MMjJcX3ixRwpZ2E3Gblea0D01AkHl';
 /* devolve os resultados da Klipy no mesmo formato do GIPHY */
 function klipy(q,sticker){
@@ -17593,16 +17593,14 @@ function list(th,sticker){
    toast(name+(e===429?': limite de buscas por hora atingido.':': não consegui buscar GIFs.'));
    return pickGood([],th[1],sticker)});
  }
- return pending[term]=ask('KLIPY',klipy).then(function(k){
-  return(k.good?Promise.resolve(pickGood([],th[1],sticker)):ask('GIPHY',giphy)).then(function(g){
-   var u=k.slice(0,k.good).concat(g.slice(0,g.good),k.slice(k.good),g.slice(g.good));
-   u.good=k.good+g.good;delete pending[term];
-   if(u.length||!failed){cache[term]={t:Date.now(),u:u,n:u.good};LS.set('ymm_autogif_v6',cache)}
-   return u;
-  });
+ return pending[term]=ask('KLIPY',klipy).then(function(u){
+  delete pending[term];
+  if(u.length||!failed){cache[term]={t:Date.now(),u:u,n:u.good};LS.set('ymm_autogif_v7',cache)}
+  return u;
  });
 }
 var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo6');
+function ours(u){return u&&u.indexOf('klipy.com')>0?u:''}
 function writer(){return typeof currentUser!=='undefined'&&!!currentUser&&(currentUser.role==='mestre'||currentUser.role==='ambos')}
 function path(){var c=window._activeCampanhaId;return c?'campanhas/'+c+'/live/art':'Live/art'}
 function akey(n){return'gif6_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
@@ -17623,20 +17621,20 @@ function show(box,url){
 function fill(box){
  var name=box.dataset.name,p=path();listen(p);
  function use(url){
-  var saved=ready[p]&&art[p][akey(name)];
+  var saved=ready[p]&&ours(art[p][akey(name)]);
   if(saved)url=saved;else if(writer()&&ready[p])share(p,name,url);
   if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo6',fixed)}
   show(box,url);
  }
  if(window.db&&window._onValue&&!ready[p])return; /* espera saber o que já foi escolhido */
- var have=ready[p]&&art[p][akey(name)]||fixed[name];
+ var have=ready[p]&&ours(art[p][akey(name)])||ours(fixed[name]);
  if(have)return use(have);
  var th=themeFor(name);
  function free(u){var taken=used(p);return u.filter(function(x){return!taken[gid(x)]})[0]}
- function done(url){if(fixed[name])use(fixed[name]);else if(url)use(url)}
+ function done(url){if(ours(fixed[name]))use(fixed[name]);else if(url)use(url)}
  /* 1º GIF que mostra o objeto, 2º sticker que mostra, 3º outro GIF, 4º outro sticker */
  list(th).then(function(g){
-  var best=free(g.slice(0,g.good));if(best||fixed[name])return done(best);
+  var best=free(g.slice(0,g.good));if(best||ours(fixed[name]))return done(best);
   list(th,true).then(function(st){done(free(st.slice(0,st.good))||free(g)||free(st))});
  });
 }
@@ -17701,6 +17699,6 @@ var f;function run(){f=0;decorate();volPanel();restore();if(cur)place()}
 new MutationObserver(function(){if(!f)f=setTimeout(run,150)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});run();
 })();
 </script>
-<div id="ag-versao">GIFs v8 · KLIPY + GIPHY</div>
+<div id="ag-versao">GIFs v9 · KLIPY</div>
 </body>
 </html>
