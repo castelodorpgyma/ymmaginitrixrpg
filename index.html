@@ -1,5 +1,30 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head>
+<script>
+/* Todas as buscas do site que iam para o GIPHY passam primeiro pela KLIPY; o GIPHY fica de reserva */
+(function(){
+var KEY='txcjqabe5RluFOMpxYhu0WQfNVjX8xTz1c4MMjJcX3ixRwpZ2E3Gblea0D01AkHl',orig=window.fetch.bind(window),memo={};
+window._ymmFetchOriginal=orig;
+function pick(f,a){for(var i=0;i<a.length;i++){var x=f[a[i]]&&f[a[i]].gif;if(x&&x.url)return{url:x.url,width:String(x.width||''),height:String(x.height||'')}}}
+function convert(g){
+ var f=g.file||{},big=pick(f,['hd','md','sm','xs']),mid=pick(f,['md','hd','sm','xs']),small=pick(f,['sm','xs','md','hd']);
+ if(!big||g.type==='ad')return null;
+ return{id:String(g.id||g.slug||big.url),title:g.title||'',slug:g.slug||'',username:'',images:{original:big,downsized:mid,downsized_medium:mid,fixed_height:mid,fixed_width:mid,fixed_height_small:small,fixed_width_small:small,fixed_height_downsampled:small,preview_gif:small}};
+}
+window.fetch=function(input,init){
+ var url=typeof input==='string'?input:input&&input.url||'',m=/^https:\/\/api\.giphy\.com\/v1\/(gifs|stickers)\/(search|trending)/.exec(url);
+ if(!m)return orig(input,init);
+ var p=new URL(url).searchParams,per=Math.max(8,Math.min(50,+p.get('limit')||24));
+ var k='https://api.klipy.com/api/v1/'+KEY+'/'+m[1]+'/'+m[2]+'?per_page='+per+'&page='+(Math.floor((+p.get('offset')||0)/per)+1)+'&content_filter=medium'+(m[2]==='search'?'&q='+encodeURIComponent(p.get('q')||''):'');
+ /* guarda por 10 min para não gastar o limite com a mesma busca */
+ var hit=memo[k],req=hit&&Date.now()-hit.t<6e5?hit.p:orig(k).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var d=(j.data&&j.data.data||[]).map(convert).filter(Boolean);if(!d.length)throw 0;return d});
+ memo[k]={t:hit&&req===hit.p?hit.t:Date.now(),p:req};
+ return req.then(function(d){return new Response(JSON.stringify({data:d,pagination:{count:d.length},meta:{status:200}}),{status:200,headers:{'Content-Type':'application/json'}})},
+  function(){delete memo[k];return orig(input,init)});
+};
+})();
+</script>
+
 <script src="android-screen-bridge.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8880,7 +8905,7 @@ window.toggleAmbientAudioLoop=function(){
     var picker=document.getElementById("ymm-gif-picker");
     if(!picker){
       picker=document.createElement("div");picker.id="ymm-gif-picker";picker.className="ymm-gif-picker";
-      picker.innerHTML='<section class="ymm-gif-picker-box" role="dialog" aria-modal="true" aria-label="Buscar GIF no GIPHY"><div style="display:flex;align-items:center;gap:8px"><strong style="flex:1">Buscar GIF no GIPHY</strong><button type="button" class="ymm-poll-btn" data-gif-close>Fechar</button></div><div class="ymm-gif-picker-tools"><input type="search" data-gif-query placeholder="Ex.: dragão, magia, reação"><button type="button" class="ymm-poll-btn primary" data-gif-search>Buscar</button><button type="button" class="ymm-poll-btn" data-gif-key>Configurar GIPHY</button></div><div class="ymm-gif-picker-results" data-gif-results></div><p data-gif-status style="color:#aab3bc"></p></section>';
+      picker.innerHTML='<section class="ymm-gif-picker-box" role="dialog" aria-modal="true" aria-label="Buscar GIF na KLIPY"><div style="display:flex;align-items:center;gap:8px"><strong style="flex:1">Buscar GIF na KLIPY</strong><button type="button" class="ymm-poll-btn" data-gif-close>Fechar</button></div><div class="ymm-gif-picker-tools"><input type="search" data-gif-query placeholder="Ex.: dragão, magia, reação"><button type="button" class="ymm-poll-btn primary" data-gif-search>Buscar</button><button type="button" class="ymm-poll-btn" data-gif-key>Configurar GIPHY</button></div><div class="ymm-gif-picker-results" data-gif-results></div><p data-gif-status style="color:#aab3bc"></p></section>';
       document.body.appendChild(picker);
       picker.addEventListener("click",function(event){if(event.target===picker||event.target.closest("[data-gif-close]"))picker.classList.remove("open")});
     }
@@ -8919,7 +8944,7 @@ window.toggleAmbientAudioLoop=function(){
     if(document.getElementById("ymm-call-appearance")){refreshCallBackgroundPermissions();return}
     var block=document.createElement("div");block.id="ymm-call-appearance";block.innerHTML='<div class="call-music-sep">APARÊNCIA DO ÍCONE NA SUA TELA</div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Pessoa</div><div class="call-setting-sub">Essas preferências são locais: só mudam a forma como você vê a call.</div></div><select id="ymm-call-person" class="call-music-inp" aria-label="Pessoa para personalizar"></select></div><div class="call-setting-row"><div style="flex:1"><div class="call-setting-lbl">Formato do ícone</div><div class="call-setting-sub">Retangular: a foto/GIF cobre todo o cartão da pessoa.</div></div><select id="ymm-call-shape" class="call-music-inp"><option value="round">Arredondado</option><option value="square">Retangular</option></select></div><div class="call-vol-row"><span class="call-vol-lbl">ZOOM</span><input id="ymm-call-zoom" class="call-range green" type="range" min="1" max="2.5" step=".05" value="1"><span class="call-range-val" id="ymm-call-zoom-value">100%</span></div><div class="call-vol-row"><span class="call-vol-lbl">HORIZONTAL</span><input id="ymm-call-x" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-x-value">50%</span></div><div class="call-vol-row"><span class="call-vol-lbl">VERTICAL</span><input id="ymm-call-y" class="call-range green" type="range" min="0" max="100" value="50"><span class="call-range-val" id="ymm-call-y-value">50%</span></div><div class="call-music-sep">GIF DO ÍCONE</div><div class="call-setting-sub" style="margin-bottom:8px">Pesquise no Tenor, copie o endereço direto do GIF e confira a prévia antes de aplicar. Ou envie um arquivo.</div><div style="display:flex;gap:6px"><input id="ymm-call-gif-search" class="call-music-inp" placeholder="Pesquisar GIF..." style="flex:1"><button class="call-music-btn" type="button" id="ymm-call-gif-open">Pesquisar no Tenor</button></div><input id="ymm-call-gif-url" class="call-music-inp" placeholder="https://media.tenor.com/.../imagem.gif" style="margin-top:7px"><img id="ymm-call-gif-preview" class="ymm-call-gif-preview" alt="Prévia do GIF" hidden><div style="display:flex;gap:6px;margin:6px 0 12px"><button class="call-music-btn" type="button" id="ymm-call-gif-apply">Usar GIF</button><button class="call-music-btn" type="button" id="ymm-call-gif-file">Enviar arquivo</button><input id="ymm-call-gif-input" type="file" accept="image/gif,image/*" hidden></div>';
     var heading=panel.querySelector(".call-panel-hd");panel.insertBefore(block,heading?heading.nextSibling:panel.firstChild);
-    var backgroundTools=document.createElement("section");backgroundTools.id="ymm-call-background-tools";backgroundTools.innerHTML='<div class="call-music-sep">FUNDO COMPARTILHADO DA CALL</div><div class="call-setting-sub" data-call-bg-note style="margin-bottom:8px">Somente o mestre/dono, co-mestre ou pessoa autorizada pode alterar o fundo compartilhado.</div><div data-call-bg-controls style="display:flex;gap:6px;flex-wrap:wrap"><button class="call-music-btn" type="button" id="ymm-call-bg-gallery">Escolher da galeria</button><button class="call-music-btn" type="button" id="ymm-call-bg-giphy">Buscar no GIPHY</button><button class="call-music-btn" type="button" id="ymm-call-bg-clear">Remover fundo</button><input id="ymm-call-bg-file" type="file" accept="image/gif,image/png,image/jpeg,image/webp,image/avif" hidden></div><img id="ymm-call-bg-preview" alt="Prévia do fundo compartilhado da call" hidden style="max-width:100%;max-height:160px;object-fit:contain;margin-top:8px;border:1px solid #ffffff24;border-radius:6px">';
+    var backgroundTools=document.createElement("section");backgroundTools.id="ymm-call-background-tools";backgroundTools.innerHTML='<div class="call-music-sep">FUNDO COMPARTILHADO DA CALL</div><div class="call-setting-sub" data-call-bg-note style="margin-bottom:8px">Somente o mestre/dono, co-mestre ou pessoa autorizada pode alterar o fundo compartilhado.</div><div data-call-bg-controls style="display:flex;gap:6px;flex-wrap:wrap"><button class="call-music-btn" type="button" id="ymm-call-bg-gallery">Escolher da galeria</button><button class="call-music-btn" type="button" id="ymm-call-bg-giphy">Buscar na KLIPY</button><button class="call-music-btn" type="button" id="ymm-call-bg-clear">Remover fundo</button><input id="ymm-call-bg-file" type="file" accept="image/gif,image/png,image/jpeg,image/webp,image/avif" hidden></div><img id="ymm-call-bg-preview" alt="Prévia do fundo compartilhado da call" hidden style="max-width:100%;max-height:160px;object-fit:contain;margin-top:8px;border:1px solid #ffffff24;border-radius:6px">';
     block.appendChild(backgroundTools);
     var menu=document.getElementById("call-more-menu");
     if(menu&&!document.getElementById("ymm-call-poll-open")){var pollEntry=document.createElement("div");pollEntry.id="ymm-call-poll-open";pollEntry.className="call-more-menu-item";pollEntry.innerHTML='<span class="cmi-ic">🗳️</span> Enquete para a call';pollEntry.onclick=function(){window.toggleCallMoreMenu();openPollEditor()};menu.appendChild(pollEntry);var stageEntry=document.createElement("div");stageEntry.className="call-more-menu-item";stageEntry.innerHTML='<span class="cmi-ic">📺</span> Vídeo para a call';stageEntry.onclick=function(){window.toggleCallMoreMenu();openStageEditor()};menu.appendChild(stageEntry)}
@@ -9052,7 +9077,7 @@ window.toggleAmbientAudioLoop=function(){
     host.querySelectorAll("[data-upload-image]").forEach(function(button){button.onclick=function(){var input=host.querySelector('[data-image-file="'+button.getAttribute("data-upload-image")+'"]');input&&input.click()}});
     host.querySelectorAll("[data-audio-file]").forEach(function(input){input.onchange=function(){if(this.files[0])readAudio(this.files[0],this.getAttribute("data-audio-file"));this.value=""}});
     host.querySelectorAll("[data-image-file]").forEach(function(input){input.onchange=function(){var file=this.files[0],index=Number(this.getAttribute("data-image-file"));if(!file)return;if(file.size>600000){notice("A imagem/GIF deve ter até 600 KB.","warn");return}var reader=new FileReader();reader.onload=function(){pollDraft.options[index].image=String(reader.result||"");var url=host.querySelector('[data-option-image="'+index+'"]');if(url)url.value=pollDraft.options[index].image};reader.onerror=function(error){console.error("[Poll] Falha ao carregar imagem:",error);notice("Nao foi possivel ler a imagem.","err")};reader.readAsDataURL(file);this.value=""}});
-    host.querySelectorAll(".ymm-poll-option").forEach(function(card,index){var field=card.querySelector('[data-option-image="'+index+'"]'),label=field&&field.closest("label");if(!label)return;var button=document.createElement("button");button.type="button";button.className="ymm-poll-btn";button.textContent="Buscar GIF no GIPHY";button.onclick=function(){openGifPicker("",function(url){pollDraft.options[index].image=url;field.value=url})};label.appendChild(button)});
+    host.querySelectorAll(".ymm-poll-option").forEach(function(card,index){var field=card.querySelector('[data-option-image="'+index+'"]'),label=field&&field.closest("label");if(!label)return;var button=document.createElement("button");button.type="button";button.className="ymm-poll-btn";button.textContent="Buscar GIF na KLIPY";button.onclick=function(){openGifPicker("",function(url){pollDraft.options[index].image=url;field.value=url})};label.appendChild(button)});
   }
   function readAudio(file,key){
     if(!file.type||file.type.indexOf("audio/")!==0){notice("Escolha um arquivo de áudio válido.","warn");return}
@@ -9495,7 +9520,7 @@ window.toggleAmbientAudioLoop=function(){
     }
     installProfileGifChooser();
     function installFichaAvatarGifButtons(){
-      document.querySelectorAll('input[id^="fv-av-inp-"]').forEach(function(input){var wrapper=input.parentElement;if(!wrapper||wrapper.querySelector("[data-ficha-gif]"))return;var playerId=input.id.slice("fv-av-inp-".length),button=document.createElement("button");button.type="button";button.setAttribute("data-ficha-gif",playerId);button.title="Buscar GIF no GIPHY";button.textContent="GIF";button.style.cssText="position:absolute;bottom:-4px;right:24px;width:25px;height:22px;border-radius:12px;background:#145b6d;color:#fff;border:1px solid #50c9e8;cursor:pointer;font-size:10px;padding:0";button.onclick=function(event){event.preventDefault();event.stopPropagation();openGifPicker("",function(url){var player=(window.data&&window.data.players||[]).find(function(item){return item.id===playerId});if(!player){notice("A ficha não está mais disponível.","err");return}player.avatar=url;if(typeof window.save==="function")window.save();if(typeof window.renderFichaView==="function")window.renderFichaView()})};wrapper.appendChild(button)});
+      document.querySelectorAll('input[id^="fv-av-inp-"]').forEach(function(input){var wrapper=input.parentElement;if(!wrapper||wrapper.querySelector("[data-ficha-gif]"))return;var playerId=input.id.slice("fv-av-inp-".length),button=document.createElement("button");button.type="button";button.setAttribute("data-ficha-gif",playerId);button.title="Buscar GIF na KLIPY";button.textContent="GIF";button.style.cssText="position:absolute;bottom:-4px;right:24px;width:25px;height:22px;border-radius:12px;background:#145b6d;color:#fff;border:1px solid #50c9e8;cursor:pointer;font-size:10px;padding:0";button.onclick=function(event){event.preventDefault();event.stopPropagation();openGifPicker("",function(url){var player=(window.data&&window.data.players||[]).find(function(item){return item.id===playerId});if(!player){notice("A ficha não está mais disponível.","err");return}player.avatar=url;if(typeof window.save==="function")window.save();if(typeof window.renderFichaView==="function")window.renderFichaView()})};wrapper.appendChild(button)});
     }
     installFichaAvatarGifButtons();
     function imageFields(parent,prefix,label){
@@ -10383,7 +10408,7 @@ function installRoletaRewardControls(){
   var reader=new FileReader();reader.onload=function(){gifInput.value="";previewGif(String(reader.result||""))};reader.onerror=function(error){console.error("[Roleta] Não foi possível ler o GIF:",error);showToast("Não foi possível carregar o GIF.","err")};reader.readAsDataURL(file);
  };
  box.querySelector("#ymm-jackpot-giphy").onclick=function(){
-  var term=prompt("Buscar GIF no GIPHY:","vitória prêmio surpresa");if(!term)return;
+  var term=prompt("Buscar GIF na KLIPY:","vitória prêmio surpresa");if(!term)return;
   if(typeof window._ymmFetchGiphyResults!=="function"){showToast("A busca do GIPHY não está disponível.","err");return}
   window._ymmFetchGiphyResults("gif",term).then(function(data){
    var items=data&&data.data||[],item=items.find(function(entry){return entry&&entry.images&&entry.images.original&&entry.images.original.url});
@@ -16421,7 +16446,7 @@ if('serviceWorker'in navigator&&location.protocol==='https:')(function(){
 <script>
 (function(){
 var P=document.createElement('div');P.id='ymm-pick';P.hidden=true;
-P.innerHTML='<div><b data-title></b><label>Da galeria (imagem ou GIF) <input type="file" accept="image/*"></label><div><input type="text" placeholder="Buscar GIF no GIPHY"> <button data-search>Buscar</button></div><small>Powered by GIPHY</small><div class="res"></div><button data-remove>Remover imagem</button><button data-close>Fechar</button></div>';
+P.innerHTML='<div><b data-title></b><label>Da galeria (imagem ou GIF) <input type="file" accept="image/*"></label><div><input type="text" placeholder="Buscar GIF na KLIPY"> <button data-search>Buscar</button></div><small>Powered by KLIPY / GIPHY</small><div class="res"></div><button data-remove>Remover imagem</button><button data-close>Fechar</button></div>';
 document.body.appendChild(P);
 var q=function(s){return P.querySelector(s)},target=null,art={},subs={};
 function warn(m){if(window.showToast)window.showToast(m,'warn');else alert(m)}
@@ -17432,7 +17457,7 @@ function set(n,u){if(u)gifs()[n]=u;else delete gifs()[n];save();redo()}
 function pick(n){
  var old=document.getElementById('hg-box');if(old)old.remove();
  var b=document.createElement('div');b.id='hg-box';
- b.innerHTML='<h3></h3><input><button>Buscar</button><button>Remover GIF</button><button>Fechar</button><div id="hg-res"></div><p>Powered by GIPHY</p>';
+ b.innerHTML='<h3></h3><input><button>Buscar</button><button>Remover GIF</button><button>Fechar</button><div id="hg-res"></div><p>Powered by KLIPY / GIPHY</p>';
  document.body.appendChild(b);b.querySelector('h3').textContent=n;
  var q=b.querySelector('input'),res=b.querySelector('#hg-res'),bt=b.querySelectorAll('button');q.value='anime '+n;
  function go(){res.textContent='Buscando...';fetch('https://api.giphy.com/v1/gifs/search?q='+encodeURIComponent(q.value)+'&api_key='+encodeURIComponent(_tenorApiKey())+'&limit=24&rating=pg-13&lang=pt').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){res.textContent=j.data.length?'':'Nada encontrado, tente outra palavra.';j.data.forEach(function(g){var i=document.createElement('img');i.src=g.images.fixed_height.url;i.onclick=function(){set(n,i.src);b.remove()};res.appendChild(i)})}).catch(function(){res.textContent='A busca falhou. Confira a internet ou a chave do GIPHY no chat.'})}
@@ -17448,7 +17473,9 @@ function deco(){document.querySelectorAll('.hab-card,.hab-fs-card').forEach(func
 var f;new MutationObserver(function(){if(!f)f=requestAnimationFrame(function(){f=0;deco()})}).observe(document.body,{childList:true,subtree:true});deco();
 })();</script>
 <style>
-.ag{margin:8px 0;min-width:0}.ag img{display:block;width:100%;aspect-ratio:16/9;height:auto;max-height:260px;object-fit:cover;border-radius:10px;}
+.ag{margin:8px 0;min-width:0}.ag:not(.ag-mini){max-width:420px;margin-left:auto;margin-right:auto}
+.ag:not(.ag-mini) img{display:block!important;width:100%!important;height:auto!important;aspect-ratio:16/9!important;max-height:240px!important;object-fit:cover;border-radius:10px}
+#ag-versao{position:fixed;left:4px;bottom:2px;z-index:99999;font:11px sans-serif;color:#f5c83a;opacity:.7;pointer-events:none}
 .ag.ag-mini{display:inline-block;width:72px;height:54px;min-height:0;margin:0 10px 0 0;vertical-align:middle}.ag.ag-mini img{height:54px;aspect-ratio:auto}
 /* esconde as imagens e GIFs postos à mão, sem apagar */
 .hab-card .hg,.hab-fs-card .hg,:is(.hab-card,.hab-fs-card,.ymm-new-item-card)>:is(.ymm-art-img,.ymm-art-btn){display:none!important}
@@ -17534,24 +17561,51 @@ function pickGood(data,words,sticker){
  out.good=ok.length;return out;
 }
 /* o mesmo GIF vem com endereços diferentes: compara pelo código dele */
-function gid(u){var p=String(u).split('?')[0].split('/');return p[p.length-2]||u}
-function used(p){var o={};Object.keys(art[p]||{}).forEach(function(k){if(k.indexOf('gif5_')===0)o[gid(art[p][k])]=1});Object.keys(fixed).forEach(function(k){o[gid(fixed[k])]=1});return o}
+function gid(u){var c=String(u).split(/[?#]/)[0],p=c.split('/');return c.indexOf('klipy.com')>0?c:p[p.length-2]||u}
+function used(p){var o={};Object.keys(art[p]||{}).forEach(function(k){if(k.indexOf('gif6_')===0)o[gid(art[p][k])]=1});Object.keys(fixed).forEach(function(k){o[gid(fixed[k])]=1});return o}
 function hash(s){for(var h=0,i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-var cache=LS.get('ymm_autogif_v5'),pending={},blockedUntil=0;
-function list(th,sticker){
- var term=th[0]+(sticker?'#s':'');
- var c=cache[term];if(c&&Date.now()-c.t<6048e5){c.u.good=c.n;return Promise.resolve(c.u)}
- if(pending[term])return pending[term];
- if(Date.now()<blockedUntil||typeof window._tenorApiKey!=='function')return Promise.resolve([]);
- return pending[term]=fetch('https://api.giphy.com/v1/'+(sticker?'stickers':'gifs')+'/search?limit=50&rating=pg-13&q='+encodeURIComponent(th[0])+'&api_key='+encodeURIComponent(window._tenorApiKey()))
+var cache=LS.get('ymm_autogif_v6'),pending={},blockedUntil=0;
+var KLIPY='txcjqabe5RluFOMpxYhu0WQfNVjX8xTz1c4MMjJcX3ixRwpZ2E3Gblea0D01AkHl';
+/* devolve os resultados da Klipy no mesmo formato do GIPHY */
+function klipy(q,sticker){
+ return fetch('https://api.klipy.com/api/v1/'+KLIPY+'/'+(sticker?'stickers':'gifs')+'/search?page=1&per_page=50&content_filter=medium&q='+encodeURIComponent(q))
  .then(function(r){if(!r.ok)throw r.status;return r.json()})
- .then(function(j){var u=pickGood(j.data,th[1],sticker);cache[term]={t:Date.now(),u:u,n:u.good};LS.set('ymm_autogif_v5',cache);delete pending[term];return u})
- .catch(function(s){delete pending[term];blockedUntil=Date.now()+6e5;toast(s===429?'GIPHY: limite de buscas por hora atingido. Os GIFs voltam mais tarde.':'Não consegui buscar GIFs. Confira a chave do GIPHY e a internet.');return[]});
+ .then(function(j){return(j.data&&j.data.data||[]).map(function(g){
+  var f=g.file||{},m=(f.md&&f.md.gif)||(f.hd&&f.hd.gif)||(f.sm&&f.sm.gif);
+  return m&&g.type!=='ad'?{title:g.title||'',slug:g.slug||'',username:(g.tags||[]).join(' '),images:{fixed_height:{url:m.url,width:m.width,height:m.height}}}:null}).filter(Boolean)});
 }
-var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo5');
+function giphy(q,sticker){
+ if(typeof window._tenorApiKey!=='function')return Promise.reject(0);
+ return (window._ymmFetchOriginal||fetch)('https://api.giphy.com/v1/'+(sticker?'stickers':'gifs')+'/search?limit=50&rating=pg-13&q='+encodeURIComponent(q)+'&api_key='+encodeURIComponent(window._tenorApiKey()))
+ .then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(j){return j.data});
+}
+var off={};
+/* Klipy primeiro; o GIPHY só entra se ela falhar ou não mostrar o objeto */
+function list(th,sticker){
+ var term=th[0]+(sticker?'#s':''),c=cache[term];
+ if(c&&Date.now()-c.t<6048e5){c.u.good=c.n;return Promise.resolve(c.u)}
+ if(pending[term])return pending[term];
+ var failed=false;
+ function ask(name,fn){
+  if(Date.now()<(off[name]||0)){failed=true;return Promise.resolve(pickGood([],th[1],sticker))}
+  return fn(th[0],sticker).then(function(d){return pickGood(d,th[1],sticker)}).catch(function(e){
+   failed=true;off[name]=Date.now()+6e5;
+   toast(name+(e===429?': limite de buscas por hora atingido.':': não consegui buscar GIFs.'));
+   return pickGood([],th[1],sticker)});
+ }
+ return pending[term]=ask('KLIPY',klipy).then(function(k){
+  return(k.good?Promise.resolve(pickGood([],th[1],sticker)):ask('GIPHY',giphy)).then(function(g){
+   var u=k.slice(0,k.good).concat(g.slice(0,g.good),k.slice(k.good),g.slice(g.good));
+   u.good=k.good+g.good;delete pending[term];
+   if(u.length||!failed){cache[term]={t:Date.now(),u:u,n:u.good};LS.set('ymm_autogif_v6',cache)}
+   return u;
+  });
+ });
+}
+var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo6');
 function writer(){return typeof currentUser!=='undefined'&&!!currentUser&&(currentUser.role==='mestre'||currentUser.role==='ambos')}
 function path(){var c=window._activeCampanhaId;return c?'campanhas/'+c+'/live/art':'Live/art'}
-function akey(n){return'gif5_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
+function akey(n){return'gif6_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
 var subs={};
 function listen(p){if(subs[p]||!(window.db&&window._ref&&window._onValue))return;subs[p]=true;
  window._onValue(window._ref(window.db,p),function(s){art[p]=s.val()||{};ready[p]=true;document.querySelectorAll('.ag').forEach(fill)},function(){subs[p]=false})}
@@ -17563,7 +17617,7 @@ function share(p,n,url){
 function show(box,url){
  var name=box.dataset.name,img=box.querySelector('img');
  if(!img){img=new Image();img.loading='lazy';box.appendChild(img)}
- img.alt=name;img.title='GIF via GIPHY';if(img.getAttribute('src')!==url)img.src=url;
+ img.alt=name;img.title=url.indexOf('klipy.com')>0?'GIF via KLIPY':'GIF via GIPHY';if(img.getAttribute('src')!==url)img.src=url;
 }
 /* um GIF por nome: o da campanha vale primeiro e nunca é trocado */
 function fill(box){
@@ -17571,7 +17625,7 @@ function fill(box){
  function use(url){
   var saved=ready[p]&&art[p][akey(name)];
   if(saved)url=saved;else if(writer()&&ready[p])share(p,name,url);
-  if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo5',fixed)}
+  if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo6',fixed)}
   show(box,url);
  }
  if(window.db&&window._onValue&&!ready[p])return; /* espera saber o que já foi escolhido */
@@ -17647,5 +17701,6 @@ var f;function run(){f=0;decorate();volPanel();restore();if(cur)place()}
 new MutationObserver(function(){if(!f)f=setTimeout(run,150)}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});run();
 })();
 </script>
+<div id="ag-versao">GIFs v8 · KLIPY + GIPHY</div>
 </body>
 </html>
