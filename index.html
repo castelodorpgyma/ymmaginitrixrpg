@@ -18004,28 +18004,5 @@ setInterval(function(){
 },1500);
 })();
 </script>
-<script id="ymm-diagnostico-js">
-(function(){
-var P="background:#46284f;color:#fff;border:2px solid #ff9ecb;padding:8px 10px;cursor:pointer;margin:3px";
-function el(tag,parent,css,text){var e=document.createElement(tag);if(css)e.style.cssText=css;if(text)e.textContent=text;parent.appendChild(e);return e}
-var open=el("button",document.body,P+";position:fixed;right:8px;bottom:8px;z-index:2147483000","🔎 Recuperar");open.type="button";
-function copias(){
- var r=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);try{var v=JSON.parse(localStorage.getItem(k));if(v&&v.campanhas&&v.campanhas.length!==undefined)r.push({chave:k,dados:v})}catch(e){}}}catch(e){}
- return r;
-}
-function nomes(d){return((d&&d.campanhas)||[]).map(function(c){return c&&c.nome}).join(", ")||"nenhuma"}
-open.onclick=function(){
- var u=(typeof currentUser!=="undefined"&&currentUser)||{},d=typeof data!=="undefined"?data:{},uid=window.auth&&window.auth.currentUser&&window.auth.currentUser.uid;
- var t="Conta: "+u.username+" | função: "+u.role+"\nCódigo da conta: "+u.id+"\nCódigo do login: "+uid+"\n\nCampanhas carregadas: "+((d.campanhas||[]).length)+"\n";
- (d.campanhas||[]).forEach(function(c){t+="• "+c.nome+" | mestre: "+(c.mestreUsername||"?")+" | código: "+(c.mestreId||"vazio")+(c.mestreId===u.id?" (é o seu)":" (diferente do seu)")+"\n"});
- t+="Fichas: "+((d.players||[]).length)+"\n\nCópias neste computador:\n";
- var cs=copias();cs.forEach(function(c){t+="• "+c.chave+": "+nomes(c.dados)+"\n"});if(!cs.length)t+="nenhuma\n";
- var box=el("div",document.body,"position:fixed;inset:6vh 5vw;overflow:auto;z-index:2147483001;background:#2a1830;color:#fff0f7;border:4px solid #ff9ecb;padding:14px");
- el("button",box,P,"Fechar").onclick=function(){box.remove()};
- el("button",box,P,"💾 Baixar backup").onclick=function(){var a=document.createElement("a");a.download="backup-ymm.json";a.href=URL.createObjectURL(new Blob([JSON.stringify({carregado:d,copias:cs},null,1)],{type:"application/json"}));a.click()};
- el("pre",box,"white-space:pre-wrap;font-size:14px",t);
-};
-})();
-</script>
 </body>
 </html>
