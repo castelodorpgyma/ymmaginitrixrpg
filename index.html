@@ -17448,8 +17448,10 @@ function deco(){document.querySelectorAll('.hab-card,.hab-fs-card').forEach(func
 var f;new MutationObserver(function(){if(!f)f=requestAnimationFrame(function(){f=0;deco()})}).observe(document.body,{childList:true,subtree:true});deco();
 })();</script>
 <style>
-.ag{margin:8px 0;min-height:90px}.ag img{display:block;width:100%;height:150px;object-fit:cover;border-radius:10px;cursor:pointer}
+.ag{margin:8px 0;min-height:90px}.ag img{display:block;width:100%;height:320px;object-fit:cover;border-radius:10px;}
 .ag.ag-mini{display:inline-block;width:72px;height:54px;min-height:0;margin:0 10px 0 0;vertical-align:middle}.ag.ag-mini img{height:54px}
+/* esconde as imagens e GIFs postos à mão, sem apagar */
+.hab-card .hg,.hab-fs-card .hg,:is(.hab-card,.hab-fs-card,.ymm-new-item-card)>:is(.ymm-art-img,.ymm-art-btn){display:none!important}
 #ag-vol{max-height:220px;overflow-y:auto;margin-bottom:8px}#ag-vol label{display:block;font-size:.65rem;color:#ddd;margin-bottom:6px;overflow-wrap:anywhere}#ag-vol input{width:100%}
 #ag-grip{position:fixed;display:none;width:22px;height:22px;z-index:2147483647;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 45%,#f5c83a 45%);border-radius:0 0 8px 0}
 #call-screen-area.ag-sized{align-self:center;overflow:hidden}#call-screen-area.ag-sized video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain}
@@ -17461,10 +17463,11 @@ var LS={get:function(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch
 function toast(m){if(typeof window.showToast==='function')window.showToast(m,'warn')}
 
 /* ===== 1. GIFs de anime automáticos ===== */
-var RULES=[[/faca|adaga|punhal/,'anime knife'],[/fac[aã]o|espada|l[aâ]mina/,'anime sword'],[/katana/,'anime katana'],[/arco|flecha|besta/,'anime archer bow'],[/pistola|rifle|arma de fogo|rev[oó]lver|espingarda|muni|bala/,'anime gun'],[/taco|martelo|machado|bast[aã]o|soco|manopla/,'anime fight weapon'],[/lan[cç]a|foice/,'anime spear scythe'],[/armadura|colete|escudo|roupa|capacete|fortaleza|parede|defesa/,'anime armor shield'],[/armadilha|bomba|granada|explos/,'anime explosion'],[/mapa|b[uú]ssola|naveg|rota|cart[oó]/,'anime map adventure'],[/cura|m[eé]dic|curativo|estojo|po[cç][aã]o|rem[eé]dio/,'anime healing'],[/cristal|yma|energia|magia|ritual/,'anime magic aura'],[/celular|computador|r[aá]dio|c[aâ]mera|drone|hack/,'anime technology'],[/carro|moto|ve[ií]culo/,'anime motorcycle'],[/comida|bebida|ra[cç][aã]o|[aá]gua/,'anime food'],[/lanterna|luz|tocha|fogo|chama/,'anime fire'],[/furtiv|sombra|invis|disfarce/,'anime ninja stealth'],[/livro|di[aá]rio|conhec|an[aá]lise|investig/,'anime reading book'],[/mente|psiqu|sanidade|sonho/,'anime eyes power']];
-function termFor(t){t=t.toLowerCase();var n=t.split('—')[0];for(var i=0;i<RULES.length;i++)if(RULES[i][0].test(n))return RULES[i][1];for(i=0;i<RULES.length;i++)if(RULES[i][0].test(t))return RULES[i][1];return'anime power'}
+var RULES=[['katana','anime katana'],['facao|espada|lamina','anime sword'],['faca|adaga|punhal','anime knife'],['arco\\b|flecha|besta\\b','anime archer'],['pistola|rifle|revolver|espingarda|arma de fogo|municao|bala\\b|tiro|pontaria|mira\\b','anime gun shooting'],['taco|martelo|machado|bastao','anime weapon fight'],['soco|manopla|punho|luta|golpe','anime punch'],['lanca\\b|foice','anime spear'],['armadura|colete|escudo|capacete|roupa|bloque','anime armor'],['fortaleza|parede|muralha|constru|estrutur','anime barrier'],['armadilha|bomba|granada|explos','anime explosion'],['mapa|mapeamento|bussola|naveg|cartograf|rota\\b','anime map'],['cura\\b|curar|medic|curativo|socorro|estojo|pocao|remedio','anime healing'],['velocidade|corrida|sprint|rapidez|agil|reflexo|esquiva','anime running fast'],['corpo|vigor|resistencia|forca|muscul|fisico','anime training'],['furtiv|sombra|invis|disfarce','anime ninja'],['hack|computador|celular|radio|camera|drone|tecnolog','anime computer'],['carro|moto\\b|veiculo|piloto|direcao','anime driving'],['comida|bebida|racao|agua|cozinh','anime food'],['lanterna|luz\\b|tocha','anime light'],['fogo|chama','anime fire'],['livro|diario|conhec|estudo|analise|investig|pericia','anime reading book'],['persuas|lideranca|carisma|labia|negoci','anime talking'],['intimid|medo','anime scary stare'],['mente|psiqu|sanidade|sonho|percep|intui','anime eyes'],['cristal','anime crystal'],['yma|energia|magia|ritual|aura','anime magic']];
+/* primeiro o nome; a descrição só entra se o nome não disser nada */
+function termFor(name,desc){var parts=[name.split('—')[0],name,desc||''];for(var k=0;k<parts.length;k++){var t=parts[k].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');for(var i=0;i<RULES.length;i++)if(new RegExp('\\b(?:'+RULES[i][0]+')').test(t))return RULES[i][1]}return'anime hero'}
 function hash(s){for(var h=0,i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-var cache=LS.get('ymm_autogif_v1'),skip=LS.get('ymm_autogif_skip'),pending={},blockedUntil=0;
+var cache=LS.get('ymm_autogif_v1'),pending={},blockedUntil=0;
 function list(term){
  var c=cache[term];if(c&&Date.now()-c.t<6048e5)return Promise.resolve(c.u);
  if(pending[term])return pending[term];
@@ -17474,21 +17477,42 @@ function list(term){
  .then(function(j){var u=j.data.map(function(g){return g.images.fixed_height.url}).filter(Boolean);cache[term]={t:Date.now(),u:u};LS.set('ymm_autogif_v1',cache);delete pending[term];return u})
  .catch(function(s){delete pending[term];blockedUntil=Date.now()+6e5;toast(s===429?'GIPHY: limite de buscas por hora atingido. Os GIFs voltam mais tarde.':'Não consegui buscar GIFs. Confira a chave do GIPHY e a internet.');return[]});
 }
+var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo');
+function writer(){return typeof currentUser!=='undefined'&&!!currentUser&&(currentUser.role==='mestre'||currentUser.role==='ambos')}
+function path(){var c=window._activeCampanhaId;return c?'campanhas/'+c+'/live/art':'Live/art'}
+function akey(n){return'gif2_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
+var subs={};
+function listen(p){if(subs[p]||!(window.db&&window._ref&&window._onValue))return;subs[p]=true;
+ window._onValue(window._ref(window.db,p),function(s){art[p]=s.val()||{};ready[p]=true;document.querySelectorAll('.ag').forEach(fill)},function(){subs[p]=false})}
+function share(p,n,url){
+ art[p][akey(n)]=url;
+ function fail(){delete art[p][akey(n)];if(!warned){warned=true;toast('Não consegui salvar os GIFs para todos (permissão do Firebase).')}}
+ try{Promise.resolve(window._set(window._ref(window.db,p+'/'+akey(n)),url)).catch(fail)}catch(e){fail()}
+}
+function show(box,url){
+ var name=box.dataset.name,img=box.querySelector('img');
+ if(!img){img=new Image();img.loading='lazy';box.appendChild(img)}
+ img.alt=name;img.title='GIF via GIPHY';if(img.getAttribute('src')!==url)img.src=url;
+}
+/* um GIF por nome: o da campanha vale primeiro e nunca é trocado */
 function fill(box){
- var name=box.dataset.name;
- list(termFor(name+' '+(box.dataset.extra||''))).then(function(u){
-  if(!u.length){delete box.dataset.seen;return}
-  var img=box.querySelector('img')||box.appendChild(new Image());
-  img.alt=name;img.src=u[(hash(name)+(skip[name]||0))%u.length];img.title='Clique para trocar o GIF (GIPHY)';
-  img.onclick=function(e){e.stopPropagation();skip[name]=(skip[name]||0)+1;LS.set('ymm_autogif_skip',skip);fill(box)};
+ var name=box.dataset.name,p=path();listen(p);
+ function use(url){
+  var saved=ready[p]&&art[p][akey(name)];
+  if(saved)url=saved;else if(writer()&&ready[p])share(p,name,url);
+  if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo',fixed)}
+  show(box,url);
+ }
+ var have=ready[p]&&art[p][akey(name)]||fixed[name];
+ if(have)return use(have);
+ list(termFor(name,box.dataset.extra)).then(function(u){
+  if(u.length)use(fixed[name]||u[hash(name)%Math.min(8,u.length)]);
  });
 }
-var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);fill(e.target)}})},{rootMargin:'200px'});
-function box(name,extra,cls){var d=document.createElement('div');d.className='ag '+(cls||'');d.dataset.name=name;d.dataset.extra=extra||'';io.observe(d);return d}
+function box(name,extra,cls){var d=document.createElement('div');d.className='ag '+(cls||'');d.dataset.name=name;d.dataset.extra=extra||'';setTimeout(function(){fill(d)});return d}
 function decorate(){
  document.querySelectorAll('.hab-card,.hab-fs-card').forEach(function(c){
   var t=c.querySelector('.hab-nome,.hab-fs-title'),d=c.querySelector('.hab-desc,.hab-fs-desc'),mine=c.querySelector(':scope .ag');
-  if(c.querySelector('.hg img')){if(mine)mine.remove();return}
   if(!t||mine)return;var b=box(t.textContent.trim(),d&&d.textContent);
   if(d)d.parentNode.insertBefore(b,d);else c.appendChild(b)});
  document.querySelectorAll('.ymm-new-item-card').forEach(function(c){
