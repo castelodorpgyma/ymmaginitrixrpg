@@ -17452,6 +17452,7 @@ var f;new MutationObserver(function(){if(!f)f=requestAnimationFrame(function(){f
 .ag.ag-mini{display:inline-block;width:72px;height:54px;min-height:0;margin:0 10px 0 0;vertical-align:middle}.ag.ag-mini img{height:54px;aspect-ratio:auto}
 /* esconde as imagens e GIFs postos à mão, sem apagar */
 .hab-card .hg,.hab-fs-card .hg,:is(.hab-card,.hab-fs-card,.ymm-new-item-card)>:is(.ymm-art-img,.ymm-art-btn){display:none!important}
+.ag img[src$="#s"]{object-fit:contain}
 #ag-vol{max-height:220px;overflow-y:auto;margin-bottom:8px}#ag-vol label{display:block;font-size:.65rem;color:#ddd;margin-bottom:6px;overflow-wrap:anywhere}#ag-vol input{width:100%}
 #ag-grip{position:fixed;display:none;width:22px;height:22px;z-index:2147483647;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 45%,#f5c83a 45%);border-radius:0 0 8px 0}
 #call-screen-area.ag-sized{align-self:center;overflow:hidden}#call-screen-area.ag-sized video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain}
@@ -17523,33 +17524,34 @@ function norm(t){return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f
 /* só o nome do objeto vale: o que vem depois de "—" é a coleção do item */
 function themeFor(name){var n=norm(name.split('—')[0]),i;for(i=0;i<T.length;i++)if(new RegExp('\\b(?:'+T[i][2]+')').test(n))return T[i];return T[T.length-1]}
 var DRAWN=/anime|manga|cartoon|animat|pixel|video ?game|crunchyroll|cartoon ?network|adult ?swim|nickelodeon|pokemon|zelda|one[- ]piece|naruto|jujutsu|dragon[- ]ball|arcane|league[- ]of[- ]legends|genshin|hollow[- ]knight|ghibli|steven[- ]universe|gravity[- ]falls|rick[- ]and[- ]morty|adventure[- ]time|owl[- ]house|ben[- ]10|avatar[- ](aang|the last)|sonic|persona|cyberpunk|overwatch|splatoon|miku|jojo|mob[- ]psycho|one[- ]punch|death[- ]note|code[- ]geass|hunter[- ]x|trigun|cowboy[- ]bebop|metal[- ]slug|initial[- ]d|konosuba|megumin|fate|witch[- ]academia/i;
-var REAL=/cosplay|live[- ]?action|real life|\birl\b|actor|actress|tiktok|reaction|netflix film|movie trailer|sticker|logo|emoji|lettering|quote|greeting|birthday|christmas/i;
+var REAL=/cosplay|live[- ]?action|real life|\birl\b|actor|actress|tiktok|reaction|netflix film|movie trailer|logo|emoji|lettering|quote|greeting|birthday|christmas/i;
 /* só desenho e jogo, só formato deitado; primeiro os que mostram o objeto */
-function pickGood(data,words){
+function pickGood(data,words,sticker){
  var re=new RegExp('\\b(?:'+words+')','i');
- var a=data.filter(function(g){var t=[g.title,g.slug,g.username].join(' '),i=g.images.fixed_height,r=i.width/i.height;return DRAWN.test(t)&&!REAL.test(t)&&r>=1.1&&r<=2.2});
+ var a=data.filter(function(g){var t=[g.title,g.slug,g.username].join(' '),i=g.images.fixed_height,r=i.width/i.height;return DRAWN.test(t)&&!REAL.test(t)&&r>=(sticker?.6:1.1)&&r<=2.2&&(sticker||!/sticker/i.test(t))});
  var has=function(g){return re.test([g.title,g.slug].join(' ').replace(/-/g,' '))};
- return a.filter(has).concat(a.filter(function(g){return!has(g)})).map(function(g){return g.images.fixed_height.url});
+ var ok=a.filter(has),out=ok.concat(a.filter(function(g){return!has(g)})).map(function(g){return g.images.fixed_height.url+(sticker?'#s':'')});
+ out.good=ok.length;return out;
 }
 /* o mesmo GIF vem com endereços diferentes: compara pelo código dele */
 function gid(u){var p=String(u).split('?')[0].split('/');return p[p.length-2]||u}
-function used(p){var o={};Object.keys(art[p]||{}).forEach(function(k){if(k.indexOf('gif4_')===0)o[gid(art[p][k])]=1});Object.keys(fixed).forEach(function(k){o[gid(fixed[k])]=1});return o}
+function used(p){var o={};Object.keys(art[p]||{}).forEach(function(k){if(k.indexOf('gif5_')===0)o[gid(art[p][k])]=1});Object.keys(fixed).forEach(function(k){o[gid(fixed[k])]=1});return o}
 function hash(s){for(var h=0,i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-var cache=LS.get('ymm_autogif_v4'),pending={},blockedUntil=0;
-function list(th,page){
- var term=th[0]+(page?'#'+page:'');
- var c=cache[term];if(c&&Date.now()-c.t<6048e5)return Promise.resolve(c.u);
+var cache=LS.get('ymm_autogif_v5'),pending={},blockedUntil=0;
+function list(th,sticker){
+ var term=th[0]+(sticker?'#s':'');
+ var c=cache[term];if(c&&Date.now()-c.t<6048e5){c.u.good=c.n;return Promise.resolve(c.u)}
  if(pending[term])return pending[term];
  if(Date.now()<blockedUntil||typeof window._tenorApiKey!=='function')return Promise.resolve([]);
- return pending[term]=fetch('https://api.giphy.com/v1/gifs/search?limit=50&offset='+(page||0)*50+'&rating=pg-13&q='+encodeURIComponent(th[0])+'&api_key='+encodeURIComponent(window._tenorApiKey()))
+ return pending[term]=fetch('https://api.giphy.com/v1/'+(sticker?'stickers':'gifs')+'/search?limit=50&rating=pg-13&q='+encodeURIComponent(th[0])+'&api_key='+encodeURIComponent(window._tenorApiKey()))
  .then(function(r){if(!r.ok)throw r.status;return r.json()})
- .then(function(j){var u=pickGood(j.data,th[1]);cache[term]={t:Date.now(),u:u};LS.set('ymm_autogif_v4',cache);delete pending[term];return u})
+ .then(function(j){var u=pickGood(j.data,th[1],sticker);cache[term]={t:Date.now(),u:u,n:u.good};LS.set('ymm_autogif_v5',cache);delete pending[term];return u})
  .catch(function(s){delete pending[term];blockedUntil=Date.now()+6e5;toast(s===429?'GIPHY: limite de buscas por hora atingido. Os GIFs voltam mais tarde.':'Não consegui buscar GIFs. Confira a chave do GIPHY e a internet.');return[]});
 }
-var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo4');
+var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo5');
 function writer(){return typeof currentUser!=='undefined'&&!!currentUser&&(currentUser.role==='mestre'||currentUser.role==='ambos')}
 function path(){var c=window._activeCampanhaId;return c?'campanhas/'+c+'/live/art':'Live/art'}
-function akey(n){return'gif4_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
+function akey(n){return'gif5_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
 var subs={};
 function listen(p){if(subs[p]||!(window.db&&window._ref&&window._onValue))return;subs[p]=true;
  window._onValue(window._ref(window.db,p),function(s){art[p]=s.val()||{};ready[p]=true;document.querySelectorAll('.ag').forEach(fill)},function(){subs[p]=false})}
@@ -17569,18 +17571,20 @@ function fill(box){
  function use(url){
   var saved=ready[p]&&art[p][akey(name)];
   if(saved)url=saved;else if(writer()&&ready[p])share(p,name,url);
-  if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo4',fixed)}
+  if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo5',fixed)}
   show(box,url);
  }
  if(window.db&&window._onValue&&!ready[p])return; /* espera saber o que já foi escolhido */
  var have=ready[p]&&art[p][akey(name)]||fixed[name];
  if(have)return use(have);
  var th=themeFor(name);
- (function seek(page){list(th,page).then(function(u){
-  if(fixed[name])return use(fixed[name]);
-  var taken=used(p),url=u.filter(function(x){return!taken[gid(x)]})[0];
-  if(url)use(url);else if(u.length&&page<1)seek(page+1); /* sem GIF novo: fica sem, não repete */
- })})(0);
+ function free(u){var taken=used(p);return u.filter(function(x){return!taken[gid(x)]})[0]}
+ function done(url){if(fixed[name])use(fixed[name]);else if(url)use(url)}
+ /* 1º GIF que mostra o objeto, 2º sticker que mostra, 3º outro GIF, 4º outro sticker */
+ list(th).then(function(g){
+  var best=free(g.slice(0,g.good));if(best||fixed[name])return done(best);
+  list(th,true).then(function(st){done(free(st.slice(0,st.good))||free(g)||free(st))});
+ });
 }
 function box(name,extra,cls){var d=document.createElement('div');d.className='ag '+(cls||'');d.dataset.name=name;d.dataset.extra=extra||'';setTimeout(function(){fill(d)});return d}
 function decorate(){
