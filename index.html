@@ -3698,6 +3698,7 @@ window.addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SC
     </form>
     <button class="sb-ov-quick-search" type="button" onclick="document.getElementById('sb-ov-query').value='meme';searchOpenverseAudio(null)">🎭 BUSCAR ÁUDIOS DE MEMES</button>
     <button class="sb-ov-quick-search" type="button" onclick="document.getElementById('sb-ov-query').value='';searchOpenverseAudio(null)">🌐 EXPLORAR TODOS OS ÁUDIOS</button>
+    <label style="display:block;position:sticky;top:0;z-index:5;background:#1b1626;color:#fff;padding:8px">🔊 Volume da prévia (só para você)<input type="range" min="0" max="100" value="65" style="width:100%" oninput="window._ymmVolPrevia=this.value/100;window._ymmPrevia&&(window._ymmPrevia.volume=window._ymmVolPrevia)"></label>
     <label class="sb-ov-filter">Licença
       <select id="sb-ov-license">
         <option value="" selected>Todas as licenças abertas</option>
@@ -13237,9 +13238,9 @@ body.ymm-sidebar-collapsed{--sidebar-w:76px}
       stopPreview();
       previewButton=playButton;
       playButton.textContent="… CARREGANDO";
-      preview=new Audio(audioUrl);
+      preview=window._ymmPrevia=new Audio(audioUrl);
       preview.preload="none";
-      preview.volume=.65;
+      preview.volume=window._ymmVolPrevia==null?.65:window._ymmVolPrevia;
       preview.onended=stopPreview;
       preview.onerror=function(){stopPreview();setStatus("Não foi possível reproduzir esta prévia. Tente outro resultado.")};
       preview.play().then(function(){if(previewButton===playButton)playButton.textContent="■ PARAR"}).catch(function(){stopPreview();setStatus("O navegador não conseguiu reproduzir esta prévia.")});
