@@ -17980,5 +17980,29 @@ b.onclick=function(){aberto=!aberto;try{localStorage.setItem("ymm_caixa",aberto?
 document.body.appendChild(b);show();
 })();
 </script>
+<script id="ymm-volmusica-js">
+(function(){
+var sala="",off=null,timer=0,original=window.callSetMusicVol;
+if(typeof original!=="function")return;
+function atual(){return window.callState&&window.callState.active&&window._curCallRoom?window._curCallRoom():""}
+function mestre(){return !!(window._currentUserIsMestreOfActiveCamp&&window._currentUserIsMestreOfActiveCamp())}
+function aplicar(v){
+ var s=document.getElementById("call-music-vol");if(!s)return;s.value=v;original(s);
+}
+window.callSetMusicVol=function(e){
+ original(e);
+ var room=atual(),v=Number(e.value);if(!room||!mestre())return;
+ clearTimeout(timer);timer=setTimeout(function(){
+  if(room!==atual())return;
+  Promise.resolve(window._ttbSet("calls/"+room+"/musicvol",{v:v,ts:Date.now()})).catch(function(){if(window.showToast)window.showToast("Não foi possível mudar o volume da música para todos.","warn")});
+ },250);
+};
+setInterval(function(){
+ var room=atual();if(room===sala||!window._ttbOnValue)return;
+ if(typeof off==="function")off();off=null;sala=room;
+ if(room)off=window._ttbOnValue("calls/"+room+"/musicvol",function(s){var d=s.val();if(d&&d.v>=0&&d.v<=100)aplicar(d.v)},function(){});
+},1500);
+})();
+</script>
 </body>
 </html>
