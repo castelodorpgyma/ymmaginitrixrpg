@@ -17463,24 +17463,89 @@ var LS={get:function(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch
 function toast(m){if(typeof window.showToast==='function')window.showToast(m,'warn')}
 
 /* ===== 1. GIFs de anime automáticos ===== */
-var RULES=[['katana','anime katana'],['facao|espada|lamina','anime sword'],['faca|adaga|punhal','anime knife'],['arco\\b|flecha|besta\\b','anime archer'],['pistola|rifle|revolver|espingarda|arma de fogo|municao|bala\\b|tiro|pontaria|mira\\b','anime gun shooting'],['taco|martelo|machado|bastao','anime weapon fight'],['soco|manopla|punho|luta|golpe','anime punch'],['lanca\\b|foice','anime spear'],['armadura|colete|escudo|capacete|roupa|bloque','anime armor'],['fortaleza|parede|muralha|constru|estrutur','anime barrier'],['armadilha|bomba|granada|explos','anime explosion'],['mapa|mapeamento|bussola|naveg|cartograf|rota\\b','anime map'],['cura\\b|curar|medic|curativo|socorro|estojo|pocao|remedio','anime healing'],['velocidade|corrida|sprint|rapidez|agil|reflexo|esquiva','anime running fast'],['corpo|vigor|resistencia|forca|muscul|fisico','anime training'],['furtiv|sombra|invis|disfarce','anime ninja'],['hack|computador|celular|radio|camera|drone|tecnolog','anime computer'],['carro|moto\\b|veiculo|piloto|direcao','anime driving'],['comida|bebida|racao|agua|cozinh','anime food'],['lanterna|luz\\b|tocha','anime light'],['fogo|chama','anime fire'],['livro|diario|conhec|estudo|analise|investig|pericia','anime reading book'],['persuas|lideranca|carisma|labia|negoci','anime talking'],['intimid|medo','anime scary stare'],['mente|psiqu|sanidade|sonho|percep|intui','anime eyes'],['cristal','anime crystal'],['yma|energia|magia|ritual|aura','anime magic']];
-/* primeiro o nome; a descrição só entra se o nome não disser nada */
-function termFor(name,desc){var parts=[name.split('—')[0],name,desc||''];for(var k=0;k<parts.length;k++){var t=parts[k].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');for(var i=0;i<RULES.length;i++)if(new RegExp('\\b(?:'+RULES[i][0]+')').test(t))return RULES[i][1]}return'anime hero'}
+/* [busca no GIPHY, palavras que o GIF precisa ter, nomes que usam essa busca] */
+var T=[
+['anime compass','compass|navigat|journey|travel','bussola|navegac|geograf|nomade|ley lines'],
+['anime map','map|treasure|adventur','mapeamento|mapa'],
+['anime scientist laboratory','lab|scien|potion|chemi|experiment','estojo de campo|cientista|sintese quimica|compostos|analise biologica|catalisador|pesquisa|frasco'],
+['anime flashlight dark','flashlight|light|dark|lantern','lanterna|pilhas'],
+['anime glowing emblem','glow|light|badge|signal|shine','broche'],
+['anime gloves hands','glove|hand|fist','luvas'],
+['anime reloading gun','reload|bullet|gun|ammo','cartucho|municao'],
+['anime sniper scope','snip|scope|aim|rifle','lente|awm|tiro de precisao'],
+['anime bandage wound','bandage|heal|wound|medic|nurse|doctor','sutura|kit medico|medic|cura|ressuscita|diagnostico'],
+['anime throwing weapon','throw|shuriken|disc|boomerang','disco de arremesso'],
+['anime staff fighting','staff|bo\\b|pole|stick|fight','bastao'],
+['anime knife','knife|dagger|blade','faca\\b|adaga'],
+['anime sword slash','sword|slash|blade|katana','facao|espada|katana'],
+['anime baseball bat','bat\\b|baseball|club','taco'],
+['anime punch','punch|fist|fight','desarmado|lutador|golpe|contra-ataque|onda de choque'],
+['anime pistol shooting','gun|pistol|shoot','pistola|policial'],
+['anime machine gun','gun|shoot|firing','thompson|fogo supressivo|soldado'],
+['anime archery','arch|arrow|bow','arco\\b'],
+['anime spear','spear|lance','lanca\\b'],
+['anime armor knight','armor|armour|knight|suit','armadura|colete|exoesqueleto|endurecimento'],
+['anime jacket coat','jacket|coat|cloak|outfit|cape','jaqueta|roupa|manto'],
+['anime magic crystal','crystal|gem|magic','cristal|nucleo'],
+['anime amulet necklace','amulet|pendant|necklace|charm','amuleto|bencao|vinculo'],
+['anime explosion','explo|bomb|grenade|blast','grenade|granada|bomba|sabotagem'],
+['anime tattoo glowing','tattoo|mark|seal','tatuagem|marca do'],
+['anime hacker computer','hack|computer|keyboard|typing|laptop','hacking|notebook|backdoor|invasao|fantasma digital|omnisciencia|viral|usuario'],
+['anime phone call','phone|call|text','celular|rede de|influenciador|informantes'],
+['anime radio headphones','radio|headphone|walkie|listen','radios|ouvido'],
+['anime food','food|eat|cook|meal|ramen','comida|chef|nutri|banquete|culinar'],
+['anime mechanic tools','tool|repair|mechanic|build|engineer','ferramentas|engenharia|construtor|bunker|trabalhador'],
+['anime trap chains','trap|chain|snare|caught','armadilha|contencao'],
+['anime magic barrier shield','shield|barrier|protect|wall','fortaleza|barreira|escudo|protec|protocolo|disciplina'],
+['anime drone robot','drone|robot|mecha','drone'],
+['anime teleport portal','teleport|portal|dimension','dimensional|teletransporte|bolsao|paralelismo|tridimensional'],
+['anime running fast','run|speed|dash|fast','velocidade|atleta|aceleracao|evasiva|reflexo'],
+['anime training workout','train|workout|muscle|strong','resistencia|metabolismo|monge|sobrevivente|corpo'],
+['anime ninja stealth','ninja|stealth|shadow|hide|sneak','furtiv|sombra|ladrao|pickpocket|arrombamento|intel oculto|identidade'],
+['anime evil smirk','smirk|evil|villain|grin','traidor|traic|manipulac|mercado negro|isca'],
+['anime detective investigating','detective|investigat|think|clue|mystery','analise|jornalista|expose|verdade|teoric|desmascar|leitura de ambiente'],
+['anime glowing eyes','eye','visao|olhar|percep|sentido|leitura'],
+['anime dark ritual','ritual|summon|circle|exorc|spirit|demon','ritual|ocultista|exorcismo|religios|sacrificio|devocao|alem|maldic'],
+['anime alien space','alien|space|cosmic|galaxy|star','alienigena|cosmica'],
+['anime poison','poison|toxic|venom|vial','veneno|toxina|envenena|overdose'],
+['anime painting artist','paint|draw|art|sketch','artista|mural|retrato|tela|rascunho|criativ'],
+['anime music performance','music|sing|guitar|violin|piano|song','music|contraponto|balada|regencia'],
+['anime speech crowd','speech|talk|leader|crowd|charism|wink','carisma|persuas|lideranca|autoridade|negocia|oferta|vendedor|fama|animo|narrativa'],
+['anime mind control','mind|hypno|psych|headache|trance','mental|mente|psicolog|trauma|emocional|julgamento|ancora'],
+['anime studying books','stud|book|read|librar','aprendizado|arquivo|sabedoria|universitario|polivalencia'],
+['anime plants nature','plant|nature|flower|vine|forest|tree','vegetal|espinhos|colheita|terra'],
+['anime animals pet','animal|pet|beast|wolf|cat|dog','animais|predador'],
+['anime driving car','driv|car\\b|motor|bike|race','motorista|piloto'],
+['anime rage transformation','rage|angry|transform|power','furia|caos|mutacao|instabilidade'],
+['anime power aura','aura|power|energy|charge','yma|aura|energia|poder|potencial|surto|overcharge|improviso'],
+['anime hero','hero|power|ready','player|.']];
+function norm(t){return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+/* só o nome do objeto vale: o que vem depois de "—" é a coleção do item */
+function themeFor(name){var n=norm(name.split('—')[0]),i;for(i=0;i<T.length;i++)if(new RegExp('\\b(?:'+T[i][2]+')').test(n))return T[i];return T[T.length-1]}
+var ANIME=/anime|manga|crunchyroll|funimation|aniplex|naruto|one[- ]piece|jujutsu|demon[- ]slayer|kimetsu|attack[- ]on[- ]titan|my[- ]hero|hunter[- ]x|fullmetal|bleach|chainsaw[- ]man|spy[- ]x|frieren|haikyu|dragon[- ]ball|sailor[- ]moon|evangelion|gintama|mob[- ]psycho|one[- ]punch/i;
+/* descarta o que não é anime; entre os que são, prefere os que mostram o objeto */
+function pickGood(data,words){
+ var re=new RegExp('\\b(?:'+words+')','i');
+ var a=data.filter(function(g){var t=[g.title,g.slug,g.username].join(' ');return ANIME.test(t)&&!/sticker|logo|emoji|lettering|quote|greeting|birthday|christmas/i.test(t)});
+ var both=a.filter(function(g){return re.test([g.title,g.slug].join(' ').replace(/-/g,' '))});
+ return(both.length?both:a).slice(0,12).map(function(g){return g.images.fixed_height.url});
+}
 function hash(s){for(var h=0,i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
-var cache=LS.get('ymm_autogif_v1'),pending={},blockedUntil=0;
-function list(term){
+var cache=LS.get('ymm_autogif_v3'),pending={},blockedUntil=0;
+function list(th){
+ var term=th[0];
  var c=cache[term];if(c&&Date.now()-c.t<6048e5)return Promise.resolve(c.u);
  if(pending[term])return pending[term];
  if(Date.now()<blockedUntil||typeof window._tenorApiKey!=='function')return Promise.resolve([]);
  return pending[term]=fetch('https://api.giphy.com/v1/gifs/search?limit=50&rating=pg-13&q='+encodeURIComponent(term)+'&api_key='+encodeURIComponent(window._tenorApiKey()))
  .then(function(r){if(!r.ok)throw r.status;return r.json()})
- .then(function(j){var u=j.data.map(function(g){return g.images.fixed_height.url}).filter(Boolean);cache[term]={t:Date.now(),u:u};LS.set('ymm_autogif_v1',cache);delete pending[term];return u})
+ .then(function(j){var u=pickGood(j.data,th[1]);cache[term]={t:Date.now(),u:u};LS.set('ymm_autogif_v3',cache);delete pending[term];return u})
  .catch(function(s){delete pending[term];blockedUntil=Date.now()+6e5;toast(s===429?'GIPHY: limite de buscas por hora atingido. Os GIFs voltam mais tarde.':'Não consegui buscar GIFs. Confira a chave do GIPHY e a internet.');return[]});
 }
-var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo');
+var art={},ready={},warned=false,fixed=LS.get('ymm_gif_fixo3');
 function writer(){return typeof currentUser!=='undefined'&&!!currentUser&&(currentUser.role==='mestre'||currentUser.role==='ambos')}
 function path(){var c=window._activeCampanhaId;return c?'campanhas/'+c+'/live/art':'Live/art'}
-function akey(n){return'gif2_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
+function akey(n){return'gif3_'+encodeURIComponent(n.toLowerCase()).replace(/[.%]/g,'_').slice(0,120)}
 var subs={};
 function listen(p){if(subs[p]||!(window.db&&window._ref&&window._onValue))return;subs[p]=true;
  window._onValue(window._ref(window.db,p),function(s){art[p]=s.val()||{};ready[p]=true;document.querySelectorAll('.ag').forEach(fill)},function(){subs[p]=false})}
@@ -17500,13 +17565,13 @@ function fill(box){
  function use(url){
   var saved=ready[p]&&art[p][akey(name)];
   if(saved)url=saved;else if(writer()&&ready[p])share(p,name,url);
-  if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo',fixed)}
+  if(fixed[name]!==url){fixed[name]=url;LS.set('ymm_gif_fixo3',fixed)}
   show(box,url);
  }
  var have=ready[p]&&art[p][akey(name)]||fixed[name];
  if(have)return use(have);
- list(termFor(name,box.dataset.extra)).then(function(u){
-  if(u.length)use(fixed[name]||u[hash(name)%Math.min(8,u.length)]);
+ list(themeFor(name)).then(function(u){
+  if(u.length)use(fixed[name]||u[hash(name)%u.length]);
  });
 }
 function box(name,extra,cls){var d=document.createElement('div');d.className='ag '+(cls||'');d.dataset.name=name;d.dataset.extra=extra||'';setTimeout(function(){fill(d)});return d}
