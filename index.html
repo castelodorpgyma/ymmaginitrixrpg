@@ -17754,7 +17754,7 @@ function rows(){
 function volPanel(){var p=document.getElementById('soundboard-panel');if(!p||document.getElementById('ag-vol'))return;var d=document.createElement('div');d.id='ag-vol';p.insertBefore(d,p.children[1]||null);rows()}
 
 /* ===== 3. Call redimensionável ===== */
-var SEL='.call-participant,#call-screen-area,.call-panel,#soundboard-panel',sizes=LS.get('ymm_callsizes'),cur=null,drag=null;
+var SEL='#call-screen-area,.call-panel,#soundboard-panel',sizes=LS.get('ymm_callsizes'),cur=null,drag=null;
 var grip=document.createElement('div');grip.id='ag-grip';grip.title='Arraste para redimensionar. Dois cliques voltam ao normal.';document.body.appendChild(grip);
 function kid(e){return e.id||'p-'+(e.dataset.uid||'')}
 function setSize(e,s){
@@ -17788,7 +17788,7 @@ new MutationObserver(function(){if(!f)f=setTimeout(run,150)}).observe(document.b
 #call-overlay.yf-deco #call-participants-area .call-participant{border:4px solid var(--yf-c)!important;border-radius:0!important;box-shadow:0 0 0 4px #2a1830!important}
 .yf-pet{position:absolute;width:40px;height:40px;bottom:24px;z-index:1;pointer-events:none;image-rendering:pixelated}
 .floating .yf-pet,.floating #yf-grip{display:none}
-@media(max-width:1150px){.yf-pet{display:none}}
+@media(max-width:1500px){.yf-pet{display:none}}
 #yf-grip{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;z-index:99;background:linear-gradient(135deg,transparent 50%,#ff9ecb 50%);touch-action:none}
 #yf-side-grip{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize;z-index:30;touch-action:none}
 #yf-side-grip:hover{background:#ff9ecb66}
