@@ -9805,10 +9805,10 @@ window.toggleAmbientAudioLoop=function(){
   });
   setInterval(function(){
     var f=document.getElementById("call-yt-iframe");
-    if(!playback||!playback.playing||window._musicActiveSource!=="youtube-fallback"||playback.ownerSession===localOwner()||bloqueado()||!f||!f.contentWindow)return;
+    if(!playback||window._musicActiveSource!=="youtube-fallback"||playback.ownerSession===localOwner()||bloqueado()||!f||!f.contentWindow)return;
     f.contentWindow.postMessage(JSON.stringify({event:"listening",id:"call-yt-iframe"}),"*");
-    if(simples.estado===1&&Date.now()-simples.em<6000&&Math.abs(simples.t+(Date.now()-simples.em)/1000-currentPosition())>1.5){simples.em=0;syncFallback()}
-  },4000);
+    if(simples.estado===1&&Date.now()-simples.em<6000&&(!playback.playing||Math.abs(simples.t+(Date.now()-simples.em)/1000-currentPosition())>1.5)){simples.em=0;syncFallback()}
+  },2000);
   setInterval(function(){
     var f=document.getElementById("call-yt-iframe");
     if(!playback||window._musicActiveSource!=="youtube-fallback"||playback.ownerSession!==localOwner()||!f||!f.contentWindow)return;
