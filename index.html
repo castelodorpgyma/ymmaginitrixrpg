@@ -9759,8 +9759,8 @@ window.toggleAmbientAudioLoop=function(){
   function syncFallback(){
     if(!playback||bloqueado()||window._musicActiveSource!=="youtube-fallback"||typeof window._ytFallbackPost!=="function")return;
     var alvo=currentPosition(),agora=Date.now();
-    var noPonto=agora-simples.em<6000&&Math.abs(simples.t+(playback.playing?(agora-simples.em)/1000:0)-alvo)<=2.5;
-    var repetido=simples.video===playback.videoId&&agora-simples.pulo<8000&&Math.abs(alvo-simples.alvo-(playback.playing?(agora-simples.pulo)/1000:0))<=2.5;
+    var noPonto=agora-simples.em<6000&&Math.abs(simples.t+(playback.playing?(agora-simples.em)/1000:0)-alvo)<=1.5;
+    var repetido=simples.video===playback.videoId&&agora-simples.pulo<8000&&Math.abs(alvo-simples.alvo-(playback.playing?(agora-simples.pulo)/1000:0))<=1.5;
     if(!noPonto&&!repetido){simples.pulo=agora;simples.alvo=alvo;simples.video=playback.videoId;simples.em=0;window._ytFallbackPost(null,"seekTo",[alvo,true])}
     window._ytFallbackPost(null,playback.playing?"playVideo":"pauseVideo");
   }
@@ -9807,8 +9807,18 @@ window.toggleAmbientAudioLoop=function(){
     var f=document.getElementById("call-yt-iframe");
     if(!playback||!playback.playing||window._musicActiveSource!=="youtube-fallback"||playback.ownerSession===localOwner()||bloqueado()||!f||!f.contentWindow)return;
     f.contentWindow.postMessage(JSON.stringify({event:"listening",id:"call-yt-iframe"}),"*");
-    if(simples.estado===1&&Date.now()-simples.em<6000&&Math.abs(simples.t+(Date.now()-simples.em)/1000-currentPosition())>2.5){simples.em=0;syncFallback()}
+    if(simples.estado===1&&Date.now()-simples.em<6000&&Math.abs(simples.t+(Date.now()-simples.em)/1000-currentPosition())>1.5){simples.em=0;syncFallback()}
   },4000);
+  setInterval(function(){
+    var f=document.getElementById("call-yt-iframe");
+    if(!playback||window._musicActiveSource!=="youtube-fallback"||playback.ownerSession!==localOwner()||!f||!f.contentWindow)return;
+    f.contentWindow.postMessage(JSON.stringify({event:"listening",id:"call-yt-iframe"}),"*");
+    var idade=Date.now()-simples.em;
+    if(!simples.em||idade>3000||serverNow()-playback.updatedAt<4000)return;
+    var real=simples.t+(simples.estado===1?idade/1000:0);
+    if(simples.estado===1&&(!playback.playing||Math.abs(real-currentPosition())>1.5))publishPlayback(true,real);
+    else if(simples.estado===2&&playback.playing)publishPlayback(false,real);
+  },1000);
   // 2. caixa "Ouvir automaticamente" desmarcada = o YouTube dos outros não toca aqui
   var ultimoEstado=null;
   function bloqueado(){
