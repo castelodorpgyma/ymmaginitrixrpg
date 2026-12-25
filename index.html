@@ -18034,5 +18034,29 @@ d.addEventListener("close",function(){v.pause()});
 try{if(!localStorage.getItem("ymm-tut-visto")){localStorage.setItem("ymm-tut-visto","1");d.showModal()}}catch(e){}
 })();
 </script>
+<style id="ymm-chat-fix-css">
+body:has(#call-side-chat.open) #ydp-fab,body:has(#chat-overlay.open) #ydp-fab{display:none!important}
+</style>
+<script id="ymm-chat-fix">
+(function(){
+function campanha(){
+  try{
+    if(window._activeCampanhaId||!currentUser)return;
+    var id=_resolveMyCampanhaId();
+    if(id&&window._setActiveCampanha)window._setActiveCampanha(id);
+  }catch(e){console.warn("[Chat fix]",e)}
+}
+function antesDeEnviar(){
+  campanha();
+  try{
+    if(chatState.campFilter&&chatState.campFilter!==window._activeCampanhaId){chatState.campFilter=null;renderChatFeed();renderChatFeedOv()}
+  }catch(e){console.warn("[Chat fix]",e)}
+}
+var campo="#chat-inp,#chat-inp-ov";
+window.addEventListener("focusin",function(e){if(e.target.matches&&e.target.matches(campo))campanha()},true);
+window.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.matches&&e.target.matches(campo))antesDeEnviar()},true);
+window.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".chat-send-btn"))antesDeEnviar()},true);
+})();
+</script>
 </body>
 </html>
